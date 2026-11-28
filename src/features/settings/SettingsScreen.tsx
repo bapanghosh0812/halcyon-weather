@@ -188,6 +188,19 @@ export function SettingsScreen() {
         <Field label="Distance">
           <Segmented label="Distance unit" value={u.distance} onChange={(distance) => prefs.setUnits({ distance })} options={[{ value: 'km', label: 'Kilometres' }, { value: 'mi', label: 'Miles' }]} />
         </Field>
+        <Field label="Air quality scale" hint={prefs.aqiScale === 'auto' ? 'Matches the official index of each place' : undefined}>
+          <Segmented
+            label="Air quality scale"
+            value={prefs.aqiScale}
+            onChange={prefs.setAqiScale}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              { value: 'in', label: 'India' },
+              { value: 'eu', label: 'Europe' },
+              { value: 'us', label: 'US' },
+            ]}
+          />
+        </Field>
         <Field label="Clock">
           <Segmented label="Clock format" value={u.timeFormat} onChange={(timeFormat) => prefs.setUnits({ timeFormat })} options={[{ value: '12h', label: '12-hour' }, { value: '24h', label: '24-hour' }]} />
         </Field>
@@ -289,7 +302,12 @@ export function SettingsScreen() {
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
             Open-Meteo
           </a>{' '}
-          (CC BY 4.0), including CAMS atmospheric data. Place names from{' '}
+          (CC BY 4.0), including CAMS atmospheric data. Live readings from airport weather stations (METAR, NOAA Aviation
+          Weather Center) and official air monitors through the{' '}
+          <a href="https://waqi.info/" target="_blank" rel="noopener noreferrer">
+            World Air Quality Index
+          </a>{' '}
+          project. Place names from{' '}
           <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener noreferrer">
             BigDataCloud
           </a>

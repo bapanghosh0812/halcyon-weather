@@ -62,7 +62,7 @@ describe('AI request contract', () => {
       visibility: 7.4,
       cloudCover: 0,
     },
-    air: { usAqi: 165, category: 'Unhealthy', dominant: 'PM2.5' },
+    air: { index: 91, scale: 'India AQI (CPCB)', category: 'Satisfactory', dominant: 'PM2.5', source: 'CAMS model estimate' },
     sun: { sunrise: '05:57', sunset: '16:51' },
     hours: [],
     days: [],

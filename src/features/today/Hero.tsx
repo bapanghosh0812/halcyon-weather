@@ -2,6 +2,7 @@ import { ChevronDown, MapPin, Navigation, Share2 } from 'lucide-react';
 import { useRef, type PointerEvent } from 'react';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { conditionLabel, iconFor } from '@/core/weather/codes.ts';
+import { relativeFromNow } from '@/core/weather/time.ts';
 import { convert, round } from '@/core/weather/units.ts';
 import { useHaptics, useReducedMotion } from '@/hooks/useDevice.ts';
 import { useNav } from '@/state/nav.ts';
@@ -91,6 +92,11 @@ export function Hero({ a }: { a: Analysis }) {
       </div>
 
       <p className={styles.headline}>{a.briefing.headline}</p>
+      {a.observation ? (
+        <p className={styles.live}>
+          Live from {a.observation.stationName} station, {a.observation.distanceKm} km away, {relativeFromNow(a.observation.observedAt * 1000)}
+        </p>
+      ) : null}
 
       <dl className={styles.facts}>
         <div>

@@ -7,6 +7,7 @@ import { validatedStorage } from './storage.ts';
 
 export type Accent = 'halo' | 'platinum' | 'rose' | 'jade';
 export type ThemePref = 'device' | 'day' | 'night';
+export type AqiScalePref = 'auto' | 'in' | 'eu' | 'us';
 export type SkyMode = 'live' | 'still';
 export type MotionPref = 'system' | 'reduced';
 
@@ -22,6 +23,8 @@ interface PrefsData {
   /** True once the user picks units themselves; until then they follow the location's country. */
   unitsCustomized: boolean;
   theme: ThemePref;
+  /** Air-quality index shown; `auto` follows the place's country. */
+  aqiScale: AqiScalePref;
   accent: Accent;
   sky: SkyMode;
   motion: MotionPref;
@@ -39,6 +42,7 @@ interface PrefsActions {
   setUnits: (patch: Partial<UnitPrefs>) => void;
   applyRegionalUnits: (countryCode: string | undefined) => void;
   setTheme: (theme: ThemePref) => void;
+  setAqiScale: (scale: AqiScalePref) => void;
   setAccent: (accent: Accent) => void;
   setSky: (sky: SkyMode) => void;
   setMotion: (motion: MotionPref) => void;
@@ -56,6 +60,7 @@ const defaults = (): PrefsData => ({
   units: defaultUnits(),
   unitsCustomized: false,
   theme: 'device',
+  aqiScale: 'auto',
   accent: 'halo',
   sky: 'live',
   motion: 'system',
@@ -78,6 +83,7 @@ const prefsSchema = object({
   }),
   unitsCustomized: optional(boolean),
   theme: optional(literal('device', 'day', 'night')),
+  aqiScale: optional(literal('auto', 'in', 'eu', 'us')),
   accent: literal('halo', 'platinum', 'rose', 'jade'),
   sky: literal('live', 'still'),
   motion: literal('system', 'reduced'),
@@ -102,6 +108,7 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       applyRegionalUnits: (countryCode) =>
         set((s) => (s.unitsCustomized || !countryCode ? s : { units: defaultUnits(`en-${countryCode.toUpperCase()}`) })),
       setTheme: (theme) => set({ theme }),
+      setAqiScale: (aqiScale) => set({ aqiScale }),
       setAccent: (accent) => set({ accent }),
       setSky: (sky) => set({ sky }),
       setMotion: (motion) => set({ motion }),
@@ -118,10 +125,11 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       name: 'halcyon.prefs',
       version: 1,
       storage: validatedStorage(prefsSchema),
-      partialize: ({ units, unitsCustomized, theme, accent, sky, motion, haptics, autoLocate, ai, onboarded, seenTips, installDismissedAt }) => ({
+      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, onboarded, seenTips, installDismissedAt }) => ({
         units,
         unitsCustomized,
         theme,
+        aqiScale,
         accent,
         sky,
         motion,

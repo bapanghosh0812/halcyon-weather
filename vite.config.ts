@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 import { aiGatewayDev } from './dev/ai-gateway-dev.ts';
+import { seoFiles } from './dev/seo-plugin.ts';
 
 const THEME = '#0b1430';
 
@@ -12,10 +13,11 @@ export default defineConfig({
   plugins: [
     react(),
     aiGatewayDev(),
+    seoFiles(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['logo-mark.png', 'favicon.ico', 'apple-touch-icon-180x180.png', 'splash.css', 'robots.txt'],
+      includeAssets: ['logo-mark.png', 'favicon.ico', 'apple-touch-icon-180x180.png', 'splash.css', 'seo.css', 'og-image.png'],
       manifest: {
         id: '/',
         name: 'Halcyon — AI Weather',
@@ -46,7 +48,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/weather/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

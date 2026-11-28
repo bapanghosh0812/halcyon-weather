@@ -40,8 +40,14 @@ export function buildWeatherContext(a: Analysis): WeatherContext {
       cloudCover: round(c.cloudCover),
     },
     air:
-      a.air?.usAqi != null && a.aqi
-        ? { usAqi: round(a.air.usAqi), category: a.aqi.label.slice(0, 40), dominant: a.dominant?.label ?? 'PM2.5' }
+      a.aqi
+        ? {
+            index: a.aqi.value,
+            scale: a.aqi.scaleName as 'India AQI (CPCB)' | 'European AQI' | 'US AQI',
+            category: a.aqi.label.slice(0, 40),
+            dominant: (a.aqi.dominant ?? a.dominant?.label ?? 'PM2.5').slice(0, 24),
+            source: (a.aqi.source === 'station' && a.aqi.station ? `measured at ${a.aqi.station.name}` : 'CAMS model estimate').slice(0, 80),
+          }
         : null,
     sun: {
       sunrise: a.fmt.time(a.today.sunrise),

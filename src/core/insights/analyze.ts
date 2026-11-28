@@ -15,15 +15,10 @@ import {
 import { scoreActivities, type ActivityResult } from './activities.ts';
 import { deriveAlerts, type WeatherAlert } from './alerts.ts';
 import { composeBriefing, type Briefing } from './briefing.ts';
-import {
-  aqiInfo,
-  dominantPollutant,
-  pressureTrend,
-  uvWindow,
-  type AqiInfo,
-  type PollutantReading,
-  type PressureTrend,
-} from './comfort.ts';
+import type { StationResponse } from '@shared/station-contract.ts';
+import { resolveAqi, scaleForCountry, type AqiReading, type AqiScale } from './aqi.ts';
+import { dominantPollutant, pressureTrend, uvWindow, type PollutantReading, type PressureTrend } from './comfort.ts';
+import { applyObservation, type Observation } from './observe.ts';
 import { outfitFor, type Outfit } from './outfit.ts';
 
 export interface Formatters {
@@ -75,15 +70,29 @@ export interface Analysis {
   nextFullMoon: number;
   pressure: { trend: PressureTrend; change: number };
   uv: { start: number; end: number; peak: number } | null;
-  aqi: AqiInfo | null;
+  /** Air quality on the local scale, from a nearby station when available. */
+  aqi: AqiReading | null;
   dominant: PollutantReading | null;
+  /** Present when "now" comes from a nearby official weather station. */
+  observation: Observation | null;
 }
 
 /**
  * One pure pass that turns raw forecast data into everything the interface
  * and the assistant need. Memoised per (forecast, air, units, minute).
  */
-export function analyze(place: Place, forecast: Forecast, air: AirQuality | null, units: UnitPrefs, now: number): Analysis {
+export function analyze(
+  place: Place,
+  modelForecast: Forecast,
+  air: AirQuality | null,
+  units: UnitPrefs,
+  now: number,
+  station: StationResponse | null = null,
+  aqiScale: AqiScale | 'auto' = 'auto',
+): Analysis {
+  const { forecast, observation } = applyObservation(modelForecast, station?.weather ?? null, now);
+  const scale = aqiScale === 'auto' ? scaleForCountry(place.countryCode) : aqiScale;
+  const aqi = resolveAqi(air, scale, now, station?.air ?? null);
   const clock = createClock(forecast.timezone, units.timeFormat);
   const fmt = makeFormatters(units, clock);
   const todayIndex = dayIndexAt(forecast, now);
@@ -120,9 +129,9 @@ export function analyze(place: Place, forecast: Forecast, air: AirQuality | null
     hours,
     hours48,
     days,
-    alerts: deriveAlerts(forecast, air, now, fmt),
+    alerts: deriveAlerts(forecast, aqi, now, fmt),
     briefing: composeBriefing(forecast, now, fmt),
-    outfit: outfitFor(hours.slice(0, 12), air?.usAqi ?? null),
+    outfit: outfitFor(hours.slice(0, 12), aqi !== null && (aqi.tone === 'high' || aqi.tone === 'severe')),
     activities: scoreActivities({
       hours: hours.slice(0, 18),
       latitude: lat,
@@ -140,7 +149,8 @@ export function analyze(place: Place, forecast: Forecast, air: AirQuality | null
     nextFullMoon: nextPhase(now, 0.5),
     pressure: pressureTrend(forecast, hourIndexAt(forecast, now)),
     uv: uvWindow(forecast, today.time, dayEnd),
-    aqi: air?.usAqi != null ? aqiInfo(air.usAqi) : null,
+    aqi,
     dominant: air ? dominantPollutant(air.pollutants) : null,
+    observation,
   };
 }

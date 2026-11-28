@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Plugin } from 'vite';
 import type { handleAiRequest as HandleAiRequest } from '../netlify/lib/gateway.ts';
+import type { handleStationRequest as HandleStationRequest } from '../netlify/lib/station.ts';
 
 /**
  * Reads only the project's own .env files. Machine-wide environment
@@ -35,6 +36,21 @@ export function aiGatewayDev(): Plugin {
     apply: 'serve',
     configureServer(server) {
       const env = { ...readProjectEnv(server.config.root, server.config.mode), HALCYON_LOCAL_DEV: 'true' };
+
+      server.middlewares.use('/api/station', async (req, res) => {
+        try {
+          const { handleStationRequest } = (await server.ssrLoadModule('/netlify/lib/station.ts')) as { handleStationRequest: typeof HandleStationRequest };
+          const url = new URL(req.originalUrl ?? '/api/station', `http://${req.headers.host ?? 'localhost'}`);
+          const response = await handleStationRequest(new Request(url, { method: req.method ?? 'GET' }), { env });
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(await response.text());
+        } catch (error) {
+          server.config.logger.error(`[station-dev] ${error instanceof Error ? error.message : String(error)}`);
+          res.statusCode = 500;
+          res.end();
+        }
+      });
 
       server.middlewares.use('/api/ai', async (req, res) => {
         try {

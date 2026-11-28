@@ -246,9 +246,11 @@ const AIR_CURRENT = [
   'ragweed_pollen',
 ] as const;
 
+const AIR_HOURLY = ['us_aqi', 'pm2_5', 'pm10', 'nitrogen_dioxide', 'sulphur_dioxide', 'ozone', 'carbon_monoxide'] as const;
+
 const airSchema = object({
   current: optional(object(Object.fromEntries(AIR_CURRENT.map((key) => [key, maybeNumber])) as Record<string, typeof maybeNumber>)),
-  hourly: optional(object({ time: numberSeries({ max: 200 }), us_aqi: numberSeries({ max: 200 }) })),
+  hourly: optional(seriesShape(AIR_HOURLY, 200)),
 });
 
 export async function fetchAirQuality(latitude: number, longitude: number, signal?: AbortSignal): Promise<AirQuality> {
@@ -256,9 +258,10 @@ export async function fetchAirQuality(latitude: number, longitude: number, signa
     latitude: String(roundCoord(latitude)),
     longitude: String(roundCoord(longitude)),
     current: AIR_CURRENT.join(','),
-    hourly: 'us_aqi',
+    hourly: AIR_HOURLY.join(','),
     timezone: 'auto',
     timeformat: 'unixtime',
+    past_days: '1',
     forecast_days: '4',
   });
   const json = await getJson(`${AIR_URL}?${params}`, signal ? { signal } : {});
@@ -276,7 +279,9 @@ export async function fetchAirQuality(latitude: number, longitude: number, signa
   };
   const hasPollen = Object.values(pollen).some((value) => value !== null);
 
-  const times = (raw.hourly?.time ?? []).filter((t): t is number => t !== null);
+  const hourly = (raw.hourly ?? {}) as Record<string, (number | null)[] | undefined>;
+  const times = (hourly.time ?? []).filter((t): t is number => t !== null);
+  const series = (key: string) => (hourly[key] ?? []).slice(0, times.length);
   return {
     fetchedAt: Date.now(),
     usAqi: v('us_aqi'),
@@ -291,7 +296,16 @@ export async function fetchAirQuality(latitude: number, longitude: number, signa
       dust: v('dust'),
     },
     pollen: hasPollen ? pollen : null,
-    hourly: { time: times, usAqi: (raw.hourly?.us_aqi ?? []).slice(0, times.length) },
+    hourly: {
+      time: times,
+      usAqi: series('us_aqi'),
+      pm2_5: series('pm2_5'),
+      pm10: series('pm10'),
+      no2: series('nitrogen_dioxide'),
+      so2: series('sulphur_dioxide'),
+      o3: series('ozone'),
+      co: series('carbon_monoxide'),
+    },
   };
 }
 

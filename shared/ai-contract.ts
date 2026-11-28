@@ -99,9 +99,11 @@ export const weatherContextSchema = object({
   }),
   air: nullable(
     object({
-      usAqi: number({ min: 0, max: 1000 }),
+      index: number({ min: 0, max: 1000 }),
+      scale: literal('India AQI (CPCB)', 'European AQI', 'US AQI'),
       category: label(40),
       dominant: label(24),
+      source: label(80),
     }),
   ),
   sun: object({

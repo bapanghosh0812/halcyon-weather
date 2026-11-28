@@ -107,7 +107,17 @@ export interface AirQuality {
   pollutants: Pollutants;
   /** Only available for Europe; null elsewhere. */
   pollen: Pollen | null;
-  hourly: { time: number[]; usAqi: (number | null)[] };
+  /** Includes the past 24 hours, needed for averaged indices such as India's CPCB AQI. */
+  hourly: {
+    time: number[];
+    usAqi: (number | null)[];
+    pm2_5: (number | null)[];
+    pm10: (number | null)[];
+    no2: (number | null)[];
+    so2: (number | null)[];
+    o3: (number | null)[];
+    co: (number | null)[];
+  };
 }
 
 export interface PlaceSnapshot {

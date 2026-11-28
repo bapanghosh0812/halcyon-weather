@@ -3,24 +3,77 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <title>Halcyon — AI Weather</title>
-    <meta name="description" content="Hyper-local forecasts, air quality and a personal weather concierge that plans your day around the sky." />
+    <title>Halcyon Weather: Live Forecast, Air Quality (AQI) & AI Weather Assistant</title>
+    <meta name="description" content="Accurate live weather for any city, neighbourhood or PIN code: hourly and 14-day forecasts, air quality on your local AQI scale, rain alerts and an AI weather assistant. Free and works offline." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="%SITE_URL%/" />
     <meta name="theme-color" content="#0b1430" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="application-name" content="Halcyon" />
+    <meta name="application-name" content="Halcyon Weather" />
+    <meta name="author" content="Bapan Ghosh" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Halcyon" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Halcyon — AI Weather" />
-    <meta property="og:description" content="Hyper-local forecasts, air quality and a personal weather concierge." />
+    <meta property="og:site_name" content="Halcyon Weather" />
+    <meta property="og:title" content="Halcyon Weather: Live Forecast, AQI & AI Weather Assistant" />
+    <meta property="og:description" content="Live weather, air quality and an AI weather assistant for any place on Earth. Install free on your phone." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Halcyon Weather: the sky, interpreted" />
+    <meta property="og:locale" content="en_IN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Halcyon Weather: Live Forecast, AQI & AI Weather Assistant" />
+    <meta name="twitter:description" content="Live weather, air quality and an AI weather assistant for any place on Earth." />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
+
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/pwa-64x64.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <link rel="stylesheet" href="/splash.css" />
+    <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
+    <link rel="preconnect" href="https://air-quality-api.open-meteo.com" crossorigin />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "%SITE_URL%/#website",
+            "name": "Halcyon Weather",
+            "alternateName": "Halcyon",
+            "url": "%SITE_URL%/",
+            "inLanguage": "en",
+            "publisher": { "@id": "%SITE_URL%/#author" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "%SITE_URL%/#app",
+            "name": "Halcyon Weather",
+            "url": "%SITE_URL%/",
+            "applicationCategory": "WeatherApplication",
+            "operatingSystem": "Android, iOS, Windows, macOS, Linux",
+            "browserRequirements": "Requires JavaScript",
+            "description": "Live weather, hourly and 14-day forecasts, local air quality and an AI weather assistant. Installable and works offline.",
+            "image": "%SITE_URL%/og-image.png",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+            "author": { "@id": "%SITE_URL%/#author" }
+          },
+          {
+            "@type": "Person",
+            "@id": "%SITE_URL%/#author",
+            "name": "Bapan Ghosh"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root">
@@ -28,7 +81,12 @@
         <img class="boot-mark" src="/logo-mark.png" alt="" width="76" height="76" />
       </div>
     </div>
-    <noscript><div class="boot-page"><h1>Halcyon needs JavaScript</h1><p>Turn on JavaScript to see your forecast.</p></div></noscript>
+    <noscript>
+      <div class="boot-page">
+        <h1>Halcyon Weather</h1>
+        <p>Live weather, forecasts and air quality. Turn on JavaScript to use the app, or browse <a href="/weather">weather by city</a>.</p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

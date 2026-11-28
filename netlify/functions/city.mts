@@ -1,0 +1,16 @@
+import type { Config } from '@netlify/functions';
+import { handleCityRequest } from '../lib/cityPage.ts';
+
+export default async (request: Request): Promise<Response> =>
+  handleCityRequest(request, process.env.SITE_URL || process.env.URL, process.env.WAQI_TOKEN);
+
+export const config: Config = {
+  path: ['/weather', '/weather/*'],
+  method: ['GET'],
+  // Generous enough for search-engine crawlers, which spread requests across many addresses.
+  rateLimit: {
+    windowLimit: 120,
+    windowSize: 60,
+    aggregateBy: ['ip', 'domain'],
+  },
+};

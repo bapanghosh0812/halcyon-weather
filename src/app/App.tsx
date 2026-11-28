@@ -12,6 +12,7 @@ import { TodayScreen } from '@/features/today/TodayScreen.tsx';
 import { isStandalone, useResolvedTheme } from '@/hooks/useDevice.ts';
 import { useAutoLocation } from '@/hooks/useLocationSync.ts';
 import { TABS, useNav, type Tab } from '@/state/nav.ts';
+import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { ToastHost } from '@/ui/Toast.tsx';
 import styles from './App.module.css';
@@ -43,9 +44,26 @@ function useHistorySync() {
     const onPop = (event: PopStateEvent) => useNav.getState().syncWithHistory(event.state);
     window.addEventListener('popstate', onPop);
 
-    // Deep links from PWA shortcuts, e.g. /?tab=assistant
+    // Deep links from PWA shortcuts (/?tab=assistant) and city pages (/?lat=..&lon=..&name=..)
     const params = new URLSearchParams(window.location.search);
     const requested = params.get('tab');
+    const lat = Number(params.get('lat'));
+    const lon = Number(params.get('lon'));
+    const name = (params.get('name') ?? '').replace(/[^\p{L}\p{N}\s.,'()-]/gu, '').trim().slice(0, 80);
+    if (name && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && params.has('lat') && params.has('lon')) {
+      const clean = (v: string | null) => (v ?? '').replace(/[^\p{L}\p{N}\s.,'()-]/gu, '').trim().slice(0, 80) || undefined;
+      const places = usePlaces.getState();
+      places.add({
+        id: `ll:${lat.toFixed(3)},${lon.toFixed(3)}`,
+        name,
+        region: clean(params.get('region')),
+        country: clean(params.get('country')),
+        countryCode: clean(params.get('cc'))?.toUpperCase().slice(0, 2),
+        latitude: lat,
+        longitude: lon,
+      });
+      usePrefs.getState().completeOnboarding();
+    }
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
     if (requested && (TABS as string[]).includes(requested)) useNav.getState().setTab(requested as Tab);
 

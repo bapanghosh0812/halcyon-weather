@@ -53,7 +53,15 @@ function readingFor(metric: MetricKey, a: Analysis): string[] {
     case 'moon':
       return [`${a.moon.name}, ${Math.round(a.moon.illumination * 100)}% illuminated.`, `Next full moon: ${a.clock.date(a.nextFullMoon)}.`];
     case 'air':
-      return a.aqi && a.air?.usAqi != null ? [`US AQI ${Math.round(a.air.usAqi)}: ${a.aqi.label.toLowerCase()}.`, a.aqi.advice] : ['No air quality reading is available for this location right now.'];
+      return a.aqi
+        ? [
+            `${a.aqi.scaleName} ${a.aqi.value}: ${a.aqi.label.toLowerCase()}.`,
+            a.aqi.advice,
+            a.aqi.source === 'station' && a.aqi.station
+              ? `Measured at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.`
+              : 'Estimated from the CAMS air-quality model; no monitoring station reported nearby.',
+          ]
+        : ['No air quality reading is available for this location right now.'];
     case 'outfit':
       return [a.outfit.headline, a.outfit.items.map((i) => i.label).join(', ')];
     case 'activities':

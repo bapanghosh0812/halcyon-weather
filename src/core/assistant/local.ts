@@ -146,7 +146,7 @@ function activity(a: Analysis, id: ActivityId): string {
   const extras: string[] = [];
   const airLimited = result.reason.startsWith('Air quality');
   if (id === 'run' || id === 'cycle' || id === 'hike') {
-    if (a.aqi && (a.air?.usAqi ?? 0) > 100 && !airLimited) extras.push(`Air quality is ${a.aqi.label.toLowerCase()}, so keep the effort moderate.`);
+    if (a.aqi && a.aqi.tone !== 'calm' && a.aqi.tone !== 'fair' && !airLimited) extras.push(`Air quality is ${a.aqi.label.toLowerCase()}, so keep the effort moderate.`);
     if (a.today.uvMax >= 6) extras.push(`UV reaches ${Math.round(a.today.uvMax)} today; go early or late and wear SPF.`);
   }
   if (id === 'photo' && a.sun.goldenEveningStart && a.sun.sunset) {
@@ -171,7 +171,7 @@ function umbrellaTomorrow(a: Analysis): string {
 function outfitTomorrow(a: Analysis): string {
   const hours = daytime(a, tomorrowHours(a));
   if (!hours.length) return 'Tomorrow isn’t in the forecast yet.';
-  const outfit = outfitFor(hours, a.air?.usAqi ?? null);
+  const outfit = outfitFor(hours, a.aqi !== null && (a.aqi.tone === 'high' || a.aqi.tone === 'severe'));
   return `Wardrobe for tomorrow: ${outfit.headline.charAt(0).toLowerCase()}${outfit.headline.slice(1)} ${outfit.items.length ? `Pack ${outfit.items.map((i) => i.label.toLowerCase()).join(', ')}.` : ''}`;
 }
 
@@ -187,8 +187,7 @@ function walk(a: Analysis): string {
   const parts = [
     `${pleasant ? 'A lovely' : 'A reasonable'} time for a stroll is around ${a.fmt.hour(best.time)}: ${conditionLabel(best.weatherCode, best.isDay).toLowerCase()}, feeling like ${a.fmt.temp(best.feelsLike)}${best.precipProbability >= 20 ? `, with a ${Math.round(best.precipProbability)}% chance of rain` : ''}.`,
   ];
-  const aqi = a.air?.usAqi ?? null;
-  if (aqi !== null && a.aqi && aqi > 100) parts.push(`Air quality is ${a.aqi.label.toLowerCase()} (AQI ${Math.round(aqi)}), so keep it short and gentle, and skip it for anyone with asthma.`);
+  if (a.aqi && a.aqi.tone !== 'calm' && a.aqi.tone !== 'fair') parts.push(`Air quality is ${a.aqi.label.toLowerCase()} (${a.aqi.scaleName} ${a.aqi.value}), so keep it short and gentle, and skip it for anyone with asthma.`);
   if (best.isDay && best.uvIndex >= 6) parts.push('Bring sunglasses and sunscreen.');
   if (!best.isDay && best.feelsLike < 12) parts.push('Take a warm layer for after dark.');
   return parts.join(' ');
@@ -344,8 +343,8 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
       }
       case 'air':
         text =
-          a.aqi && a.air?.usAqi != null
-            ? `Air quality is ${a.aqi.label.toLowerCase()} (US AQI ${Math.round(a.air.usAqi)})${a.dominant ? `, driven mostly by ${a.dominant.label}` : ''}. ${a.aqi.advice}`
+          a.aqi
+            ? `Air quality is ${a.aqi.label.toLowerCase()}: ${a.aqi.scaleName} ${a.aqi.value}${a.aqi.dominant ? `, driven mostly by ${a.aqi.dominant}` : a.dominant ? `, driven mostly by ${a.dominant.label}` : ''}. ${a.aqi.advice} ${a.aqi.source === 'station' && a.aqi.station ? `Measured at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.` : 'Estimated from the CAMS air-quality model.'}`
             : 'Air quality data isn’t available for this location right now.';
         break;
       case 'cold': {

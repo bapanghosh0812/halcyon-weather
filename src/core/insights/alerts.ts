@@ -1,7 +1,7 @@
 import { isSnow, isStorm } from '../weather/codes.ts';
 import { dayIndexAt, upcomingHours, sum } from '../weather/derive.ts';
-import type { AirQuality, Forecast } from '../weather/model.ts';
-import { aqiInfo } from './comfort.ts';
+import type { Forecast } from '../weather/model.ts';
+import type { AqiReading } from './aqi.ts';
 
 export type AlertLevel = 'advisory' | 'watch' | 'warning';
 export type AlertTopic = 'storm' | 'rain' | 'snow' | 'heat' | 'cold' | 'wind' | 'uv' | 'air' | 'fog';
@@ -30,7 +30,7 @@ export interface AlertFormat {
   wind: (kmh: number) => string;
 }
 
-export function deriveAlerts(forecast: Forecast, air: AirQuality | null, now: number, fmt: AlertFormat): WeatherAlert[] {
+export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: number, fmt: AlertFormat): WeatherAlert[] {
   const hourLabel = fmt.hour;
   const hours = upcomingHours(forecast, now, 24);
   const alerts: WeatherAlert[] = [];
@@ -132,14 +132,13 @@ export function deriveAlerts(forecast: Forecast, air: AirQuality | null, now: nu
     });
   }
 
-  if (air?.usAqi != null && air.usAqi > 100) {
-    const info = aqiInfo(air.usAqi);
+  if (aqi && (aqi.tone === 'notable' || aqi.tone === 'high' || aqi.tone === 'severe')) {
     alerts.push({
       id: 'air',
       topic: 'air',
-      level: air.usAqi > 150 ? 'warning' : 'watch',
-      title: `Air quality: ${info.label.toLowerCase()}`,
-      detail: `US AQI ${Math.round(air.usAqi)}. ${info.advice}`,
+      level: aqi.tone === 'notable' ? 'watch' : 'warning',
+      title: `Air quality: ${aqi.label.toLowerCase()}`,
+      detail: `${aqi.scaleName} ${aqi.value}. ${aqi.advice}`,
     });
   }
 

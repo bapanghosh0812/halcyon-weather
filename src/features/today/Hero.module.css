@@ -142,6 +142,24 @@
   text-wrap: pretty;
 }
 
+.live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 25%, transparent);
+}
+
 .facts {
   display: flex;
   gap: var(--s6);

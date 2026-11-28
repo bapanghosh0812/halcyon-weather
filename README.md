@@ -6,7 +6,7 @@
 
 **The sky, interpreted.**
 
-An installable, offline-first weather app that turns hyper-local forecasts into plain-language decisions, with a built-in weather concierge and a security-first serverless backend.
+An installable, offline-first weather app that turns hyper-local forecasts into plain-language decisions, anchors them to live station measurements, and pairs them with a built-in weather concierge and a security-first serverless backend.
 
 ![React](https://img.shields.io/badge/React-19-0b1430?logo=react&logoColor=f2c98b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-0b1430?logo=typescript&logoColor=f2c98b)
@@ -45,7 +45,7 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 
 Most weather apps hand you numbers. Halcyon answers the question behind them: *what does this mean for my day?*
 
-It reads a 14-day hourly forecast, air quality and the sun's real position for any place on Earth, then runs everything through an **insight engine** that writes a daily brief, flags risks, picks an outfit and scores eight everyday activities with their best time window. A **weather concierge** answers questions in natural language, on the device by default and through a cloud language model when one is configured.
+It reads a 14-day hourly forecast, air quality and the sun's real position for any place on Earth, corrects the present moment with the nearest official weather and air-quality stations, then runs everything through an **insight engine** that writes a daily brief, flags risks, picks an outfit and scores eight everyday activities with their best time window. A **weather concierge** answers questions in natural language, on the device by default and through a cloud language model when one is configured.
 
 The whole experience is a **Progressive Web App**: it installs to the home screen, opens full-screen like a native app, follows the Android back button, and keeps working offline with the last forecast.
 
@@ -65,7 +65,8 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 - **14-day outlook** with temperature range bars on a shared scale, the current temperature marked on today's bar, and a day sheet with an hour-by-hour breakdown.
 - **48-hour trend chart** switchable between temperature (with feels-like), rain, wind (with gusts), UV and humidity.
 - **Instrument panel** drawn like watch complications: UV gauge with protection window, wind compass with Beaufort description, barometer with pressure trend, humidity with dew-point comfort, visibility, rainfall, feels-like explanation, a sun arc with golden and blue hours, and a true moon-phase disc.
-- **Air quality** with the US AQI scale, the dominant pollutant, each pollutant compared with the WHO 24-hour guideline, and pollen where available.
+- **Air quality on your country's own scale.** India AQI (CPCB, computed from 24-hour and 8-hour averages exactly as the national bulletin does), European AQI or US AQI, chosen automatically from the location and adjustable in Settings. When a monitoring station is within 25 km, the reading is **measured** there; otherwise it is a clearly labelled model estimate. Each pollutant is also compared with the WHO 24-hour guideline, with pollen where available.
+- **Measured, not just modelled.** "Now" comes from the nearest airport weather station (METAR) when one has reported in the last 100 minutes; the model's error at that moment is carried into the next hours and faded out over six, the same nowcasting correction used by professional forecasters. Every reading says where it came from.
 - **Advisories** for storms, heavy rain, heat, cold and frost, damaging gusts, very high UV, poor air and fog, ranked by severity.
 
 ### Halcyon AI
@@ -103,6 +104,13 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 - Four accent finishes (Halo, Platinum, Rose, Jade), live or still sky, and reduced motion.
 - Up to 12 saved places with live temperature and local time, plus the device location.
 
+### Found on search, rich when shared
+
+- **A real page for every major city.** `/weather/<city>` pages for 205 cities (113 in India) are rendered on the server with live conditions, local AQI, a 12-hour table, the 7-day outlook, sunrise and sunset, answers to common questions and links to nearby cities. They load without JavaScript, so every crawler and link preview can read them, and open the full app on the same place with one tap.
+- **Structured data** (WebSite, WebApplication, WebPage with Place, BreadcrumbList and FAQPage) so search engines understand the content.
+- **Generated `sitemap.xml` and `robots.txt`**, canonical links and Search Console verification from an environment variable.
+- **Link previews everywhere.** Open Graph and Twitter cards with a 1200 × 630 preview image, so a shared link shows a card in WhatsApp, Telegram, X, LinkedIn, Slack and iMessage instead of a bare URL.
+
 ### Location that just works
 
 - **Automatic on launch.** When location access is allowed, Halcyon refreshes your position every time it opens (and when it returns from the background), names the exact neighbourhood, and keeps everything saved on the device so nothing needs to be set up twice.
@@ -123,9 +131,9 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Typography | Bodoni Moda, Instrument Sans and Manrope (self-hosted) | Editorial headings, a clean interface face and light, highly legible numerals |
 | Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
 | Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
-| Backend | Netlify Functions (Node 24, streaming) | AI gateway that keeps provider keys off the client |
+| Backend | Netlify Functions (Node 24, streaming) | AI gateway, live-station service and server-rendered city pages |
 | AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
-| Data | Open-Meteo forecast, air quality and geocoding; BigDataCloud reverse geocoding | Free, keyless, high-resolution public data |
+| Data | Open-Meteo forecast, air quality and geocoding; NOAA Aviation Weather Center (METAR); World Air Quality Index; BigDataCloud; OpenStreetMap Nominatim | High-resolution models corrected by official measurements |
 | Quality | Vitest, ESLint, typescript-eslint, GitHub Actions | Tests, linting and CI on every push |
 
 ## Architecture
@@ -151,7 +159,13 @@ flowchart TB
   subgraph Edge["Netlify"]
     CDN["CDN with security headers<br/>netlify.toml"]
     Fn["AI gateway function<br/>netlify/functions/ai.mts"]
+    St["Station function<br/>netlify/functions/station.mts"]
+    City["City pages function<br/>netlify/functions/city.mts"]
   end
+
+  Crawler["Search engines and link previews"]
+  METAR["NOAA Aviation Weather Center<br/>airport observations"]
+  WAQI["World Air Quality Index<br/>official air monitors"]
 
   Contract["Shared contract and schemas<br/>shared/"]
   OM["Open-Meteo<br/>forecast, air quality, geocoding"]
@@ -163,7 +177,14 @@ flowchart TB
   Hooks -->|HTTPS, keyless| BDC
   Hooks -->|HTTPS, keyless| OSM
   Hooks -->|POST /api/ai, same origin| Fn
+  Hooks -->|GET /api/station, same origin| St
   Fn -->|server-side key| LLM
+  St --> METAR
+  St -->|server-side token| WAQI
+  Crawler -->|GET /weather/city| City
+  City --> OM
+  City --> METAR
+  City --> WAQI
   Core -.-> Contract
   Fn -.-> Contract
   CDN --> SW
@@ -171,13 +192,13 @@ flowchart TB
 
 | Layer | Responsibility | Depends on |
 | --- | --- | --- |
-| `shared/` | Runtime schema toolkit and the client-to-gateway contract | Nothing |
+| `shared/` | Runtime schema toolkit, the AI and station contracts, the city catalogue | Nothing |
 | `src/core/` | Fetching and validating data, units and time zones, astronomy, insight engine, on-device assistant | `shared/` |
 | `src/state/` | Preferences, places, navigation, conversation | `shared/`, `src/core/` types |
 | `src/hooks/`, `src/app/` | Wiring: queries, analysis memo, device APIs, providers | Everything above |
 | `src/ui/` | Design-system primitives: buttons, controls, panels, sheets, toasts | Hooks |
 | `src/features/` | Screens and feature components | Everything above |
-| `netlify/` | AI gateway: guards, prompt, providers | `shared/` |
+| `netlify/` | AI gateway, station service and city pages | `shared/`, pure modules of `src/core/` |
 
 ## How it works
 
@@ -258,7 +279,40 @@ sequenceDiagram
 - The gateway pulls the first token before committing to a `200`, so early provider failures become clean JSON errors rather than broken streams.
 - With Gemini, the gateway tries the primary model and falls back to a lighter model when quota or availability errors occur. With Claude, it uses low effort for quick conversational replies and server-side refusal fallback.
 
-### 6. Navigation that behaves like a native app
+### 6. Accuracy: models corrected by measurements
+
+Forecast models are excellent at what happens next and weaker at what is happening right now in one street. Halcyon combines both.
+
+```mermaid
+sequenceDiagram
+  participant App as App
+  participant S as /api/station
+  participant M as NOAA METAR
+  participant W as World Air Quality Index
+  participant A as analyze()
+
+  App->>S: lat, lon (rounded to about 1 km)
+  par Weather
+    S->>M: reports within about 35 km, last 2 hours
+    M-->>S: nearest report under 30 km and 100 minutes old
+  and Air
+    S->>W: every monitor within about 25 km
+    W-->>S: closest monitor that reported in the last 3 hours
+  end
+  S-->>App: weather + air (cached 5 to 10 minutes at the edge)
+  App->>A: model forecast + station + local AQI scale
+  A-->>App: measured "now", bias faded over 6 hours, AQI on the local scale with its source
+```
+
+- **Weather.** Temperature, dew point, wind, gusts, visibility, pressure and significant weather (rain, thunder, fog) come from the station. The difference between station and model at the time of the report, clamped to ±6 °C, is added to the next hours with a linearly decreasing weight, and today's high and low are widened to include the measurement. Humidity and feels-like are recomputed physically (Magnus and Steadman).
+- **Air.** The monitoring network publishes US-scale sub-indices; Halcyon converts them back to concentrations using the network's own breakpoint table and recomputes the index on the local scale, so an Indian user sees the CPCB number their newspaper prints. Without a station, the CAMS model's hourly concentrations are averaged over the windows each scale requires.
+- **Honesty.** The interface always states the source: "Live from Kolkata/Bose Intl, 8 km away" or "Estimated by the CAMS atmospheric model (about 40 km resolution)".
+
+### 7. Search pages and link previews
+
+`/weather` and `/weather/<city>` are served by a Netlify Function that fetches the forecast, air quality and nearest stations in parallel, applies the same corrections as the app, and returns complete HTML with metadata and structured data. Responses are cached at the edge for 15 minutes with stale-while-revalidate, so crawlers and visitors get fast pages while the upstream services see at most a few requests per city per hour. Pages carry the same strict CSP as the app (no scripts at all), unknown cities return a `noindex` 404, and the build emits `sitemap.xml` and `robots.txt` with the site's real address.
+
+### 8. Navigation that behaves like a native app
 
 Each sheet and each move away from Today pushes a history entry that records its depth. On `popstate`, the navigation store reconciles to that depth: the top sheet closes first, then the app returns to Today. Jumps across several entries (for example, "Ask Halcyon" from inside a sheet) are resolved in one step.
 
@@ -269,6 +323,7 @@ Each sheet and each move away from Today pushes a history entry that records its
 | Leaked API keys | Keys exist only as Netlify environment variables read by the function. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
 | Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
+| Abuse of the station service and city pages | Edge rate limits (60 station and 120 page requests per minute per IP), coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, and validated, size-limited upstream responses. |
 | Abuse and runaway AI costs | Netlify edge rate limit (20 per minute per IP), an in-function limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
 | Cross-origin misuse | The gateway rejects requests without an `Origin` header or from any origin other than the site itself or explicitly allowed ones. |
 | Prompt injection | Rules are server-side and separated from data; data fields are typed and range-checked; only `user` and `assistant` roles are accepted; the model is told to treat data and messages as information, not instructions. |
@@ -298,6 +353,9 @@ The full policy, including how to report a vulnerability, is in [SECURITY.md](SE
 | Hybrid AI | The on-device engine guarantees instant, private, offline answers and zero running cost; the cloud model adds open-ended conversation only when configured. |
 | Provider interface for AI | Swapping Groq, Gemini and Claude is a configuration change, not a code change. |
 | Groq as the default provider | A free tier, no training on API data, and optional Zero Data Retention, with fast open models such as GPT-OSS 120B. |
+| Station correction instead of trusting one model | A model grid cell averages a whole neighbourhood; an official measurement a few kilometres away is closer to what people feel. Fading the correction over six hours keeps the model's skill for later hours. |
+| Local AQI scales | The same air is "Satisfactory 92" in India and "Unhealthy 154" in the US. Showing the national scale matches local news and health advice; the scale is switchable for travellers. |
+| Server-rendered city pages instead of rendering the whole app on the server | The app stays a fast, offline-first PWA; search engines and link previews get small, script-free HTML with real data. Each side does what it is best at. |
 | Hybrid geocoding | Open-Meteo resolves place names; OpenStreetMap covers postal codes, neighbourhoods and landmarks, throttled to its fair-use limit of one request per second. |
 | Custom schema toolkit instead of a validation library | Around 150 lines, no dependency, shared by the client and the server, and it sanitises strings as it validates. |
 | TanStack Query plus a persister | Mature caching semantics and offline-first start-up with very little code. |
@@ -342,6 +400,8 @@ Restart `npm run dev`; the development server runs the same gateway code that Ne
 | `npm test` | Unit tests with Vitest |
 | `npm run check` | Typecheck, lint and test together |
 | `npm run icons` | Regenerate every app icon from `brand/halcyon-icon-source.webp` |
+| `node scripts/generate-og.mjs` | Regenerate the 1200 × 630 link-preview image |
+| `node scripts/build-cities.mjs` | Rebuild the city catalogue behind the search pages |
 
 ## Deployment
 
@@ -364,12 +424,21 @@ All variables are server-side only and never reach the browser.
 | `AI_PROVIDER` | Optional | `groq`, `gemini` or `anthropic`, to choose when several keys are present. |
 | `AI_MODEL` | Optional | Overrides the default model of the chosen provider. |
 | `ALLOWED_ORIGINS` | Optional | Extra comma-separated origins allowed to call the gateway, such as a custom domain alias. The site's own URLs are allowed automatically. |
+| `WAQI_TOKEN` | Recommended | Free [World Air Quality Index token](https://aqicn.org/data-platform/token). Enables measured AQI from the nearest monitoring station in the app and on city pages. |
+| `SITE_URL` | Optional | Public address for canonical links, the sitemap and previews, such as a custom domain. Defaults to Netlify's own URL. |
+| `GOOGLE_SITE_VERIFICATION` | Optional | The `content` value of Google Search Console's HTML-tag verification; injected into the home page at build time. |
 
-Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured.
+Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured. Live weather stations need no key; without `WAQI_TOKEN`, air quality falls back to the labelled model estimate.
+
+### Search engines
+
+1. Deploy, then open [Google Search Console](https://search.google.com/search-console), add the site as a **URL prefix** property and choose **HTML tag**.
+2. Copy only the `content` value into `GOOGLE_SITE_VERIFICATION`, redeploy, and press **Verify**.
+3. Submit `https://<your-site>/sitemap.xml` under **Sitemaps**. Bing Webmaster Tools can import the property from Search Console.
 
 ## Quality
 
-- **48 unit tests** across five suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
+- **56 unit tests** across six suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the six-hour observation fade, stale-report rejection and nearest-station selection); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
@@ -379,22 +448,30 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 ```text
 .
 ├── netlify/
-│   ├── functions/ai.mts          AI gateway entry: route, methods, edge rate limit
+│   ├── functions/
+│   │   ├── ai.mts                AI gateway entry: route, methods, edge rate limit
+│   │   ├── station.mts           Live station service: /api/station
+│   │   └── city.mts              Search pages: /weather and /weather/<city>
 │   └── lib/
+│       ├── station.ts            Nearest METAR report and air-quality monitor
+│       ├── cityPage.ts           City page data, rendering and structured data
 │       ├── gateway.ts            Request lifecycle and streaming
 │       ├── guard.ts              Origin, content type, body ceiling, sliding-window limiter
 │       ├── prompt.ts             Operating rules and weather-data rendering
 │       ├── errors.ts             Safe error responses and security headers
-│       └── providers/            Gemini and Claude adapters behind one interface
+│       └── providers/            Groq, Gemini and Claude adapters behind one interface
 ├── shared/
 │   ├── schema.ts                 Runtime validation and sanitisation toolkit
-│   └── ai-contract.ts            Client-to-gateway contract and limits
+│   ├── ai-contract.ts            Client-to-gateway contract and limits
+│   ├── station-contract.ts       Station service contract
+│   └── cities.ts                 City catalogue for search pages (generated)
 ├── src/
 │   ├── app/                      App shell, providers, error boundary, weather context
 │   ├── core/
 │   │   ├── weather/              API clients, domain model, codes, units, time zones
 │   │   ├── astro/                Sun position and events, moon phase, sky palette
-│   │   ├── insights/             Analysis, brief, alerts, outfit, activities, comfort scales
+│   │   ├── insights/             Analysis, local AQI scales, station correction, brief, alerts,
+│   │   │                         outfit, activities, comfort scales
 │   │   ├── assistant/            On-device engine, AI context builder, streaming client
 │   │   └── lib/                  HTTP with timeouts and typed failures
 │   ├── features/                 Today, Outlook, Assistant, Places, Settings, onboarding,
@@ -404,8 +481,11 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 │   ├── ui/                       Design-system primitives
 │   ├── content/                  Glossary, help centre and tips
 │   └── styles/                   Design tokens and base styles
-├── public/                       Icons, splash and static pages
-├── dev/ai-gateway-dev.ts         Runs the gateway inside the Vite dev server
+├── public/                       Icons, splash, share image and the city-page stylesheet
+├── scripts/                      Icon, share-image and city-catalogue generators
+├── dev/
+│   ├── ai-gateway-dev.ts         Runs the gateway and station service inside the dev server
+│   └── seo-plugin.ts             Site address, Search Console tag, sitemap.xml and robots.txt
 ├── docs/screenshots/             README imagery
 ├── netlify.toml                  Build, functions and security headers
 └── vite.config.ts                Build, PWA manifest, caching and test configuration
@@ -417,6 +497,7 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 - Opt-in morning brief notifications
 - Home-screen widgets through the Web App Manifest widgets proposal
 - Hourly air-quality forecast chart
+- Android app on Google Play as a Trusted Web Activity
 
 ## Data sources and attribution
 
@@ -424,6 +505,9 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 - Place search by the Open-Meteo geocoding API, based on [GeoNames](https://www.geonames.org/).
 - Reverse geocoding by [BigDataCloud](https://www.bigdatacloud.com/).
 - Postal-code and locality search by [OpenStreetMap](https://www.openstreetmap.org/copyright) Nominatim, © OpenStreetMap contributors, licensed under the ODbL.
+- Airport weather observations (METAR) from the [NOAA Aviation Weather Center](https://aviationweather.gov/).
+- Measured air quality from the [World Air Quality Index project](https://waqi.info/) and the official networks it relays, such as India's Central Pollution Control Board.
+- City catalogue derived from [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 
 Halcyon's advisories are interpretations of forecast data. For official warnings, always follow your national meteorological service.
 

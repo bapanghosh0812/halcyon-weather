@@ -58,7 +58,7 @@ const ITEM: Record<OutfitItemId, string> = {
  * Builds a wardrobe suggestion for a window of hours (typically the next 12).
  * Uses the *feels-like* temperature because that is what the body experiences.
  */
-export function outfitFor(hours: HourPoint[], usAqi: number | null = null): Outfit {
+export function outfitFor(hours: HourPoint[], maskAdvised = false): Outfit {
   if (hours.length === 0) return { headline: 'Dress for comfort.', items: [] };
 
   const feels = hours.map((h) => h.feelsLike);
@@ -115,7 +115,7 @@ export function outfitFor(hours: HourPoint[], usAqi: number | null = null): Outf
   if (maxUv >= 6) ids.push('sunscreen', 'sunglasses');
   else if (maxUv >= 3) ids.push('sunglasses');
   if (maxUv >= 8 && typical >= 22) ids.push('hat');
-  if (usAqi !== null && usAqi > 150) ids.push('mask');
+  if (maskAdvised) ids.push('mask');
 
   const unique = [...new Set(ids)];
   return {

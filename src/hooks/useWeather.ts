@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { fetchAirQuality, fetchForecast, fetchSnapshots, roundCoord, searchPlaces } from '@/core/weather/api.ts';
+import { fetchStation } from '@/core/weather/station.ts';
 import type { Place } from '@/core/weather/model.ts';
 
 const MINUTE = 60_000;
@@ -28,6 +29,19 @@ export function useAirQuality(place: Place | null) {
     staleTime: 30 * MINUTE,
     gcTime: 24 * 60 * MINUTE,
     retry: 1,
+  });
+}
+
+/** Nearest official weather and air-quality stations (refreshed every 10 minutes). */
+export function useStation(place: Place | null) {
+  return useQuery({
+    queryKey: ['station', ...(place ? [place.latitude.toFixed(2), place.longitude.toFixed(2)] : ['none'])],
+    queryFn: ({ signal }) => fetchStation(place!.latitude, place!.longitude, signal),
+    enabled: place !== null,
+    staleTime: 10 * MINUTE,
+    refetchInterval: 10 * MINUTE,
+    refetchIntervalInBackground: false,
+    retry: 0,
   });
 }
 

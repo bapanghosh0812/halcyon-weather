@@ -55,7 +55,7 @@ export function renderContext(context: WeatherContext): string {
 
   if (context.moon) lines.push(`Moon: ${context.moon}.`);
   if (context.air) {
-    lines.push(`Air quality: US AQI ${context.air.usAqi} (${context.air.category}), dominant pollutant ${context.air.dominant}.`);
+    lines.push(`Air quality: ${context.air.scale} ${context.air.index} (${context.air.category}), dominant pollutant ${context.air.dominant}, ${context.air.source}.`);
   }
   if (context.alerts.length) {
     lines.push('', 'Active advisories:', ...context.alerts.map((a) => `- ${a}`));

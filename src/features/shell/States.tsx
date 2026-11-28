@@ -81,6 +81,9 @@ export function FreshnessNote({ updatedAt }: { updatedAt: number | null }) {
         </a>{' '}
         (CC BY 4.0). Advisories are Halcyon’s own interpretation; follow your national weather service for official warnings.
       </p>
+      <p>
+        <a href="/weather">Weather in 200+ cities</a>
+      </p>
     </footer>
   );
 }

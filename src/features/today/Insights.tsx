@@ -18,7 +18,9 @@ import type { ComponentType, SVGProps } from 'react';
 import type { ActivityId } from '@/core/insights/activities.ts';
 import type { WeatherAlert } from '@/core/insights/alerts.ts';
 import type { Analysis } from '@/core/insights/analyze.ts';
-import { aqiInfo, pollutantReadings } from '@/core/insights/comfort.ts';
+import { scaleGradient } from '@/core/insights/aqi.ts';
+import { pollutantReadings } from '@/core/insights/comfort.ts';
+import { relativeFromNow } from '@/core/weather/time.ts';
 import { TIPS } from '@/content/help.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { useSpeaker } from '@/hooks/useSpeech.ts';
@@ -84,16 +86,21 @@ export function BriefPanel({ a }: { a: Analysis }) {
 /* ---------------- Air quality ---------------- */
 
 export function AirPanel({ a }: { a: Analysis }) {
-  if (!a.air || a.air.usAqi === null || !a.aqi) {
+  const aqi = a.aqi;
+  if (!aqi) {
     return (
       <Panel title="Air quality" help="air">
         <p className={styles.muted}>Air quality readings aren’t available for this location right now.</p>
       </Panel>
     );
   }
-  const readings = pollutantReadings(a.air.pollutants).filter((r) => r.key !== 'dust');
-  const info = aqiInfo(a.air.usAqi);
-  const pollen = a.air.pollen;
+  const readings = a.air ? pollutantReadings(a.air.pollutants).filter((r) => r.key !== 'dust') : [];
+  const pollen = a.air?.pollen ?? null;
+  const dominant = aqi.dominant ?? a.dominant?.label ?? null;
+  const source =
+    aqi.source === 'station' && aqi.station
+      ? `Measured at ${aqi.station.name}, ${aqi.station.distanceKm} km away, ${relativeFromNow(aqi.station.observedAt * 1000)}, via the World Air Quality Index project.`
+      : 'Estimated by the CAMS atmospheric model (about 40 km resolution). Local readings can differ near busy roads or industry.';
   const pollenReadings = pollen
     ? (Object.entries(pollen) as [string, number | null][]).filter(([, v]) => v !== null && v > 0).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0))
     : [];
@@ -101,18 +108,23 @@ export function AirPanel({ a }: { a: Analysis }) {
   return (
     <Panel title="Air quality" help="air" ask="Is the air safe for exercise today?">
       <div className={styles.aqiHead}>
-        <p className={styles.aqiValue} style={{ ['--aqi' as string]: info.color }}>
-          {Math.round(a.air.usAqi)}
+        <p className={styles.aqiValue} style={{ ['--aqi' as string]: aqi.color }}>
+          {aqi.value}
         </p>
         <div>
-          <p className={styles.aqiLabel}>{info.label}</p>
-          <p className={styles.muted}>US AQI{a.dominant ? `, mostly ${a.dominant.label}` : ''}</p>
+          <p className={styles.aqiLabel}>{aqi.label}</p>
+          <p className={styles.muted}>
+            {aqi.scaleName}
+            {dominant ? `, mostly ${dominant}` : ''}
+          </p>
         </div>
       </div>
-      <div className={styles.aqiScale} aria-hidden="true">
-        <span className={styles.aqiMarker} style={{ left: `${info.position * 100}%` }} />
+      <div className={styles.aqiScale} style={{ background: scaleGradient(aqi.scale) }} aria-hidden="true">
+        <span className={styles.aqiMarker} style={{ left: `${aqi.position * 100}%` }} />
       </div>
-      <p className={styles.advice}>{info.advice}</p>
+      <p className={styles.advice}>{aqi.advice}</p>
+      <p className={aqi.source === 'station' ? `${styles.source} ${styles.sourceLive}` : styles.source}>{source}</p>
+      {readings.length ? (
       <ul className={styles.pollutants} aria-label="Pollutants compared with WHO guidelines">
         {readings.map((r) => (
           <li key={r.key}>
@@ -124,7 +136,8 @@ export function AirPanel({ a }: { a: Analysis }) {
           </li>
         ))}
       </ul>
-      <p className={styles.footnote}>Values in µg/m³. The midpoint of each bar marks the WHO 24-hour guideline.</p>
+      ) : null}
+      {readings.length ? <p className={styles.footnote}>Model concentrations in µg/m³. The midpoint of each bar marks the WHO 24-hour guideline.</p> : null}
       {pollenReadings.length ? (
         <p className={styles.pollen}>
           Pollen: {pollenReadings.slice(0, 3).map(([k, v]) => `${k} ${Math.round(v ?? 0)}`).join(', ')} grains/m³
