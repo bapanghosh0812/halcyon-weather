@@ -170,7 +170,13 @@ export async function nearestWaqi(lat: number, lon: number, token: string, now =
   return readFeed(await getJson(`${WAQI_URL}/feed/geo:${lat.toFixed(3)};${lon.toFixed(3)}/?token=${key}`, 8000), lat, lon, now);
 }
 
-export async function handleStationRequest(request: Request, { env }: { env: Env }): Promise<Response> {
+export interface StationDeps {
+  env: Env;
+  /** Lets a started download finish after the response (Netlify's context.waitUntil). */
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+export async function handleStationRequest(request: Request, { env, waitUntil }: StationDeps): Promise<Response> {
   try {
     if (request.method !== 'GET') throw new GatewayError(405, 'method_not_allowed', 'Use GET.');
     const url = new URL(request.url);
@@ -186,7 +192,13 @@ export async function handleStationRequest(request: Request, { env }: { env: Env
     const [weather, air, official] = await Promise.all([
       nearestMetar(rLat, rLon),
       token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null),
-      cpcbKey ? withBudget(cpcbStations(cpcbKey), 7000).then((stations) => nearestCpcb(rLat, rLon, stations)) : Promise.resolve(null),
+      cpcbKey
+        ? (() => {
+            const work = cpcbStations(cpcbKey);
+            waitUntil?.(work.catch(() => null));
+            return withBudget(work, 6000).then((stations) => nearestCpcb(rLat, rLon, stations));
+          })()
+        : Promise.resolve(null),
     ]);
     const body: StationResponse = { weather, air, official };
     return json(200, body, {

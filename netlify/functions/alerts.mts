@@ -1,7 +1,7 @@
 import type { Config } from '@netlify/functions';
 import { runAlerts } from '../lib/push.ts';
 
-/** Checks every subscriber's sky and refreshes the CPCB snapshot. */
+/** Checks every subscriber's sky and sends the alerts that are due. */
 export default async (): Promise<Response> => {
   const summary = await runAlerts(process.env);
   // eslint-disable-next-line no-console -- one summary line per run in the Netlify function log

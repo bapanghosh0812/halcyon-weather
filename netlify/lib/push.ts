@@ -158,9 +158,8 @@ export interface RunSummary {
 }
 
 /**
- * Every 15 minutes: refreshes the shared CPCB snapshot, then checks each
- * subscriber's place (locations are fetched once and shared) and sends what
- * the planner decides.
+ * Every 15 minutes: checks each subscriber's place (locations are fetched
+ * once and shared) and sends what the planner decides.
  */
 export async function runAlerts(
   env: Env,
@@ -168,7 +167,8 @@ export async function runAlerts(
 ): Promise<RunSummary> {
   const deadline = Date.now() + RUN_BUDGET_MS;
   const cpcbKey = env.CPCB_API_KEY?.trim();
-  const stations: CpcbStation[] | null = cpcbKey ? await withBudget(cpcbStations(cpcbKey, { refresh: true }), 9000) : null;
+  // The cpcb-refresh job keeps the shared snapshot warm; this normally just reads it.
+  const stations: CpcbStation[] | null = cpcbKey ? await withBudget(cpcbStations(cpcbKey), 8000) : null;
 
   const vapid = vapidFrom(env);
   const summary: RunSummary = { subscribers: 0, sent: 0, removed: 0 };

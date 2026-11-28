@@ -8,10 +8,14 @@ import { jsonStore } from './blobs.ts';
  */
 const RESOURCE = 'https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69';
 const PAGE_SIZE = 1000;
-const MAX_PAGES = 8;
+const MAX_PAGES = 10;
+// Only the columns Halcyon uses: about a third of the full rows' size.
+const FIELDS = 'station,last_update,latitude,longitude,pollutant_id,avg_value';
 const MAX_KM = 25;
 const MAX_AGE_S = 3 * 3600;
-const FRESH_MS = 15 * 60_000;
+const MEMORY_FRESH_MS = 15 * 60_000;
+/** The scheduled refresh rewrites the shared copy every 15 minutes. */
+const SHARED_FRESH_MS = 40 * 60_000;
 const USABLE_MS = 3 * 3600_000;
 const CACHE_KEY = 'cpcb-stations';
 
@@ -115,51 +119,68 @@ async function getJson(url: string, timeoutMs: number): Promise<unknown> {
   }
 }
 
-/** Downloads every station in the network (a few thousand rows, paged). */
+type Page = { records?: unknown; total?: unknown } | null;
+
+const pageUrl = (apiKey: string, page: number) =>
+  `${RESOURCE}?api-key=${encodeURIComponent(apiKey)}&format=json&fields=${FIELDS}&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`;
+
+/**
+ * Downloads every station in the network (about 4,000 rows). The first page
+ * reports the total; the remaining pages are fetched in parallel, so the
+ * whole download takes about as long as two requests.
+ */
 export async function fetchCpcbStations(apiKey: string): Promise<CpcbStation[] | null> {
-  const records: unknown[] = [];
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const url = `${RESOURCE}?api-key=${encodeURIComponent(apiKey)}&format=json&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`;
-    const data = (await getJson(url, 9000)) as { records?: unknown; total?: unknown } | null;
-    if (!data || !Array.isArray(data.records)) return page === 0 ? null : stationsFromRecords(records);
-    records.push(...data.records);
-    const total = toNumber(data.total) ?? 0;
-    if (data.records.length < PAGE_SIZE || records.length >= total) break;
-  }
+  const first = (await getJson(pageUrl(apiKey, 0), 15_000)) as Page;
+  if (!first || !Array.isArray(first.records)) return null;
+  const total = toNumber(first.total) ?? first.records.length;
+  const pages = Math.min(MAX_PAGES, Math.ceil(total / PAGE_SIZE));
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => getJson(pageUrl(apiKey, i + 1), 15_000) as Promise<Page>));
+  const records = [first, ...rest].flatMap((page) => (page && Array.isArray(page.records) ? page.records : []));
   return stationsFromRecords(records);
 }
 
 let memoryCache: Snapshot | null = null;
+let inflight: Promise<CpcbStation[] | null> | null = null;
+
+async function download(apiKey: string, shared: Snapshot | null): Promise<CpcbStation[] | null> {
+  const live = await fetchCpcbStations(apiKey);
+  if (live && live.length) {
+    memoryCache = { fetchedAt: Date.now(), stations: live };
+    await jsonStore('halcyon-cache')
+      .set(CACHE_KEY, memoryCache)
+      .catch(() => undefined);
+    return live;
+  }
+  const now = Date.now();
+  const fallback = [memoryCache, shared].find((s): s is Snapshot => !!s && now - s.fetchedAt < USABLE_MS);
+  return fallback?.stations ?? null;
+}
 
 /**
- * The network snapshot, refreshed at most every 15 minutes. The scheduled
- * alerts job keeps the shared copy warm, so requests rarely wait on the
- * upstream service; a slightly older copy is used if it is briefly down.
+ * The network snapshot. A scheduled job (cpcb-refresh) downloads it every
+ * 15 minutes into shared storage, so requests normally just read that copy;
+ * they download it themselves only when it is missing or stale, and
+ * concurrent requests in one instance share a single download.
  */
 export async function cpcbStations(apiKey: string, { refresh = false } = {}): Promise<CpcbStation[] | null> {
   const now = Date.now();
-  if (!refresh && memoryCache && now - memoryCache.fetchedAt < FRESH_MS) return memoryCache.stations;
+  if (!refresh && memoryCache && now - memoryCache.fetchedAt < MEMORY_FRESH_MS) return memoryCache.stations;
 
-  const store = jsonStore('halcyon-cache');
   let shared: Snapshot | null;
   try {
-    shared = await store.get<Snapshot>(CACHE_KEY);
+    shared = await jsonStore('halcyon-cache').get<Snapshot>(CACHE_KEY);
   } catch {
     shared = null;
   }
-  if (!refresh && shared && Array.isArray(shared.stations) && now - shared.fetchedAt < FRESH_MS) {
+  if (!refresh && shared && Array.isArray(shared.stations) && now - shared.fetchedAt < SHARED_FRESH_MS) {
     memoryCache = shared;
     return shared.stations;
   }
 
-  const live = await fetchCpcbStations(apiKey);
-  if (live && live.length) {
-    memoryCache = { fetchedAt: now, stations: live };
-    await store.set(CACHE_KEY, memoryCache).catch(() => undefined);
-    return live;
-  }
-  const fallback = [memoryCache, shared].find((s): s is Snapshot => !!s && now - s.fetchedAt < USABLE_MS);
-  return fallback?.stations ?? null;
+  inflight ??= download(apiKey, shared).finally(() => {
+    inflight = null;
+  });
+  return inflight;
 }
 
 function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -175,7 +196,8 @@ export function nearestCpcb(lat: number, lon: number, stations: CpcbStation[] | 
   if (!stations) return null;
   let best: OfficialAir | null = null;
   for (const s of stations) {
-    if (now - s.updatedAt > MAX_AGE_S) continue;
+    // Too old, or stamped in the future by a station clock that is off.
+    if (now - s.updatedAt > MAX_AGE_S || s.updatedAt - now > 3600) continue;
     const d = distanceKm(lat, lon, s.latitude, s.longitude);
     if (d > MAX_KM || (best && d >= best.distanceKm)) continue;
     best = { name: s.name, distanceKm: Math.round(d * 10) / 10, observedAt: s.updatedAt, aqi: s.aqi, dominant: s.dominant };

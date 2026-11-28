@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { nearestCpcb, parseIst, stationLabel, stationsFromRecords } from './cpcb.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchCpcbStations, nearestCpcb, parseIst, stationLabel, stationsFromRecords } from './cpcb.ts';
 
 // Shape of the data.gov.in "Real time Air Quality Index" records (values are sub-indices).
 const row = (station: string, pollutant: string, avg: string, lat = '23.508764', lon = '87.35444', when = '28-11-2026 18:00:00') => ({
@@ -58,5 +58,31 @@ describe('CPCB real-time network', () => {
     expect(nearest).toMatchObject({ name: 'PCBL Residential Complex, Durgapur (WBPCB)', aqi: 60 });
     expect(nearest?.distanceKm).toBeCloseTo(2.4, 0);
     expect(nearestCpcb(28.6, 77.2, stations, now)).toBeNull();
+  });
+});
+
+describe('network download', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks only for the columns it uses and fetches every page', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(url);
+        const offset = Number(new URL(url).searchParams.get('offset'));
+        const records = offset === 0 ? ['PM2.5', 'PM10', 'NO2'].map((p) => row(PCBL, p, '60')) : offset === 2000 ? ['PM2.5', 'PM10', 'CO'].map((p) => row('Last Page - XX', p, '120', '28.6', '77.2')) : [];
+        return Response.json({ total: 2500, records });
+      }),
+    );
+    const stations = await fetchCpcbStations('key');
+    expect(urls).toHaveLength(3);
+    expect(new URL(urls[0] as string).searchParams.get('fields')).toBe('station,last_update,latitude,longitude,pollutant_id,avg_value');
+    expect(stations?.map((s) => s.aqi).sort()).toEqual([120, 60]);
+  });
+
+  it('reports failure when the service is down', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('busy', { status: 503 })));
+    expect(await fetchCpcbStations('key')).toBeNull();
   });
 });

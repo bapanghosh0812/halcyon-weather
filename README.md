@@ -174,6 +174,7 @@ flowchart TB
     City["City pages function<br/>netlify/functions/city.mts"]
     Notify["Alert subscriptions<br/>netlify/functions/notify.mts"]
     Alerts["Alert run, every 15 min<br/>netlify/functions/alerts.mts"]
+    Refresh["CPCB refresh, every 15 min<br/>netlify/functions/cpcb-refresh.mts"]
     Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot")]
   end
 
@@ -206,7 +207,8 @@ flowchart TB
   Notify --> Blobs
   Alerts --> Blobs
   Alerts --> OM
-  Alerts --> CPCB
+  Refresh --> CPCB
+  Refresh --> Blobs
   Alerts -->|VAPID-signed| Push
   Push -.->|notification| SW
   Core -.-> Contract
@@ -524,7 +526,8 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 │   │   ├── station.mts           Live station service: /api/station
 │   │   ├── city.mts              Search pages: /weather and /weather/<city>
 │   │   ├── notify.mts            Alert subscriptions: /api/notify
-│   │   └── alerts.mts            Scheduled alert run, every 15 minutes
+│   │   ├── alerts.mts            Scheduled alert run, every 15 minutes
+│   │   └── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
 │   └── lib/
 │       ├── station.ts            Nearest METAR report and air-quality monitor
 │       ├── cpcb.ts               CPCB network snapshot and nearest official monitor
