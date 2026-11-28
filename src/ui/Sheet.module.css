@@ -1,7 +1,7 @@
 .layer {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 95;
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -11,7 +11,7 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(3 6 18 / 0.55);
+  background: var(--overlay);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   pointer-events: auto;
@@ -24,10 +24,10 @@
   width: min(100%, var(--frame));
   max-height: min(88dvh, 820px);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  background: linear-gradient(180deg, rgb(24 34 74 / 0.96), rgb(12 19 44 / 0.98));
+  background: var(--sheet);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 -20px 60px rgb(0 0 0 / 0.45);
+    var(--glass-highlight),
+    0 -20px 60px var(--shadow);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   pointer-events: auto;
@@ -47,7 +47,7 @@
   width: 38px;
   height: 5px;
   border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.28);
+  background: var(--text-4);
 }
 
 .header {
@@ -70,7 +70,7 @@
 
 .subtitle {
   margin-top: 4px;
-  color: var(--mist);
+  color: var(--text-2);
   font-size: var(--fs-sm);
 }
 
@@ -82,8 +82,8 @@
   height: 36px;
   margin-top: 2px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.1);
-  color: var(--mist);
+  background: var(--fill-2);
+  color: var(--text-2);
 }
 
 .close svg {

@@ -2,17 +2,22 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { computeSky } from '@/core/astro/sky.ts';
 import { conditionKind } from '@/core/weather/codes.ts';
-import { useReducedMotion } from '@/hooks/useDevice.ts';
+import { useReducedMotion, useResolvedTheme } from '@/hooks/useDevice.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { SkyRenderer, type SkyScene } from './skyRenderer.ts';
 import styles from './SkyBackdrop.module.css';
 
-const FALLBACK = computeSky({ sunAltitude: -20, sunAzimuth: 0, cloudCover: 10, kind: 'clear', moonIllumination: 0.5 });
+// Before a place is chosen there is no sun position: show a calm sky for the theme.
+const FALLBACK = {
+  night: computeSky({ sunAltitude: -20, sunAzimuth: 0, cloudCover: 10, kind: 'clear', moonIllumination: 0.5, theme: 'night' }),
+  day: computeSky({ sunAltitude: 35, sunAzimuth: 160, cloudCover: 10, kind: 'clear', moonIllumination: 0.5, theme: 'day' }),
+};
 
 export function SkyBackdrop() {
   const { analysis } = useWeather();
   const skyMode = usePrefs((s) => s.sky);
   const reduced = useReducedMotion();
+  const theme = useResolvedTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<SkyRenderer | null>(null);
   const animate = skyMode === 'live' && !reduced;
@@ -21,15 +26,16 @@ export function SkyBackdrop() {
   const kind = current ? conditionKind(current.weatherCode) : 'clear';
 
   const palette = useMemo(() => {
-    if (!analysis || !current) return FALLBACK;
+    if (!analysis || !current) return FALLBACK[theme];
     return computeSky({
       sunAltitude: analysis.sunAltitude,
       sunAzimuth: analysis.sunAzimuth,
       cloudCover: current.cloudCover,
       kind,
       moonIllumination: analysis.moon.illumination,
+      theme,
     });
-  }, [analysis, current, kind]);
+  }, [analysis, current, kind, theme]);
 
   const scene: SkyScene = useMemo(
     () => ({
@@ -39,8 +45,9 @@ export function SkyBackdrop() {
       wind: current?.windSpeed ?? 0,
       precipitation: current?.precipitation ?? 0,
       night: palette.isNight,
+      day: theme === 'day',
     }),
-    [kind, palette.stars, palette.isNight, current?.cloudCover, current?.windSpeed, current?.precipitation],
+    [kind, palette.stars, palette.isNight, current?.cloudCover, current?.windSpeed, current?.precipitation, theme],
   );
 
   // Publish the palette as CSS custom properties (and tint the browser chrome).

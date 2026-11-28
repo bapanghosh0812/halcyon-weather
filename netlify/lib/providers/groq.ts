@@ -1,0 +1,83 @@
+import { GatewayError } from '../errors.ts';
+import { readSse } from './sse.ts';
+import type { AiProvider, CompletionRequest } from './types.ts';
+
+const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+
+/** Strongest model first; the others absorb per-model rate limits or retirements. */
+export const GROQ_DEFAULT_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
+
+interface GroqChunk {
+  choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+  error?: { message?: string };
+}
+
+function upstreamError(status: number): GatewayError {
+  if (status === 429) return new GatewayError(429, 'rate_limited', 'The AI service is busy right now. Try again in a minute.', 60);
+  if (status === 401 || status === 403) return new GatewayError(502, 'upstream_error', 'The AI service rejected the server credentials.');
+  return new GatewayError(502, 'upstream_error', 'The AI service could not answer this time.');
+}
+
+/** Reasoning models think quietly at low effort; their reasoning is never returned. */
+function modelOptions(model: string): Record<string, unknown> {
+  return model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low', include_reasoning: false } : {};
+}
+
+export function createGroqProvider(apiKey: string, preferredModel?: string): AiProvider {
+  const models = preferredModel ? [preferredModel, ...GROQ_DEFAULT_MODELS.filter((m) => m !== preferredModel)] : GROQ_DEFAULT_MODELS;
+
+  return {
+    id: 'groq',
+    async *stream({ instructions, context, messages, signal }: CompletionRequest) {
+      let lastError: GatewayError = upstreamError(502);
+
+      for (const model of models) {
+        for (const withOptions of [true, false]) {
+          const options = withOptions ? modelOptions(model) : {};
+
+          const response = await fetch(ENDPOINT, {
+            method: 'POST',
+            signal,
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+            body: JSON.stringify({
+              model,
+              stream: true,
+              max_completion_tokens: 2048,
+              messages: [{ role: 'system', content: `${instructions}\n\n${context}` }, ...messages],
+              ...options,
+            }),
+          });
+
+          if (response.ok && response.body) {
+            let produced = false;
+            for await (const data of readSse(response.body)) {
+              if (data === '[DONE]') break;
+              let chunk: GroqChunk;
+              try {
+                chunk = JSON.parse(data) as GroqChunk;
+              } catch {
+                continue;
+              }
+              if (chunk.error) throw new GatewayError(502, 'upstream_error', 'The AI service stopped while answering.');
+              const text = chunk.choices?.[0]?.delta?.content;
+              if (text) {
+                produced = true;
+                yield text;
+              }
+            }
+            if (!produced) throw new GatewayError(502, 'upstream_error', 'The AI service returned an empty answer.');
+            return;
+          }
+
+          // A 400 may mean this model rejects the reasoning options: retry once without them.
+          if (response.status === 400 && Object.keys(options).length > 0) continue;
+          lastError = upstreamError(response.status);
+          // Rate limit, retired model or outage: move on to the next model.
+          if (response.status === 404 || response.status === 429 || response.status >= 500) break;
+          throw lastError;
+        }
+      }
+      throw lastError;
+    },
+  };
+}

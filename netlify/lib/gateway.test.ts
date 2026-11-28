@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleAiRequest } from './gateway.ts';
 import { SlidingWindowLimiter } from './guard.ts';
 import { buildInstructions, renderContext } from './prompt.ts';
+import { detectProvider } from './providers/index.ts';
 
 const ORIGIN = 'https://halcyon.example';
 
@@ -115,6 +116,45 @@ describe('AI gateway', () => {
     const response = await handleAiRequest(post(validBody), { env, clientIp: 'upstream' });
     expect(response.status).toBe(502);
     expect(JSON.stringify(await response.json())).not.toContain('secret internals');
+  });
+});
+
+describe('Groq provider', () => {
+  const EVENT_END = String.fromCharCode(10, 10);
+  const groqSse = (parts: string[]) =>
+    new Response(
+      [...parts.map((p) => `data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}${EVENT_END}`), `data: [DONE]${EVENT_END}`].join(''),
+      { status: 200, headers: { 'content-type': 'text/event-stream' } },
+    );
+
+  it('streams OpenAI-compatible chunks with reasoning hidden', async () => {
+    const fetchMock = vi.fn(async () => groqSse(['Carry ', 'an umbrella.']));
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await handleAiRequest(post(validBody), { env: { GROQ_API_KEY: 'gsk_test' }, clientIp: 'groq' });
+    expect(await response.text()).toBe('Carry an umbrella.');
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.groq.com/openai/v1/chat/completions');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer gsk_test');
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body.model).toBe('openai/gpt-oss-120b');
+    expect(body.include_reasoning).toBe(false);
+    expect((body.messages as { role: string }[])[0]?.role).toBe('system');
+  });
+
+  it('finds a Groq key even when it is saved under another variable name', async () => {
+    const fetchMock = vi.fn(async () => groqSse(['Clear skies.']));
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await handleAiRequest(post(validBody), { env: { GEMINI_API_KEY: 'gsk_misplaced' }, clientIp: 'misplaced' });
+    expect(await response.text()).toBe('Clear skies.');
+    expect(String((fetchMock.mock.calls as unknown as [string][])[0]?.[0])).toContain('api.groq.com');
+  });
+
+  it('recognises each provider by its key prefix', () => {
+    expect(detectProvider('gsk_abc')).toBe('groq');
+    expect(detectProvider('AIzaSyabc')).toBe('gemini');
+    expect(detectProvider('sk-ant-abc')).toBe('anthropic');
+    expect(detectProvider('random')).toBeNull();
   });
 });
 

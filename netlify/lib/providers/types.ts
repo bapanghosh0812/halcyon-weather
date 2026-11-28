@@ -8,7 +8,7 @@ export interface CompletionRequest {
 }
 
 export interface AiProvider {
-  readonly id: 'gemini' | 'anthropic';
+  readonly id: 'groq' | 'gemini' | 'anthropic';
   /** Yields text fragments as soon as the model produces them. */
   stream(request: CompletionRequest): AsyncGenerator<string, void, undefined>;
 }

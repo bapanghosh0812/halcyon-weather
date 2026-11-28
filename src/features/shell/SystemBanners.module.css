@@ -8,9 +8,9 @@
   gap: 8px;
   padding: 7px 14px;
   border-radius: var(--r-pill);
-  background: rgb(10 16 38 / 0.82);
+  background: var(--bar);
   box-shadow: inset 0 0 0 1px rgb(245 166 93 / 0.45);
-  color: var(--porcelain);
+  color: var(--text);
   font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -39,7 +39,7 @@
   background: var(--glass-solid);
   box-shadow:
     inset 0 0 0 1px var(--hairline-strong),
-    0 18px 40px rgb(0 0 0 / 0.4);
+    0 18px 40px var(--shadow);
   transform: translateX(-50%);
   font-size: var(--fs-sm);
 }
@@ -52,7 +52,7 @@
   width: 18px;
   height: 18px;
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .later,
@@ -64,7 +64,7 @@
 }
 
 .later {
-  color: var(--mist);
+  color: var(--text-2);
 }
 
 .apply {

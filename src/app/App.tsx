@@ -9,6 +9,7 @@ import { OfflineBanner, UpdatePrompt } from '@/features/shell/SystemBanners.tsx'
 import { TabBar } from '@/features/shell/TabBar.tsx';
 import { SkyBackdrop } from '@/features/sky/SkyBackdrop.tsx';
 import { TodayScreen } from '@/features/today/TodayScreen.tsx';
+import { isStandalone, useResolvedTheme } from '@/hooks/useDevice.ts';
 import { TABS, useNav, type Tab } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { ToastHost } from '@/ui/Toast.tsx';
@@ -26,10 +27,14 @@ const SCREENS: [Tab, ComponentType][] = [
 function useDocumentPreferences() {
   const accent = usePrefs((s) => s.accent);
   const motion = usePrefs((s) => s.motion);
+  const theme = useResolvedTheme();
   useEffect(() => {
-    document.documentElement.dataset.accent = accent;
-    document.documentElement.dataset.motion = motion;
-  }, [accent, motion]);
+    const root = document.documentElement;
+    root.dataset.accent = accent;
+    root.dataset.motion = motion;
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme === 'day' ? 'light' : 'dark');
+  }, [accent, motion, theme]);
 }
 
 function useHistorySync() {
@@ -47,11 +52,28 @@ function useHistorySync() {
   }, []);
 }
 
+const WEEK = 7 * 24 * 60 * 60_000;
+
+/** Greets visitors with the install offer shortly after the app opens in a browser. */
+function useInstallOffer() {
+  useEffect(() => {
+    if (isStandalone()) return;
+    const dismissed = usePrefs.getState().installDismissedAt;
+    if (dismissed && Date.now() - dismissed < WEEK) return;
+    const timer = window.setTimeout(() => {
+      const nav = useNav.getState();
+      if (!isStandalone() && !nav.sheets.some((s) => s.kind === 'install')) nav.openSheet({ kind: 'install' });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+}
+
 export function App() {
   const tab = useNav((s) => s.tab);
   const onboarded = usePrefs((s) => s.onboarded);
   useDocumentPreferences();
   useHistorySync();
+  useInstallOffer();
 
   return (
     <WeatherProvider>

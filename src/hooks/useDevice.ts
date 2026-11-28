@@ -31,6 +31,25 @@ export function useReducedMotion(): boolean {
   return system || pref === 'reduced';
 }
 
+/* ---------- Theme ---------- */
+
+const lightQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+function subscribeScheme(callback: () => void) {
+  lightQuery?.addEventListener('change', callback);
+  return () => lightQuery?.removeEventListener('change', callback);
+}
+
+export type ResolvedTheme = 'day' | 'night';
+
+/** The theme actually shown: an explicit choice, or the device's light/dark setting. */
+export function useResolvedTheme(): ResolvedTheme {
+  const pref = usePrefs((s) => s.theme);
+  const systemLight = useSyncExternalStore(subscribeScheme, () => lightQuery?.matches ?? false, () => false);
+  if (pref === 'day' || pref === 'night') return pref;
+  return systemLight ? 'day' : 'night';
+}
+
 /* ---------- Haptics ---------- */
 
 export type HapticPattern = 'tap' | 'select' | 'success' | 'warning';
@@ -89,6 +108,17 @@ export function isIos(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+/** Social-app browsers and Android WebViews cannot install web apps. */
+export function isInAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /FBAN|FBAV|Instagram|LinkedInApp|Snapchat|musical_ly|TikTok|Twitter|MicroMessenger|Line\/|GSA\//i.test(ua) || /; wv\)/.test(ua);
+}
+
+export function isAndroid(): boolean {
+  return typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+}
+
 export function useInstall() {
   const [, force] = useState(0);
   useEffect(() => {
@@ -112,6 +142,8 @@ export function useInstall() {
     canPrompt: deferredPrompt !== null,
     installed: isStandalone(),
     ios: isIos(),
+    android: isAndroid(),
+    inApp: isInAppBrowser(),
     install,
   };
 }

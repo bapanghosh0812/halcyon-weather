@@ -8,7 +8,7 @@
 }
 
 .nowLabel {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--fs-xs);
   font-weight: 650;
 }
@@ -25,13 +25,13 @@
 
 .h3 {
   margin: var(--s5) 0 var(--s2);
-  color: var(--mist);
+  color: var(--text-2);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 .body {
-  color: var(--porcelain);
+  color: var(--text);
   line-height: 1.6;
 }
 
@@ -44,7 +44,7 @@
 }
 
 .bullets li::marker {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .accordion {
@@ -70,7 +70,7 @@
   width: 18px;
   height: 18px;
   flex: none;
-  color: var(--faint);
+  color: var(--text-3);
   transition: transform var(--dur-base) var(--ease-out);
 }
 
@@ -80,7 +80,7 @@
 
 .answer {
   padding-bottom: var(--s4);
-  color: var(--mist);
+  color: var(--text-2);
   line-height: 1.6;
 }
 
@@ -94,11 +94,11 @@
   display: grid;
   gap: var(--s4);
   line-height: 1.55;
-  color: var(--mist);
+  color: var(--text-2);
 }
 
 .facts strong {
-  color: var(--porcelain);
+  color: var(--text);
   font-weight: 620;
 }
 
@@ -120,10 +120,34 @@
   height: 20px;
   flex: none;
   margin-top: 1px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .installCta {
   display: grid;
   gap: var(--s4);
+}
+
+.installHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: var(--s5);
+}
+
+.installIcon {
+  flex: none;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px var(--shadow);
+}
+
+.installPerks {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.installLater {
+  margin-top: var(--s3);
 }

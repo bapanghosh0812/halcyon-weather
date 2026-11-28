@@ -136,7 +136,9 @@ export function object<S extends Shape>(shape: S): Schema<ObjectOf<S>> {
     for (const key of Object.keys(shape)) {
       const schema = shape[key] as Schema<unknown>;
       const value = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
-      output[key] = schema(value, path ? `${path}.${key}` : key);
+      const parsed = schema(value, path ? `${path}.${key}` : key);
+      // Absent optional fields stay absent, so merging into defaults never blanks them.
+      if (parsed !== undefined) output[key] = parsed;
     }
     return output as ObjectOf<S>;
   };

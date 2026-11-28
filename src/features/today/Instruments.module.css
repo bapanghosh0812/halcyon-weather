@@ -21,7 +21,7 @@
   font-size: var(--fs-md);
   font-weight: 560;
   letter-spacing: 0;
-  color: var(--mist);
+  color: var(--text-2);
 }
 
 .label {
@@ -31,20 +31,20 @@
 
 .note {
   margin-top: 4px;
-  color: var(--mist);
+  color: var(--text-2);
   font-size: var(--fs-sm);
 }
 
 .subtle {
   margin-top: 2px;
-  color: var(--faint);
+  color: var(--text-3);
   font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
 .text {
   margin-top: var(--s2);
-  color: var(--mist);
+  color: var(--text-2);
   font-size: var(--fs-sm);
   line-height: 1.45;
 }
@@ -61,7 +61,7 @@
   height: 44px;
   overflow: hidden;
   border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.1);
+  background: var(--fill-2);
 }
 
 .meter span {
@@ -85,10 +85,10 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--marker);
   box-shadow:
-    0 0 0 3px rgb(9 15 36 / 0.6),
-    0 1px 4px rgb(0 0 0 / 0.4);
+    0 0 0 3px var(--ring),
+    0 1px 4px var(--shadow);
   transform: translate(-50%, -50%);
 }
 
@@ -106,24 +106,24 @@
 }
 
 .dialRing {
-  fill: rgb(0 0 0 / 0.12);
+  fill: var(--dial-face);
   stroke: var(--hairline);
   stroke-width: 1;
 }
 
 .tick {
-  stroke: rgb(244 243 239 / 0.28);
+  stroke: var(--tick);
   stroke-width: 1;
 }
 
 .tickMajor {
-  stroke: rgb(244 243 239 / 0.75);
+  stroke: var(--tick-major);
   stroke-width: 1.6;
   stroke-linecap: round;
 }
 
 .cardinal {
-  fill: var(--faint);
+  fill: var(--text-3);
   font-family: var(--font-ui);
   font-size: 9px;
   font-weight: 600;
@@ -131,43 +131,43 @@
 
 .cardinalNorth {
   composes: cardinal;
-  fill: var(--accent);
+  fill: var(--accent-text);
 }
 
 .needle {
-  stroke: rgb(244 243 239 / 0.35);
+  stroke: var(--tick);
   stroke-width: 1.2;
 }
 
 .needleHead {
-  fill: var(--accent);
+  fill: var(--accent-text);
 }
 
 .needleTail {
-  fill: var(--porcelain);
+  fill: var(--text);
 }
 
 .hub {
-  fill: rgb(9 15 36 / 0.82);
+  fill: var(--hub);
   stroke: var(--hairline);
 }
 
 .hubValue {
-  fill: var(--porcelain);
+  fill: var(--text);
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 450;
 }
 
 .hubUnit {
-  fill: var(--faint);
+  fill: var(--text-3);
   font-family: var(--font-ui);
   font-size: 7.5px;
   font-weight: 600;
 }
 
 .baroNeedle {
-  stroke: var(--accent);
+  stroke: var(--accent-text);
   stroke-width: 2;
   stroke-linecap: round;
 }
@@ -183,7 +183,7 @@
 .trend svg {
   width: 16px;
   height: 16px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .moonRow {
@@ -199,12 +199,12 @@
 }
 
 .moonDark {
-  fill: rgb(255 255 255 / 0.08);
+  fill: var(--moon-dark);
   stroke: var(--hairline);
 }
 
 .moonLit {
-  fill: #eceefa;
+  fill: var(--moon-lit);
 }
 
 .sunArc {
@@ -226,16 +226,16 @@
 }
 
 .sunHalo {
-  fill: var(--accent);
+  fill: var(--accent-text);
   opacity: 0.22;
 }
 
 .sunDot {
-  fill: #fff1d6;
+  fill: var(--icon-sun);
 }
 
 .sunDown {
-  fill: var(--faint);
+  fill: var(--text-3);
 }
 
 .sunFacts {
@@ -258,7 +258,7 @@
 }
 
 .factLabel {
-  color: var(--faint);
+  color: var(--text-3);
   font-size: var(--fs-xs);
   font-weight: 560;
 }
@@ -272,6 +272,6 @@
   margin-top: var(--s3);
   padding-top: var(--s3);
   border-top: 1px solid var(--hairline);
-  color: var(--mist);
+  color: var(--text-2);
   font-size: var(--fs-sm);
 }

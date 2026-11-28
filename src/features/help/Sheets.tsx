@@ -179,13 +179,43 @@ export function PrivacySheet({ onClose }: SheetProps) {
 
 export function InstallSheet({ onClose }: SheetProps) {
   const install = useInstall();
+  const dismiss = usePrefs((s) => s.dismissInstall);
+  const later = () => {
+    dismiss();
+    onClose();
+  };
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      toast('Link copied. Paste it into Chrome or Safari.', 'success');
+    } catch {
+      toast('Copy isn’t available here');
+    }
+  };
+
   return (
-    <Sheet onClose={onClose} title="Install Halcyon" subtitle="Opens full-screen and works offline, like a native app">
+    <Sheet onClose={later} title="Get the Halcyon app" subtitle="Free, full-screen, works offline and opens from your home screen">
+      <div className={styles.installHead}>
+        <img src="/pwa-192x192.png" alt="" width={64} height={64} className={styles.installIcon} />
+        <ul className={styles.installPerks}>
+          <li>Opens instantly, like any other app</li>
+          <li>Last forecast available without internet</li>
+          <li>No app store, no account, under 1 MB</li>
+        </ul>
+      </div>
       {install.installed ? (
         <p className={styles.body}>Halcyon is already installed on this device.</p>
+      ) : install.inApp ? (
+        <div className={styles.installCta}>
+          <p className={styles.body}>
+            This in-app browser can’t install apps. Tap the <strong>⋮</strong> or <strong>•••</strong> menu and choose <strong>Open in Chrome</strong> (or <strong>Open in Safari</strong>), then install from there.
+          </p>
+          <Button block icon={<Share />} onClick={() => void copyLink()}>
+            Copy link instead
+          </Button>
+        </div>
       ) : install.canPrompt ? (
         <div className={styles.installCta}>
-          <p className={styles.body}>Add Halcyon to your home screen in one tap.</p>
           <Button
             variant="primary"
             block
@@ -216,16 +246,23 @@ export function InstallSheet({ onClose }: SheetProps) {
       ) : (
         <ol className={styles.steps}>
           <li>
-            <SquarePlus aria-hidden="true" /> Open your browser menu (⋮ in Chrome or Edge).
+            <SquarePlus aria-hidden="true" /> Open the browser menu ({install.android ? '⋮ at the top right in Chrome' : 'the install icon in the address bar, or ⋮'}).
           </li>
           <li>
             <Download aria-hidden="true" /> Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
           </li>
           <li>
-            <Sparkles aria-hidden="true" /> Launch Halcyon from your home screen or app list.
+            <Sparkles aria-hidden="true" /> Open Halcyon from your home screen or app list.
           </li>
         </ol>
       )}
+      {!install.installed ? (
+        <div className={styles.installLater}>
+          <Button variant="quiet" block onClick={later}>
+            Continue in the browser
+          </Button>
+        </div>
+      ) : null}
     </Sheet>
   );
 }

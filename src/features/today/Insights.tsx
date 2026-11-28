@@ -101,7 +101,7 @@ export function AirPanel({ a }: { a: Analysis }) {
   return (
     <Panel title="Air quality" help="air" ask="Is the air safe for exercise today?">
       <div className={styles.aqiHead}>
-        <p className={styles.aqiValue} style={{ color: info.color }}>
+        <p className={styles.aqiValue} style={{ ['--aqi' as string]: info.color }}>
           {Math.round(a.air.usAqi)}
         </p>
         <div>
@@ -180,7 +180,7 @@ const ACTIVITY_PROMPT: Record<ActivityId, string> = {
 function ScoreRing({ score }: { score: number }) {
   const r = 15;
   const c = 2 * Math.PI * r;
-  const tone = score >= 8 ? 'var(--good)' : score >= 6 ? 'var(--accent)' : score >= 4 ? 'var(--fair)' : 'var(--danger)';
+  const tone = score >= 8 ? 'var(--good)' : score >= 6 ? 'var(--accent-text)' : score >= 4 ? 'var(--fair)' : 'var(--danger)';
   return (
     <svg viewBox="0 0 40 40" className={styles.ring} aria-hidden="true">
       <circle cx="20" cy="20" r={r} className={styles.ringTrack} />

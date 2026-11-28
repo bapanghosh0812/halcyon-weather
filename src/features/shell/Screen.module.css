@@ -23,7 +23,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  color: var(--mist);
+  color: var(--text-2);
   transition: height 220ms var(--ease-out);
 }
 

@@ -11,13 +11,13 @@
 .mark {
   margin-bottom: var(--s2);
   border-radius: 18px;
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+  box-shadow: 0 16px 40px var(--shadow);
 }
 
 .icon {
   width: 44px;
   height: 44px;
-  color: var(--mist);
+  color: var(--text-2);
   stroke-width: 1.4;
 }
 
@@ -33,7 +33,7 @@
 
 .text {
   max-width: 32ch;
-  color: var(--mist);
+  color: var(--text-2);
   text-wrap: pretty;
 }
 
@@ -53,7 +53,7 @@
 
 .fine {
   margin-top: var(--s4);
-  color: var(--faint);
+  color: var(--text-3);
   font-size: var(--fs-xs);
 }
 
@@ -79,14 +79,14 @@
   display: grid;
   gap: 4px;
   padding: var(--s4) var(--s2) 0;
-  color: var(--faint);
+  color: var(--text-3);
   font-size: var(--fs-xs);
   line-height: 1.5;
   text-align: center;
 }
 
 .footnote a {
-  color: var(--mist);
+  color: var(--text-2);
 }
 
 .offline {

@@ -84,8 +84,8 @@ export function TrendChart({ a }: { a: Analysis }) {
       <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img" aria-label={summary}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: metric === 'rain' ? 'var(--rain)' : 'var(--accent)', stopOpacity: 0.35 }} />
-            <stop offset="1" style={{ stopColor: metric === 'rain' ? 'var(--rain)' : 'var(--accent)', stopOpacity: 0 }} />
+            <stop offset="0" style={{ stopColor: metric === 'rain' ? 'var(--rain)' : 'var(--accent-text)', stopOpacity: 0.35 }} />
+            <stop offset="1" style={{ stopColor: metric === 'rain' ? 'var(--rain)' : 'var(--accent-text)', stopOpacity: 0 }} />
           </linearGradient>
         </defs>
         {[0, 0.5, 1].map((f) => {
@@ -119,7 +119,7 @@ export function TrendChart({ a }: { a: Analysis }) {
                   width={Math.max(1.5, step * 0.72)}
                   height={Math.max(0, H - PAD.bottom - top)}
                   rx={1.5}
-                  style={{ fill: metric === 'rain' ? 'var(--rain)' : 'var(--accent)', opacity: 0.35 + (v / Math.max(1, max)) * 0.6 }}
+                  style={{ fill: metric === 'rain' ? 'var(--rain)' : 'var(--accent-text)', opacity: 0.35 + (v / Math.max(1, max)) * 0.6 }}
                 />
               );
             })

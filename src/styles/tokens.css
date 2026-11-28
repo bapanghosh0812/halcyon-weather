@@ -1,50 +1,76 @@
 /*
  * Halcyon design tokens.
- * The interface is a quiet instrument laid over a living sky: porcelain type,
+ * The interface is a quiet instrument laid over a living sky: refined type,
  * hairline-framed glass and one warm accent that echoes the sun.
+ * Two themes share every token name: Night (default below) and Day.
  */
 :root {
   color-scheme: dark;
 
-  /* Base palette */
+  /* Ink and text */
   --ink: #0b1430;
   --ink-2: #111c40;
-  --ink-3: #18244f;
-  --porcelain: #f4f3ef;
-  --mist: rgb(244 243 239 / 0.7);
-  --faint: rgb(244 243 239 / 0.46);
-  --ghost: rgb(244 243 239 / 0.16);
+  --text: #f4f3ef;
+  --text-2: rgb(244 243 239 / 0.7);
+  --text-3: rgb(244 243 239 / 0.46);
+  --text-4: rgb(244 243 239 / 0.16);
+  --text-strong: #ffffff;
   --hairline: rgb(255 255 255 / 0.13);
   --hairline-strong: rgb(255 255 255 / 0.22);
 
-  /* Glass surfaces */
+  /* Surfaces */
   --glass: rgb(9 15 36 / 0.34);
   --glass-strong: rgb(9 15 36 / 0.58);
   --glass-solid: rgb(12 19 44 / 0.94);
   --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);
   --blur: saturate(140%) blur(22px);
+  --fill: rgb(255 255 255 / 0.05);
+  --fill-2: rgb(255 255 255 / 0.09);
+  --fill-3: rgb(255 255 255 / 0.16);
+  --sunken: rgb(0 0 0 / 0.22);
+  --bar: rgb(10 16 38 / 0.64);
+  --overlay: rgb(3 6 18 / 0.55);
+  --sheet: linear-gradient(180deg, rgb(24 34 74 / 0.96), rgb(12 19 44 / 0.98));
+  --shadow: rgb(0 0 0 / 0.35);
+  --ring: rgb(9 15 36 / 0.6);
+  --marker: #ffffff;
+  --moon-lit: #eceefa;
+  --moon-dark: rgb(255 255 255 / 0.08);
+  --hero-shadow: 0 2px 30px rgb(0 0 0 / 0.18);
+  --onboarding: radial-gradient(120% 70% at 70% 0%, rgb(242 201 139 / 0.16), transparent 60%), linear-gradient(180deg, rgb(11 20 48 / 0.82), rgb(6 10 26 / 0.94));
 
   /* Accent (overridden per user choice via [data-accent]) */
   --accent: #f2c98b;
   --accent-soft: rgb(242 201 139 / 0.16);
   --accent-ink: #1d1508;
+  --accent-text: var(--accent);
 
   /* Data colours */
   --rain: #8ec5ff;
-  --rain-soft: rgb(142 197 255 / 0.18);
   --good: #7fd1a0;
   --fair: #f0d26e;
   --warn: #f5a65d;
   --danger: #ef7470;
   --severe: #b680d8;
 
-  /* Temperature ramp for range bars */
-  --t-freeze: #9bb8ff;
-  --t-cold: #8fd3f0;
-  --t-mild: #a8e0b8;
-  --t-warm: #f2d27a;
-  --t-hot: #f3a35f;
-  --t-scorch: #ec6f5d;
+  /* Instruments, charts and icons */
+  --dial-face: rgb(0 0 0 / 0.12);
+  --tick: rgb(244 243 239 / 0.28);
+  --tick-major: rgb(244 243 239 / 0.75);
+  --hub: rgb(9 15 36 / 0.82);
+  --chart-line: rgb(244 243 239 / 0.7);
+  --chart-dot: rgb(244 243 239 / 0.85);
+  --chart-area: #ffffff;
+  --icon-sun: #ffd796;
+  --icon-ray: #f7c98a;
+  --icon-moon: #eef0fb;
+  --icon-cloud: #f4f3ef;
+  --icon-cloud-back: #c9d1e2;
+  --icon-cloud-heavy: #b9c2d6;
+  --icon-drop: #9ccdff;
+  --icon-flake: #f4f7ff;
+  --icon-fog: #e5e8ef;
+  --icon-bolt: #ffd26b;
 
   /* Type */
   --font-display: 'Bodoni Moda Variable', 'Bodoni 72', 'Didot', Georgia, serif;
@@ -99,8 +125,83 @@
   --sky-glow-x: 72%;
   --sky-glow-y: 12%;
   --sky-haze: 0;
+  --sky-scrim-top: rgb(4 8 22 / 0.18);
+  --sky-scrim-bottom: rgb(4 8 22 / 0.62);
+  --sky-scrim-mid: rgb(4 8 22 / 0.2);
 }
 
+/* ------------------------------------------------------------------ */
+/* Day theme: porcelain glass and ink type over a luminous sky.        */
+/* ------------------------------------------------------------------ */
+:root[data-theme='day'] {
+  color-scheme: light;
+
+  --ink: #eef3fa;
+  --ink-2: #ffffff;
+  --text: #13203f;
+  --text-2: rgb(19 32 63 / 0.72);
+  --text-3: rgb(19 32 63 / 0.54);
+  --text-4: rgb(19 32 63 / 0.16);
+  --text-strong: #0b1430;
+  --hairline: rgb(19 32 63 / 0.1);
+  --hairline-strong: rgb(19 32 63 / 0.18);
+
+  --glass: rgb(255 255 255 / 0.56);
+  --glass-strong: rgb(255 255 255 / 0.74);
+  --glass-solid: rgb(252 252 250 / 0.97);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --blur: saturate(160%) blur(22px);
+  --fill: rgb(19 32 63 / 0.04);
+  --fill-2: rgb(19 32 63 / 0.065);
+  --fill-3: rgb(255 255 255 / 0.95);
+  --sunken: rgb(19 32 63 / 0.07);
+  --bar: rgb(255 255 255 / 0.76);
+  --overlay: rgb(20 28 52 / 0.28);
+  --sheet: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(244 247 252 / 0.98));
+  --shadow: rgb(30 45 80 / 0.16);
+  --ring: rgb(255 255 255 / 0.95);
+  --marker: #13203f;
+  --moon-lit: #f4d48a;
+  --moon-dark: rgb(19 32 63 / 0.14);
+  --hero-shadow: none;
+  --onboarding: radial-gradient(120% 70% at 70% 0%, rgb(242 190 120 / 0.28), transparent 60%), linear-gradient(180deg, rgb(234 241 251 / 0.9), rgb(250 247 242 / 0.96));
+
+  --accent: #e9b46a;
+  --accent-soft: rgb(196 132 48 / 0.13);
+  --accent-ink: #2a1a06;
+  --accent-text: #9a5b12;
+
+  --rain: #2f7fd6;
+  --good: #2c9a66;
+  --fair: #b38a10;
+  --warn: #c76a1c;
+  --danger: #cc4440;
+  --severe: #8a4fb8;
+
+  --dial-face: rgb(19 32 63 / 0.035);
+  --tick: rgb(19 32 63 / 0.24);
+  --tick-major: rgb(19 32 63 / 0.7);
+  --hub: rgb(255 255 255 / 0.94);
+  --chart-line: rgb(19 32 63 / 0.55);
+  --chart-dot: rgb(19 32 63 / 0.7);
+  --chart-area: #2f5fa8;
+  --icon-sun: #f8bf52;
+  --icon-ray: #f2a43c;
+  --icon-moon: #7d89b8;
+  --icon-cloud: #a9b8cf;
+  --icon-cloud-back: #cbd5e4;
+  --icon-cloud-heavy: #8b97ae;
+  --icon-drop: #3d8fe0;
+  --icon-flake: #7b8fb5;
+  --icon-fog: #9aa5b8;
+  --icon-bolt: #f0a91e;
+
+  --sky-scrim-top: rgb(255 255 255 / 0);
+  --sky-scrim-bottom: rgb(255 255 255 / 0.55);
+  --sky-scrim-mid: rgb(255 255 255 / 0.12);
+}
+
+/* Accent finishes */
 :root[data-accent='platinum'] {
   --accent: #dbe3ec;
   --accent-soft: rgb(219 227 236 / 0.16);
@@ -117,4 +218,22 @@
   --accent: #9fd9c3;
   --accent-soft: rgb(159 217 195 / 0.16);
   --accent-ink: #0b1d16;
+}
+
+:root[data-theme='day'][data-accent='platinum'] {
+  --accent: #c9d3df;
+  --accent-soft: rgb(75 93 116 / 0.12);
+  --accent-text: #4b5d74;
+}
+
+:root[data-theme='day'][data-accent='rose'] {
+  --accent: #eba597;
+  --accent-soft: rgb(166 70 58 / 0.12);
+  --accent-text: #a6463a;
+}
+
+:root[data-theme='day'][data-accent='jade'] {
+  --accent: #8fd0b7;
+  --accent-soft: rgb(35 122 92 / 0.12);
+  --accent-text: #237a5c;
 }

@@ -4,68 +4,68 @@
 }
 
 .sun {
-  fill: #ffd796;
+  fill: var(--icon-sun);
 }
 
 .sunGlow {
-  fill: #ffcf87;
+  fill: var(--icon-sun);
   opacity: 0.18;
 }
 
 .ray {
-  stroke: #f7c98a;
+  stroke: var(--icon-ray);
   stroke-width: 2.2;
   stroke-linecap: round;
 }
 
 .moon {
-  fill: #eef0fb;
+  fill: var(--icon-moon);
 }
 
 .cloud {
-  fill: #f4f3ef;
+  fill: var(--icon-cloud);
   fill-opacity: 0.94;
 }
 
 .cloudBack {
-  fill: #c9d1e2;
+  fill: var(--icon-cloud-back);
   fill-opacity: 0.55;
 }
 
 .cloudDim {
-  fill: #e2e5ec;
+  fill: var(--icon-cloud);
   fill-opacity: 0.7;
 }
 
 .cloudHeavy {
-  fill: #b9c2d6;
+  fill: var(--icon-cloud-heavy);
 }
 
 .drop {
-  stroke: #9ccdff;
+  stroke: var(--icon-drop);
   stroke-width: 2.2;
   stroke-linecap: round;
 }
 
 .pellet {
-  fill: #dfeaff;
+  fill: var(--icon-flake);
 }
 
 .flake line {
-  stroke: #f4f7ff;
+  stroke: var(--icon-flake);
   stroke-width: 1.5;
   stroke-linecap: round;
 }
 
 .fog line {
-  stroke: #e5e8ef;
+  stroke: var(--icon-fog);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-opacity: 0.85;
 }
 
 .bolt {
-  fill: #ffd26b;
+  fill: var(--icon-bolt);
 }
 
 /* Motion: slow, almost imperceptible — it should feel alive, not busy. */

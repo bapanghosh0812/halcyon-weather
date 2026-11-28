@@ -11,6 +11,8 @@ export interface SkyScene {
   /** mm/h, drives rain density */
   precipitation: number;
   night: boolean;
+  /** Light (Day) theme: particles are drawn in darker tones. */
+  day: boolean;
 }
 
 interface Star {
@@ -101,6 +103,7 @@ export class SkyRenderer {
   update(scene: SkyScene, animate: boolean): void {
     const changed =
       scene.kind !== this.scene.kind ||
+      scene.day !== this.scene.day ||
       Math.abs(scene.stars - this.scene.stars) > 0.08 ||
       Math.abs(scene.cloud - this.scene.cloud) > 0.1 ||
       Math.abs(scene.precipitation - this.scene.precipitation) > 0.5;
@@ -160,7 +163,7 @@ export class SkyRenderer {
       rx: rand(w * 0.35, w * 0.7),
       ry: rand(40, 90),
       speed: rand(3, 9),
-      alpha: (scene.night ? rand(0.035, 0.07) : rand(0.05, 0.11)) * (scene.kind === 'storm' ? 0.6 : 1),
+      alpha: (scene.day ? rand(0.18, 0.32) : scene.night ? rand(0.035, 0.07) : rand(0.05, 0.11)) * (scene.kind === 'storm' ? 0.6 : 1),
     }));
 
     this.nextFlash = performance.now() + rand(2500, 7000);
@@ -243,7 +246,7 @@ export class SkyRenderer {
 
     for (const p of this.puffs) {
       const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.rx);
-      const tint = scene.night ? '196, 206, 235' : '255, 255, 255';
+      const tint = scene.night && !scene.day ? '196, 206, 235' : '255, 255, 255';
       gradient.addColorStop(0, `rgba(${tint}, ${p.alpha})`);
       gradient.addColorStop(1, `rgba(${tint}, 0)`);
       ctx.globalAlpha = 1;
@@ -260,7 +263,7 @@ export class SkyRenderer {
 
     if (this.drops.length) {
       const slant = Math.max(-1, Math.min(1, scene.wind / 45)) * 0.32;
-      ctx.strokeStyle = 'rgb(200, 222, 255)';
+      ctx.strokeStyle = scene.day ? 'rgb(62, 104, 168)' : 'rgb(200, 222, 255)';
       ctx.lineWidth = scene.kind === 'drizzle' ? 1 : 1.15;
       ctx.lineCap = 'round';
       for (const d of this.drops) {
@@ -273,7 +276,7 @@ export class SkyRenderer {
     }
 
     if (this.flakes.length) {
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = scene.day ? 'rgb(140, 160, 192)' : '#ffffff';
       for (const f of this.flakes) {
         ctx.globalAlpha = 0.55 + f.r * 0.12;
         ctx.beginPath();
@@ -284,8 +287,8 @@ export class SkyRenderer {
 
     if (this.flash > 0) {
       const pulse = this.flash > 0.6 ? this.flash : this.flash * (0.5 + 0.5 * Math.sin(this.flash * 40));
-      ctx.globalAlpha = Math.max(0, pulse) * 0.32;
-      ctx.fillStyle = '#e9eeff';
+      ctx.globalAlpha = Math.max(0, pulse) * (scene.day ? 0.45 : 0.32);
+      ctx.fillStyle = scene.day ? '#ffffff' : '#e9eeff';
       ctx.fillRect(0, 0, w, h);
     }
 

@@ -262,9 +262,9 @@ export function SunPanel({ a }: { a: Analysis }) {
       <svg viewBox={`0 0 ${W} ${H}`} className={styles.sunArc} role="img" aria-label={status}>
         <defs>
           <linearGradient id="sun-arc" x1="0" x2="1">
-            <stop offset="0" style={{ stopColor: 'var(--accent)', stopOpacity: 0.2 }} />
-            <stop offset="0.5" style={{ stopColor: 'var(--accent)', stopOpacity: 0.85 }} />
-            <stop offset="1" style={{ stopColor: 'var(--accent)', stopOpacity: 0.2 }} />
+            <stop offset="0" style={{ stopColor: 'var(--accent-text)', stopOpacity: 0.2 }} />
+            <stop offset="0.5" style={{ stopColor: 'var(--accent-text)', stopOpacity: 0.85 }} />
+            <stop offset="1" style={{ stopColor: 'var(--accent-text)', stopOpacity: 0.2 }} />
           </linearGradient>
         </defs>
         <path d={`M20 ${horizon} Q ${W / 2} ${horizon - 124} ${W - 20} ${horizon}`} className={styles.arcPath} stroke="url(#sun-arc)" />

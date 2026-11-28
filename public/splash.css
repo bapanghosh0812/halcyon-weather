@@ -50,6 +50,22 @@ body {
   }
 }
 
+@media (prefers-color-scheme: light) {
+  html,
+  body {
+    background: #eef3fa;
+    color: #13203f;
+  }
+
+  .boot {
+    background: radial-gradient(120% 80% at 50% 0%, #b9d3f2 0%, #eef3fa 70%);
+  }
+
+  .boot-page a {
+    color: #9a5b12;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .boot-mark {
     animation: none;

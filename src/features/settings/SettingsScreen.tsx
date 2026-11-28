@@ -139,6 +139,18 @@ export function SettingsScreen() {
       </Group>
 
       <Group title="Appearance">
+        <Field label="Theme" hint={prefs.theme === 'device' ? 'Follows your phone’s light or dark mode' : undefined}>
+          <Segmented
+            label="Theme"
+            value={prefs.theme}
+            onChange={prefs.setTheme}
+            options={[
+              { value: 'device', label: 'Device' },
+              { value: 'day', label: 'Day' },
+              { value: 'night', label: 'Night' },
+            ]}
+          />
+        </Field>
         <Field label="Accent">
           <div className={styles.swatches} role="radiogroup" aria-label="Accent colour">
             {ACCENTS.map((accent) => (

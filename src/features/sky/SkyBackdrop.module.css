@@ -75,6 +75,6 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgb(4 8 22 / 0.18) 0%, rgb(4 8 22 / 0) 18%),
-    linear-gradient(0deg, rgb(4 8 22 / 0.62) 0%, rgb(4 8 22 / 0.2) 30%, rgb(4 8 22 / 0) 55%);
+    linear-gradient(180deg, var(--sky-scrim-top) 0%, transparent 18%),
+    linear-gradient(0deg, var(--sky-scrim-bottom) 0%, var(--sky-scrim-mid) 30%, transparent 55%);
 }

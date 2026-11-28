@@ -1,4 +1,5 @@
 import { GatewayError } from '../errors.ts';
+import { readSse } from './sse.ts';
 import type { AiProvider, CompletionRequest } from './types.ts';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -15,30 +16,6 @@ interface GeminiChunk {
   candidates?: { content?: { parts?: GeminiPart[] }; finishReason?: string }[];
   promptFeedback?: { blockReason?: string };
   error?: { message?: string };
-}
-
-/** Minimal Server-Sent Events reader for `?alt=sse` responses. */
-async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let boundary = buffer.search(/\r?\n\r?\n/);
-    while (boundary !== -1) {
-      const rawEvent = buffer.slice(0, boundary);
-      buffer = buffer.slice(boundary).replace(/^\r?\n\r?\n/, '');
-      const data = rawEvent
-        .split(/\r?\n/)
-        .filter((line) => line.startsWith('data:'))
-        .map((line) => line.slice(5).trimStart())
-        .join('\n');
-      if (data) yield data;
-      boundary = buffer.search(/\r?\n\r?\n/);
-    }
-  }
 }
 
 function upstreamError(status: number): GatewayError {

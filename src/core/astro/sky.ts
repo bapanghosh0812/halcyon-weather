@@ -78,6 +78,21 @@ const STOPS: Stop[] = [
   { altitude: 90, top: '#134a98', mid: '#3a77c2', horizon: '#80afdf', glow: '#fff8ea' },
 ];
 
+/** Day theme: the same sky, painted in pale, luminous tones for dark text. */
+const DAY_STOPS: Stop[] = [
+  { altitude: -90, top: '#c3cbe4', mid: '#d8dcee', horizon: '#e9e7f1', glow: '#ffffff' },
+  { altitude: -12, top: '#c5cce6', mid: '#dcdcee', horizon: '#eee6ef', glow: '#fff4f6' },
+  { altitude: -6, top: '#c2cbe8', mid: '#e1d8ea', horizon: '#f5ddd5', glow: '#ffe3d6' },
+  { altitude: -2, top: '#bccbec', mid: '#ead6db', horizon: '#fadfca', glow: '#ffe2c4' },
+  { altitude: 2, top: '#b4cbee', mid: '#ecdcd6', horizon: '#fde6c9', glow: '#fff0d6' },
+  { altitude: 8, top: '#a6c6ef', mid: '#d2e2f3', horizon: '#f7ecdc', glow: '#fff6e6' },
+  { altitude: 20, top: '#98c1f0', mid: '#cbe0f6', horizon: '#eef4fa', glow: '#ffffff' },
+  { altitude: 50, top: '#8fbdf0', mid: '#c6def7', horizon: '#edf5fc', glow: '#ffffff' },
+  { altitude: 90, top: '#8bbaef', mid: '#c3dcf7', horizon: '#ecf4fc', glow: '#ffffff' },
+];
+
+export type SkyTheme = 'day' | 'night';
+
 export interface SkyPalette {
   top: string;
   mid: string;
@@ -101,14 +116,17 @@ export interface SkyInput {
   cloudCover: number;
   kind: ConditionKind;
   moonIllumination: number;
+  theme?: SkyTheme;
 }
 
-export function computeSky({ sunAltitude, sunAzimuth, cloudCover, kind, moonIllumination }: SkyInput): SkyPalette {
+export function computeSky({ sunAltitude, sunAzimuth, cloudCover, kind, moonIllumination, theme = 'night' }: SkyInput): SkyPalette {
+  const day = theme === 'day';
+  const stops = day ? DAY_STOPS : STOPS;
   const alt = Math.max(-90, Math.min(90, sunAltitude));
-  let upper = STOPS.findIndex((s) => s.altitude >= alt);
+  let upper = stops.findIndex((s) => s.altitude >= alt);
   if (upper <= 0) upper = 1;
-  const a = STOPS[upper - 1] as Stop;
-  const b = STOPS[upper] as Stop;
+  const a = stops[upper - 1] as Stop;
+  const b = stops[upper] as Stop;
   const t = (alt - a.altitude) / (b.altitude - a.altitude || 1);
 
   let top = mix(a.top, b.top, t);
@@ -124,31 +142,33 @@ export function computeSky({ sunAltitude, sunAzimuth, cloudCover, kind, moonIllu
   const wetness = kind === 'storm' ? 0.85 : kind === 'heavy-rain' ? 0.7 : kind === 'rain' || kind === 'sleet' ? 0.55 : kind === 'drizzle' ? 0.4 : 0;
   const overcast = Math.max(cloud * 0.62, wetness);
   if (overcast > 0) {
-    const slateTop = night ? '#0b0f1c' : mix('#2d3a52', '#46546d', daylight);
-    const slateMid = night ? '#141a2b' : mix('#3e4b63', '#6c7a91', daylight);
-    const slateHorizon = night ? '#1e2538' : mix('#55617a', '#9aa6b8', daylight);
+    const slateTop = day ? '#b6bfcd' : night ? '#0b0f1c' : mix('#2d3a52', '#46546d', daylight);
+    const slateMid = day ? '#d1d7e0' : night ? '#141a2b' : mix('#3e4b63', '#6c7a91', daylight);
+    const slateHorizon = day ? '#e7eaef' : night ? '#1e2538' : mix('#55617a', '#9aa6b8', daylight);
     top = mix(top, slateTop, overcast);
     mid = mix(mid, slateMid, overcast);
     horizon = mix(horizon, slateHorizon, overcast);
   }
   if (kind === 'storm') {
-    top = mix(top, '#0c0f1e', 0.45);
-    mid = mix(mid, '#1d2236', 0.35);
+    top = mix(top, day ? '#8d97a8' : '#0c0f1e', 0.45);
+    mid = mix(mid, day ? '#aab2c1' : '#1d2236', 0.35);
   }
   if (kind === 'snow') {
-    mid = mix(mid, night ? '#26304a' : '#b7c3d4', 0.35);
-    horizon = mix(horizon, night ? '#36415e' : '#dfe6ee', 0.45);
+    mid = mix(mid, day ? '#e3e8ef' : night ? '#26304a' : '#b7c3d4', 0.35);
+    horizon = mix(horizon, day ? '#f2f4f7' : night ? '#36415e' : '#dfe6ee', 0.45);
   }
   const haze = kind === 'fog' ? 0.75 : Math.max(0, wetness - 0.3) * 0.5;
   if (kind === 'fog') {
-    mid = mix(mid, night ? '#2a3046' : '#a9b2bf', 0.55);
-    horizon = mix(horizon, night ? '#3a4057' : '#cfd5dc', 0.65);
+    mid = mix(mid, day ? '#dfe3e8' : night ? '#2a3046' : '#a9b2bf', 0.55);
+    horizon = mix(horizon, day ? '#eef0f2' : night ? '#3a4057' : '#cfd5dc', 0.65);
   }
 
-  const stars = Math.min(1, Math.max(0, (-alt - 5) / 10)) * (1 - cloud) ** 1.4 * (kind === 'fog' ? 0.2 : 1);
-  const glowStrength = night
-    ? 0.18 + 0.42 * moonIllumination * (1 - cloud * 0.8)
-    : 0.35 + 0.65 * (1 - overcast) * Math.min(1, (alt + 4) / 10);
+  const stars = day ? 0 : Math.min(1, Math.max(0, (-alt - 5) / 10)) * (1 - cloud) ** 1.4 * (kind === 'fog' ? 0.2 : 1);
+  const glowStrength = day
+    ? (night ? 0.25 : 0.55) * (1 - overcast * 0.7)
+    : night
+      ? 0.18 + 0.42 * moonIllumination * (1 - cloud * 0.8)
+      : 0.35 + 0.65 * (1 - overcast) * Math.min(1, (alt + 4) / 10);
 
   // Azimuth east→west sweeps the glow across the screen; altitude sets its height.
   const normalisedAz = ((sunAzimuth - 90 + 360) % 360) / 180;

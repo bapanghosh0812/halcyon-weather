@@ -53,29 +53,29 @@
 }
 
 .rainQuiet {
-  color: var(--faint);
+  color: var(--text-3);
   font-size: var(--fs-xs);
 }
 
 .time {
-  color: var(--mist);
+  color: var(--text-2);
   font-size: var(--fs-xs);
   font-weight: 540;
   white-space: nowrap;
 }
 
 .now {
-  color: var(--porcelain);
+  color: var(--text);
   font-weight: 650;
 }
 
 .sunCol .time {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .sunIcon {
   width: 24px;
   height: 24px;
-  color: var(--accent);
+  color: var(--accent-text);
   stroke-width: 1.6;
 }

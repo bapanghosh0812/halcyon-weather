@@ -72,14 +72,14 @@ export function HourlyStrip({ a, hours, title = 'Next 24 hours', showSun = true 
           <svg className={styles.chart} width={width} height={CHART_H} viewBox={`0 0 ${width} ${CHART_H}`} aria-hidden="true">
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
-                <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+                <stop offset="0" style={{ stopColor: 'var(--chart-area)', stopOpacity: 0.16 }} />
+                <stop offset="1" style={{ stopColor: 'var(--chart-area)', stopOpacity: 0 }} />
               </linearGradient>
             </defs>
             <path d={area} fill={`url(#${gradientId})`} />
-            <path d={path} fill="none" stroke="rgb(244 243 239 / 0.7)" strokeWidth="1.6" strokeLinecap="round" />
+            <path d={path} fill="none" style={{ stroke: 'var(--chart-line)' }} strokeWidth="1.6" strokeLinecap="round" />
             {points.map(([x, y], i) => (
-              <circle key={i} cx={x} cy={y} r={nowIndex === i ? 3.6 : 2.2} style={{ fill: nowIndex === i ? 'var(--accent)' : 'rgb(244 243 239 / 0.85)' }} />
+              <circle key={i} cx={x} cy={y} r={nowIndex === i ? 3.6 : 2.2} style={{ fill: nowIndex === i ? 'var(--accent-text)' : 'var(--chart-dot)' }} />
             ))}
           </svg>
           {items.map((item) =>
