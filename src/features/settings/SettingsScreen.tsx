@@ -465,7 +465,11 @@ export function SettingsScreen() {
             Open-Meteo
           </a>{' '}
           (CC BY 4.0), including CAMS atmospheric data. Live readings from airport weather stations (METAR, NOAA Aviation
-          Weather Center) and official air monitors through the{' '}
+          Weather Center), the Central Pollution Control Board via{' '}
+          <a href="https://data.gov.in/" target="_blank" rel="noopener noreferrer">
+            data.gov.in
+          </a>{' '}
+          (Government Open Data License – India) and official air monitors through the{' '}
           <a href="https://waqi.info/" target="_blank" rel="noopener noreferrer">
             World Air Quality Index
           </a>{' '}

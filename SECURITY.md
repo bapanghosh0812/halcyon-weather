@@ -16,7 +16,7 @@ Only the latest release on the `main` branch receives security fixes.
 
 | Area | Control |
 | --- | --- |
-| Secrets | AI provider keys, the air-quality network keys and the VAPID private key that signs push alerts exist only as server-side environment variables of the Netlify Functions. Only the VAPID public key, which is public by design, is sent to browsers. No other key, token or secret is ever bundled into the browser code or the generated pages. |
+| Secrets | AI provider keys, the air-quality network keys and the VAPID private key that signs push alerts exist only as server-side environment variables of the Netlify Functions (the CPCB key also as a Supabase secret for the Mumbai relay). Only the VAPID public key and the Search Console verification token, both public by design, reach browsers. No other key, token or secret is ever bundled into the browser code or the generated pages. |
 | Script injection (XSS) | Strict Content-Security-Policy (`script-src 'self'`, `style-src 'self'`, `object-src 'none'`, `base-uri 'none'`). React escapes all output; AI replies are rendered by a purpose-built formatter that creates React elements only, never `innerHTML`. |
 | Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY`. |
 | Transport | HTTPS only, HSTS for two years, `upgrade-insecure-requests`. |

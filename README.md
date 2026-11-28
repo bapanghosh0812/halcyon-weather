@@ -171,7 +171,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Typography | Bodoni Moda, Instrument Sans and Manrope (self-hosted) | Editorial headings, a clean interface face and light, highly legible numerals |
 | Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
 | Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
-| Backend | Netlify Functions (Node 24, streaming) and Scheduled Functions | AI gateway, live stations, city pages, alert subscriptions and the 15-minute alert run |
+| Backend | Netlify Functions (Node 24, streaming) and Scheduled Functions | AI gateway, live stations, city pages, alert subscriptions, and the 15-minute alert and CPCB refresh runs |
 | CPCB relay | Supabase Edge Functions (Deno), invoked in Mumbai | Reaches data.gov.in, which accepts only Indian networks; the key stays secret |
 | Alerts | Web Push with VAPID (`web-push`), Netlify Blobs | Standard browser push on Android, desktop and iOS Home Screen apps; subscriptions in a key-value store, no database to run |
 | AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
@@ -235,6 +235,7 @@ flowchart TB
   City --> METAR
   City --> WAQI
   St -->|reads snapshot| Blobs
+  City -->|reads snapshot| Blobs
   Hooks -->|POST /api/notify, same origin| Notify
   Notify --> Blobs
   Alerts --> Blobs
@@ -251,13 +252,13 @@ flowchart TB
 
 | Layer | Responsibility | Depends on |
 | --- | --- | --- |
-| `shared/` | Runtime schema toolkit, the AI and station contracts, the city catalogue | Nothing |
+| `shared/` | Runtime schema toolkit, the AI, station and alerts contracts, the city catalogue | Nothing |
 | `src/core/` | Fetching and validating data, units and time zones, astronomy, insight engine, on-device assistant, push subscription | `shared/` |
 | `src/state/` | Preferences, places, navigation, conversation | `shared/`, `src/core/` types |
 | `src/hooks/`, `src/app/` | Wiring: queries, analysis memo, device APIs, providers | Everything above |
 | `src/ui/` | Design-system primitives: buttons, controls, panels, sheets, toasts | Hooks |
 | `src/features/` | Screens and feature components | Everything above |
-| `netlify/` | AI gateway, station service, city pages, alerts service and scheduled alert run | `shared/`, pure modules of `src/core/` |
+| `netlify/` | AI gateway, station service, city pages, alerts service, and the scheduled alert and CPCB runs | `shared/`, pure modules of `src/core/` |
 
 ## How it works
 
@@ -265,8 +266,8 @@ flowchart TB
 
 1. `index.html` paints a branded splash from a static stylesheet before any JavaScript runs.
 2. The persisted query cache (forecasts, air quality and place snapshots up to 24 hours old) hydrates immediately, so a returning user sees their weather at once, even offline.
-3. Stale data is refreshed in the background. Forecasts are considered fresh for 10 minutes and refresh every 20 minutes while the app is visible; air quality is fresh for 30 minutes.
-4. The service worker precaches the app shell and fonts. When a new version is deployed, a calm prompt offers to update.
+3. Stale data is refreshed in the background. Forecast, air quality and station readings (including India's official CPCB AQI) count as fresh for 5 minutes, refresh every 10 minutes while the app is visible, and refresh at once when the app returns after more than 5 minutes away. Nothing is fetched while the app is hidden.
+4. The service worker precaches the app shell and fonts. New versions install themselves (see [Updates that install themselves](#9-updates-that-install-themselves)).
 
 ### 2. The forecast pipeline
 
@@ -362,7 +363,7 @@ sequenceDiagram
     S->>S: read the shared CPCB snapshot (refreshed every 15 minutes)
     S-->>S: nearest CPCB monitor under 25 km and 3 hours old
   end
-  S-->>App: weather + air (cached 5 to 10 minutes at the edge)
+  S-->>App: weather + air + official AQI (cached 5 to 10 minutes at the edge)
   App->>A: model forecast + station + local AQI scale
   A-->>App: measured "now", bias faded over 6 hours, AQI on the local scale with its source
 ```
@@ -370,11 +371,11 @@ sequenceDiagram
 - **Weather.** Temperature, dew point, wind, gusts, visibility, pressure and significant weather (rain, thunder, fog) come from the station. The difference between station and model at the time of the report, clamped to ±6 °C, is added to the next hours with a linearly decreasing weight, and today's high and low are widened to include the measurement. Humidity and feels-like are recomputed physically (Magnus and Steadman).
 - **Air.** In India the headline is the CPCB monitor's own 24-hour AQI: the highest pollutant sub-index, reported only when at least three pollutants including PM2.5 or PM10 are available, exactly as the national network publishes it. The latest hour comes from the World Air Quality Index feed, whose US-scale sub-indices are converted back to concentrations with the feed's own (2012 EPA) breakpoint table and re-expressed on the CPCB scale. Hourly and 24-hour values can differ widely in the evening; showing both, labelled, is what makes the number match official sources. Without any station, the CAMS model's hourly concentrations are averaged over the windows each scale requires.
 - **A snapshot from Mumbai, not a request per visitor.** data.gov.in (hosted by NIC) accepts connections only from Indian networks: tested from 40 countries, every foreign server was refused, while AWS Mumbai, AWS Hyderabad, Google Cloud Mumbai and Oracle Mumbai all connected. Netlify's functions run in the US and Netlify offers no Indian region, so a small relay on Supabase Edge Functions, invoked in Mumbai (`x-region: ap-south-1`), downloads the whole network (about 540 stations) in parallel pages with only the needed columns. A scheduled job calls it every 15 minutes and stores the result in Netlify Blobs; a request that finds the copy stale starts a refresh in the background. The key lives only in the relay's and Netlify's secrets. Every station response carries an `x-halcyon-cpcb` header describing the pipeline's health (for example `ok: 540 stations, 6 min old, via mumbai (ap-south-1)`), so it can be checked from outside without logs.
-- **Honesty.** The interface always states the source: "Live from Kolkata/Bose Intl, 8 km away" or "Estimated by the CAMS atmospheric model (about 40 km resolution)".
+- **Honesty.** The interface always states the source: "Live from Kolkata/Bose Intl station, 12.5 km away", "Official CPCB monitor at Victoria, Kolkata (WBPCB), 3.5 km away" or "Estimated by the CAMS atmospheric model (about 40 km resolution)".
 
 ### 7. Search pages and link previews
 
-`/weather` and `/weather/<city>` are served by a Netlify Function that fetches the forecast, air quality and nearest stations in parallel, applies the same corrections as the app, and returns complete HTML with metadata and structured data. Responses are cached at the edge for 15 minutes with stale-while-revalidate, so crawlers and visitors get fast pages while the upstream services see at most a few requests per city per hour. Pages carry the same strict CSP as the app (no scripts at all), unknown cities return a `noindex` 404, and the build emits `sitemap.xml` and `robots.txt` with the site's real address.
+`/weather` and `/weather/<city>` are served by a Netlify Function that fetches the forecast, air quality and nearest stations in parallel, reads the CPCB snapshot for Indian cities, applies the same corrections as the app, and returns complete HTML with metadata and structured data. Responses are cached at the edge for 15 minutes with stale-while-revalidate, so crawlers and visitors get fast pages while the upstream services see at most a few requests per city per hour. Pages carry the same strict CSP as the app (no scripts at all), unknown cities return a `noindex` 404, and the build emits `sitemap.xml` and `robots.txt` with the site's real address.
 
 ### 8. Alerts
 
@@ -420,7 +421,7 @@ Each sheet and each move away from Today pushes a history entry that records its
 
 | Threat | Mitigation |
 | --- | --- |
-| Leaked API keys | Keys exist only as Netlify environment variables read by the function. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
+| Leaked API keys | Keys exist only as server-side secrets: Netlify environment variables read by the functions, and the CPCB key also as a Supabase secret for the Mumbai relay. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
 | Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
 | Abuse of the CPCB relay | The Mumbai relay answers only requests carrying a token derived from the CPCB key (SHA-256, so the key never travels); anything else gets a 404. It returns only the public station rows, never caches, and its URL is kept in a server-side variable. |
@@ -493,7 +494,7 @@ To try the cloud assistant locally, copy `.env.example` to `.env.local` and add 
 GROQ_API_KEY=your-key-here
 ```
 
-Restart `npm run dev`; the development server runs the same gateway code that Netlify deploys.
+Restart `npm run dev`; the development server runs the same gateway code that Netlify deploys. In India, adding `CPCB_API_KEY` to `.env.local` also shows the official CPCB AQI locally: your own network can reach data.gov.in directly, so no relay is needed.
 
 ### Scripts
 
@@ -517,11 +518,12 @@ Halcyon deploys to Netlify with zero configuration beyond environment variables:
 
 1. Push the repository to GitHub.
 2. In Netlify, choose **Add new project**, then **Import an existing project**, and select the repository. The build settings are read from `netlify.toml`.
-3. Optionally add an AI key under **Project configuration → Environment variables** (see below) and redeploy.
+3. Add the keys you want under **Project configuration → Environment variables** (see [Configuration](#configuration)) and redeploy.
+4. For the official India AQI, set up the [CPCB relay in Mumbai](#cpcb-relay-in-mumbai).
 
 ## Configuration
 
-All variables are server-side only and never reach the browser.
+All variables are read on the server. Only the VAPID public key and the Search Console token, both public by design, ever reach the browser.
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -540,7 +542,7 @@ All variables are server-side only and never reach the browser.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | For alerts | The key pair that signs push messages; create one with `npm run vapid`. Without them the Alerts switch explains that alerts are not set up. |
 | `VAPID_SUBJECT` | Optional | Contact for push services (`mailto:` or `https:`); defaults to the site URL. |
 
-Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured. Live weather stations need no key; without `WAQI_TOKEN`, air quality falls back to the labelled model estimate.
+Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured. Live weather stations need no key; without `WAQI_TOKEN`, air quality falls back to the labelled model estimate. In India, `CPCB_API_KEY` with `CPCB_RELAY_URL` puts the official CPCB 24-hour AQI first.
 
 ### CPCB relay in Mumbai
 
@@ -579,7 +581,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │   │   └── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
 │   └── lib/
 │       ├── station.ts            Nearest METAR report and air-quality monitor
-│       ├── cpcb-core.ts          CPCB download and AQI rules, shared by functions and the edge
+│       ├── cpcb-core.ts          CPCB parsing, AQI rules and the direct download used in development
 │       ├── cpcb.ts               Stored CPCB snapshot, refresh routes and health line
 │       ├── alerts.ts             Alert planner and its data
 │       ├── push.ts               Subscriptions, Web Push delivery and the scheduled run
@@ -617,7 +619,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 ├── public/                       Icons, splash, share image, city-page stylesheet and push handler
 ├── scripts/                      Icon, share-image and city-catalogue generators
 ├── dev/
-│   ├── ai-gateway-dev.ts         Runs the gateway and station service inside the dev server
+│   ├── ai-gateway-dev.ts         Runs the AI gateway, station and alerts services inside the dev server
 │   └── seo-plugin.ts             Site address, Search Console tag, sitemap.xml and robots.txt
 ├── docs/screenshots/             README imagery
 ├── netlify.toml                  Build, functions and security headers
