@@ -75,6 +75,7 @@
   /* Type */
   --font-display: 'Bodoni Moda Variable', 'Bodoni 72', 'Didot', Georgia, serif;
   --font-ui: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-numeric: 'Manrope Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
   --fs-hero: clamp(6.25rem, 31vw, 8.75rem);
   --fs-display: 2.125rem;

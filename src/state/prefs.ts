@@ -19,11 +19,15 @@ export interface AiPrefs {
 
 interface PrefsData {
   units: UnitPrefs;
+  /** True once the user picks units themselves; until then they follow the location's country. */
+  unitsCustomized: boolean;
   theme: ThemePref;
   accent: Accent;
   sky: SkyMode;
   motion: MotionPref;
   haptics: boolean;
+  /** Refresh "Current location" automatically when the app opens. */
+  autoLocate: boolean;
   ai: AiPrefs;
   onboarded: boolean;
   seenTips: string[];
@@ -33,11 +37,13 @@ interface PrefsData {
 
 interface PrefsActions {
   setUnits: (patch: Partial<UnitPrefs>) => void;
+  applyRegionalUnits: (countryCode: string | undefined) => void;
   setTheme: (theme: ThemePref) => void;
   setAccent: (accent: Accent) => void;
   setSky: (sky: SkyMode) => void;
   setMotion: (motion: MotionPref) => void;
   setHaptics: (enabled: boolean) => void;
+  setAutoLocate: (enabled: boolean) => void;
   setAi: (patch: Partial<AiPrefs>) => void;
   completeOnboarding: () => void;
   restartOnboarding: () => void;
@@ -48,11 +54,13 @@ interface PrefsActions {
 
 const defaults = (): PrefsData => ({
   units: defaultUnits(),
+  unitsCustomized: false,
   theme: 'device',
   accent: 'halo',
   sky: 'live',
   motion: 'system',
   haptics: true,
+  autoLocate: true,
   ai: { cloud: true, tone: 'warm', language: 'en', speakReplies: false },
   onboarded: false,
   seenTips: [],
@@ -68,11 +76,13 @@ const prefsSchema = object({
     distance: literal('km', 'mi'),
     timeFormat: literal('12h', '24h'),
   }),
+  unitsCustomized: optional(boolean),
   theme: optional(literal('device', 'day', 'night')),
   accent: literal('halo', 'platinum', 'rose', 'jade'),
   sky: literal('live', 'still'),
   motion: literal('system', 'reduced'),
   haptics: boolean,
+  autoLocate: optional(boolean),
   ai: object({
     cloud: boolean,
     tone: literal(...AI_TONES),
@@ -88,12 +98,15 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
   persist(
     (set) => ({
       ...defaults(),
-      setUnits: (patch) => set((s) => ({ units: { ...s.units, ...patch } })),
+      setUnits: (patch) => set((s) => ({ units: { ...s.units, ...patch }, unitsCustomized: true })),
+      applyRegionalUnits: (countryCode) =>
+        set((s) => (s.unitsCustomized || !countryCode ? s : { units: defaultUnits(`en-${countryCode.toUpperCase()}`) })),
       setTheme: (theme) => set({ theme }),
       setAccent: (accent) => set({ accent }),
       setSky: (sky) => set({ sky }),
       setMotion: (motion) => set({ motion }),
       setHaptics: (haptics) => set({ haptics }),
+      setAutoLocate: (autoLocate) => set({ autoLocate }),
       setAi: (patch) => set((s) => ({ ai: { ...s.ai, ...patch } })),
       completeOnboarding: () => set({ onboarded: true }),
       restartOnboarding: () => set({ onboarded: false }),
@@ -105,13 +118,15 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       name: 'halcyon.prefs',
       version: 1,
       storage: validatedStorage(prefsSchema),
-      partialize: ({ units, theme, accent, sky, motion, haptics, ai, onboarded, seenTips, installDismissedAt }) => ({
+      partialize: ({ units, unitsCustomized, theme, accent, sky, motion, haptics, autoLocate, ai, onboarded, seenTips, installDismissedAt }) => ({
         units,
+        unitsCustomized,
         theme,
         accent,
         sky,
         motion,
         haptics,
+        autoLocate,
         ai,
         onboarded,
         seenTips,

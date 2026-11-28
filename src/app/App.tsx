@@ -10,6 +10,7 @@ import { TabBar } from '@/features/shell/TabBar.tsx';
 import { SkyBackdrop } from '@/features/sky/SkyBackdrop.tsx';
 import { TodayScreen } from '@/features/today/TodayScreen.tsx';
 import { isStandalone, useResolvedTheme } from '@/hooks/useDevice.ts';
+import { useAutoLocation } from '@/hooks/useLocationSync.ts';
 import { TABS, useNav, type Tab } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { ToastHost } from '@/ui/Toast.tsx';
@@ -74,6 +75,7 @@ export function App() {
   useDocumentPreferences();
   useHistorySync();
   useInstallOffer();
+  useAutoLocation();
 
   return (
     <WeatherProvider>

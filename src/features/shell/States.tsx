@@ -12,7 +12,7 @@ export function NoPlaceState() {
   const setTab = useNav((s) => s.setTab);
   return (
     <div className={styles.empty}>
-      <img src="/favicon.svg" alt="" width={64} height={64} className={styles.mark} />
+      <img src="/logo-mark.png" alt="" width={64} height={64} className={styles.mark} />
       <h1 className={styles.title}>Where should Halcyon look?</h1>
       <p className={styles.text}>Share your location for a forecast down to your street, or search for any city in the world.</p>
       <div className={styles.actions}>

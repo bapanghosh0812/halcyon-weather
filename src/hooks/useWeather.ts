@@ -51,12 +51,15 @@ export function useDebounced<T>(value: T, delay = 250): T {
   return debounced;
 }
 
-export function usePlaceSearch(query: string) {
-  const debounced = useDebounced(query.trim(), 260);
+export function usePlaceSearch(query: string, preferCountry?: string) {
+  const trimmed = query.trim();
+  const numeric = /^\d+$/.test(trimmed);
+  const debounced = useDebounced(trimmed, numeric ? 450 : 260);
   return useQuery({
-    queryKey: ['search', debounced.toLowerCase()],
-    queryFn: ({ signal }) => searchPlaces(debounced, signal),
-    enabled: debounced.length >= 2,
+    queryKey: ['search', debounced.toLowerCase(), preferCountry ?? ''],
+    queryFn: ({ signal }) => searchPlaces(debounced, signal, preferCountry),
+    // A bare number only becomes a meaningful postal code from four digits.
+    enabled: debounced.length >= 2 && (!/^\d+$/.test(debounced) || debounced.length >= 4),
     staleTime: 60 * MINUTE,
     retry: 1,
     placeholderData: keepPreviousData,

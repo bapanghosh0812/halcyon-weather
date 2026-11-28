@@ -45,6 +45,10 @@ interface NavState {
 }
 
 const hasHistory = () => typeof window !== 'undefined' && typeof window.history?.pushState === 'function';
+
+// A Back already requested but not yet delivered: further closes must not pop again,
+// or a quick double tap would navigate out of the app.
+let backPending = false;
 const depthOf = (s: Pick<NavState, 'tabPushed' | 'sheets'>) => (s.tabPushed ? 1 : 0) + s.sheets.length;
 
 /**
@@ -93,9 +97,13 @@ export const useNav = create<NavState>()((set, get) => ({
 
   closeSheet: () => {
     const s = get();
-    if (s.sheets.length === 0) return;
-    if (hasHistory()) window.history.back();
-    else set({ sheets: s.sheets.slice(0, -1) });
+    if (s.sheets.length === 0 || backPending) return;
+    if (hasHistory()) {
+      backPending = true;
+      window.history.back();
+    } else {
+      set({ sheets: s.sheets.slice(0, -1) });
+    }
   },
 
   ask: (prompt) => {
@@ -110,6 +118,7 @@ export const useNav = create<NavState>()((set, get) => ({
   },
 
   syncWithHistory: (state) => {
+    backPending = false;
     const target = state && typeof state === 'object' && typeof (state as { depth?: unknown }).depth === 'number' ? (state as { depth: number }).depth : 0;
     const s = get();
     let { sheets, tabPushed, tab } = s;

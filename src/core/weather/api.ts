@@ -16,6 +16,7 @@ const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const REVERSE_URL = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 
 /** ~110 m precision: enough for weather, kinder to privacy, better for caching. */
 export const roundCoord = (value: number) => Math.round(value * 1000) / 1000;
@@ -313,9 +314,7 @@ const geocodeSchema = object({
   ),
 });
 
-export async function searchPlaces(query: string, signal?: AbortSignal): Promise<Place[]> {
-  const name = query.trim().slice(0, 80);
-  if (name.length < 2) return [];
+async function searchOpenMeteo(name: string, signal?: AbortSignal): Promise<Place[]> {
   const params = new URLSearchParams({ name, count: '8', language: 'en', format: 'json' });
   const json = await getJson(`${GEOCODE_URL}?${params}`, signal ? { signal, timeoutMs: 8000 } : { timeoutMs: 8000 });
   const parsed = parseOrFail(() => geocodeSchema(json));
@@ -329,6 +328,107 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
     longitude: r.longitude,
     timezone: r.timezone,
   }));
+}
+
+const addressText = optional(string({ max: 120 }));
+const nominatimSchema = array(
+  object({
+    place_id: integer({ min: 0 }),
+    lat: string({ min: 1, max: 24 }),
+    lon: string({ min: 1, max: 24 }),
+    name: optional(string({ max: 160 })),
+    addresstype: optional(string({ max: 40 })),
+    address: optional(
+      object({
+        postcode: addressText,
+        suburb: addressText,
+        neighbourhood: addressText,
+        quarter: addressText,
+        village: addressText,
+        town: addressText,
+        city: addressText,
+        city_district: addressText,
+        municipality: addressText,
+        county: addressText,
+        state_district: addressText,
+        state: addressText,
+        country: addressText,
+        country_code: optional(string({ max: 4 })),
+      }),
+    ),
+  }),
+  { max: 20 },
+);
+
+// OpenStreetMap's public geocoder allows one request per second per client.
+let nominatimNextSlot = 0;
+async function nominatimSlot(signal?: AbortSignal): Promise<void> {
+  const now = Date.now();
+  const wait = Math.max(0, nominatimNextSlot - now);
+  nominatimNextSlot = Math.max(now, nominatimNextSlot) + 1100;
+  if (wait === 0) return;
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, wait);
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(new RequestFailure('aborted', 'Request cancelled.'));
+    }, { once: true });
+  });
+}
+
+/** OpenStreetMap search: postal codes (PIN, ZIP), neighbourhoods and landmarks. */
+async function searchOpenStreetMap(query: string, signal?: AbortSignal): Promise<Place[]> {
+  await nominatimSlot(signal);
+  const params = new URLSearchParams({ q: query, format: 'jsonv2', addressdetails: '1', limit: '8', 'accept-language': 'en' });
+  const json = await getJson(`${NOMINATIM_URL}?${params}`, signal ? { signal, timeoutMs: 9000 } : { timeoutMs: 9000 });
+  const results = parseOrFail(() => nominatimSchema(json));
+  const places: Place[] = [];
+  for (const r of results) {
+    const latitude = Number.parseFloat(r.lat);
+    const longitude = Number.parseFloat(r.lon);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue;
+    const a = r.address ?? {};
+    const city = a.city || a.town || a.village || a.municipality || a.state_district || a.county;
+    const locality = a.suburb || a.neighbourhood || a.quarter;
+    const isPostcode = r.addresstype === 'postcode';
+    const name = isPostcode ? `${locality || city || a.state || 'Area'} ${a.postcode || r.name || ''}`.trim() : r.name || locality || city || query;
+    const region = [!isPostcode && city && city !== name ? city : undefined, a.state].filter(Boolean).join(', ');
+    places.push({
+      id: `osm:${r.place_id}`,
+      name: name.slice(0, 120),
+      region: region || undefined,
+      country: a.country,
+      countryCode: a.country_code?.toUpperCase(),
+      latitude,
+      longitude,
+    });
+  }
+  return places;
+}
+
+/**
+ * Place search. Names go to Open-Meteo's geocoder first; postal codes, and
+ * anything it cannot find (neighbourhoods, landmarks), go to OpenStreetMap.
+ * Results from the user's own country are listed first.
+ */
+export async function searchPlaces(query: string, signal?: AbortSignal, preferCountry?: string): Promise<Place[]> {
+  const name = query.trim().slice(0, 80);
+  if (name.length < 2) return [];
+
+  let places: Place[] = [];
+  if (!/\d/.test(name)) places = await searchOpenMeteo(name, signal);
+  if (places.length === 0) places = await searchOpenStreetMap(name, signal);
+
+  const seen = new Set<string>();
+  const unique = places.filter((p) => {
+    const key = `${p.name.toLowerCase()}|${p.latitude.toFixed(2)}|${p.longitude.toFixed(2)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!preferCountry) return unique;
+  const prefer = preferCountry.toUpperCase();
+  return [...unique.filter((p) => p.countryCode === prefer), ...unique.filter((p) => p.countryCode !== prefer)];
 }
 
 const reverseSchema = object({
@@ -349,12 +449,14 @@ export async function reverseGeocode(latitude: number, longitude: number, signal
     });
     const json = await getJson(`${REVERSE_URL}?${params}`, signal ? { signal, timeoutMs: 8000 } : { timeoutMs: 8000 });
     const r = reverseSchema(json);
-    const name = r.city || r.locality;
+    // Prefer the neighbourhood (e.g. Bidhannagar) and keep the city as context.
+    const name = r.locality || r.city;
     if (!name) return fallback;
+    const city = r.city && r.city !== name ? r.city : undefined;
     return {
       ...fallback,
       name,
-      region: r.principalSubdivision || undefined,
+      region: [city, r.principalSubdivision].filter(Boolean).join(', ') || undefined,
       country: r.countryName || undefined,
       countryCode: r.countryCode?.toUpperCase() || undefined,
     };

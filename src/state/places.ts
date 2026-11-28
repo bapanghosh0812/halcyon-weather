@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useShallow } from 'zustand/react/shallow';
 import { array, nullable, number, object, optional, string } from '@shared/schema.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { validatedStorage } from './storage.ts';
@@ -85,4 +86,13 @@ export function selectActivePlace(state: PlacesData): Place | null {
 /** All places in display order: device location first, then saved ones. */
 export function selectAllPlaces(state: PlacesData): Place[] {
   return state.gps ? [state.gps, ...state.saved] : state.saved;
+}
+
+/**
+ * Subscribes to the combined place list. The selector builds a new array, so
+ * it is compared shallowly: returning a fresh array to a plain selector would
+ * make React re-render forever.
+ */
+export function useAllPlaces(): Place[] {
+  return usePlaces(useShallow(selectAllPlaces));
 }

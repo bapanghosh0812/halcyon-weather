@@ -86,15 +86,13 @@
 .temp {
   display: flex;
   align-items: flex-start;
-  font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-variation-settings: 'opsz' 96;
-  font-weight: 400;
+  font-family: var(--font-numeric);
+  font-weight: 250;
   font-size: var(--fs-hero);
-  line-height: 0.86;
-  letter-spacing: -0.05em;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
   text-shadow: var(--hero-shadow);
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .value {
@@ -102,10 +100,22 @@
 }
 
 .degree {
-  margin-left: 0.02em;
-  font-size: 0.5em;
-  line-height: 1.1;
+  margin-left: 0.04em;
+  font-size: 0.46em;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: 0;
   color: var(--accent-text);
+}
+
+.unit {
+  align-self: flex-start;
+  margin: 0.32em 0 0 0.06em;
+  font-family: var(--font-ui);
+  font-size: 0.17em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-2);
 }
 
 .condition {

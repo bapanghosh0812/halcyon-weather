@@ -1,5 +1,6 @@
 import '@fontsource-variable/bodoni-moda/opsz.css';
 import '@fontsource-variable/instrument-sans/index.css';
+import '@fontsource-variable/manrope/index.css';
 import './styles/tokens.css';
 import './styles/base.css';
 

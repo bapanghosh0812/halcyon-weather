@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/favicon.svg" alt="Halcyon" width="96" height="96" />
+<img src="public/logo-mark.png" alt="Halcyon" width="96" height="96" />
 
 # Halcyon
 
@@ -91,6 +91,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 
 ### Native-app feel
 
+- A welcome **install offer** for first-time visitors: one-tap install on Android and desktop Chrome, guided steps on iPhone, and an "open in Chrome or Safari" helper inside social-app browsers that cannot install apps.
 - Installable PWA with app shortcuts (Ask Halcyon AI, 14-day outlook, saved places), offline launch and an in-app update prompt.
 - Bottom tab bar with a central assistant orb, bottom sheets with drag-to-dismiss, pull-to-refresh, haptic feedback, swipe between saved places, safe-area support for notched phones, and the **Android back button closes sheets and returns to Today** instead of leaving the app.
 - Fully responsive: on large screens the app becomes a centred column floating in its own sky.
@@ -98,8 +99,16 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 ### Personalisation
 
 - Units for temperature, wind, rain, pressure, distance and clock, auto-detected from the device locale.
+- **Day, Night or Device theme.** Day paints a luminous sky with ink type and porcelain glass; Night keeps the deep midnight look; Device follows the phone's light or dark mode.
 - Four accent finishes (Halo, Platinum, Rose, Jade), live or still sky, and reduced motion.
 - Up to 12 saved places with live temperature and local time, plus the device location.
+
+### Location that just works
+
+- **Automatic on launch.** When location access is allowed, Halcyon refreshes your position every time it opens (and when it returns from the background), names the exact neighbourhood, and keeps everything saved on the device so nothing needs to be set up twice.
+- **Smart permissions.** First-time users are asked once, in context; if access is blocked, Settings shows the status and the exact steps to re-enable it for Android, iPhone or desktop.
+- **Search anything.** City names, neighbourhoods, landmarks and postal codes such as Indian PIN codes, with results from your own country listed first.
+- **Units that fit the place.** Until you choose your own, units follow the country of your first location (°C and km/h in India, °F and mph in the United States).
 
 ## Tech stack
 
@@ -111,11 +120,11 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Client state | Zustand with validated persistence | Preferences, places, navigation and conversation |
 | Motion | Motion (`motion/react`) | Sheets, drag gestures and transitions |
 | Styling | CSS Modules with design tokens | Full control of the visual language, no UI kit |
-| Typography | Bodoni Moda and Instrument Sans (self-hosted) | Editorial numerals with a clean interface face |
+| Typography | Bodoni Moda, Instrument Sans and Manrope (self-hosted) | Editorial headings, a clean interface face and light, highly legible numerals |
 | Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
 | Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
 | Backend | Netlify Functions (Node 24, streaming) | AI gateway that keeps provider keys off the client |
-| AI providers | Google Gemini or Anthropic Claude | Pluggable through one provider interface |
+| AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
 | Data | Open-Meteo forecast, air quality and geocoding; BigDataCloud reverse geocoding | Free, keyless, high-resolution public data |
 | Quality | Vitest, ESLint, typescript-eslint, GitHub Actions | Tests, linting and CI on every push |
 
@@ -147,10 +156,12 @@ flowchart TB
   Contract["Shared contract and schemas<br/>shared/"]
   OM["Open-Meteo<br/>forecast, air quality, geocoding"]
   BDC["BigDataCloud<br/>reverse geocoding"]
-  LLM["Gemini or Claude"]
+  OSM["OpenStreetMap Nominatim<br/>PIN code and locality search"]
+  LLM["Groq, Gemini or Claude"]
 
   Cache -->|HTTPS, keyless| OM
   Hooks -->|HTTPS, keyless| BDC
+  Hooks -->|HTTPS, keyless| OSM
   Hooks -->|POST /api/ai, same origin| Fn
   Fn -->|server-side key| LLM
   Core -.-> Contract
@@ -227,7 +238,7 @@ sequenceDiagram
   participant H as useAssistant
   participant L as On-device engine
   participant G as /api/ai gateway
-  participant P as Gemini or Claude
+  participant P as Groq, Gemini or Claude
 
   U->>H: "Do I need an umbrella tonight?"
   H->>L: answerLocally() (always prepared as a fallback)
@@ -271,7 +282,7 @@ The full policy, including how to report a vulnerability, is in [SECURITY.md](SE
 ## Design language
 
 - **Concept.** A quiet instrument laid over a living sky. The sky carries the colour; the interface stays restrained.
-- **Typography.** Bodoni Moda, a high-contrast Didone with optical sizing, sets the large numerals and headings with the poise of a fashion masthead. Instrument Sans handles the interface with tabular figures for data.
+- **Typography.** Bodoni Moda, a high-contrast Didone with optical sizing, sets headings with the poise of a fashion masthead. Readings use Manrope at a light weight, so the temperature is unmistakable at a glance. Instrument Sans handles the interface.
 - **Palette.** Midnight ink `#0B1430`, porcelain `#F4F3EF` for text, hairline borders at 13% white, and a single warm accent (Halo `#F2C98B`) echoing sunlight. Data colours are reserved for meaning: rain blue, AQI scale, temperature ramp.
 - **Instrument motif.** Wind, pressure, UV and moon readings are drawn as dials with fine tick marks, like watch complications.
 - **Shape hierarchy.** Sheets 30 px, panels 24 px, tiles 18 px, controls 14 px, pills fully rounded.
@@ -285,7 +296,9 @@ The full policy, including how to report a vulnerability, is in [SECURITY.md](SE
 | Progressive Web App instead of a store app | One codebase, instant updates, no store review, installable on Android, iOS and desktop, offline support. |
 | Open-Meteo for data | High-resolution national models, generous free access, no API key in the browser, permissive CC BY 4.0 licence. |
 | Hybrid AI | The on-device engine guarantees instant, private, offline answers and zero running cost; the cloud model adds open-ended conversation only when configured. |
-| Provider interface for AI | Swapping Gemini and Claude is a configuration change, not a code change. |
+| Provider interface for AI | Swapping Groq, Gemini and Claude is a configuration change, not a code change. |
+| Groq as the default provider | A free tier, no training on API data, and optional Zero Data Retention, with fast open models such as GPT-OSS 120B. |
+| Hybrid geocoding | Open-Meteo resolves place names; OpenStreetMap covers postal codes, neighbourhoods and landmarks, throttled to its fair-use limit of one request per second. |
 | Custom schema toolkit instead of a validation library | Around 150 lines, no dependency, shared by the client and the server, and it sanitises strings as it validates. |
 | TanStack Query plus a persister | Mature caching semantics and offline-first start-up with very little code. |
 | Zustand | Minimal API, selector-based rendering and middleware for validated persistence. |
@@ -312,7 +325,7 @@ Open `http://localhost:5173`. The app works fully without any keys: weather data
 To try the cloud assistant locally, copy `.env.example` to `.env.local` and add a key:
 
 ```bash
-GEMINI_API_KEY=your-key-here
+GROQ_API_KEY=your-key-here
 ```
 
 Restart `npm run dev`; the development server runs the same gateway code that Netlify deploys.
@@ -328,7 +341,7 @@ Restart `npm run dev`; the development server runs the same gateway code that Ne
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests with Vitest |
 | `npm run check` | Typecheck, lint and test together |
-| `npm run icons` | Regenerate PWA icons from `public/logo.svg` |
+| `npm run icons` | Regenerate every app icon from `brand/halcyon-icon-source.webp` |
 
 ## Deployment
 
@@ -344,9 +357,11 @@ All variables are server-side only and never reach the browser.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Optional | Google AI Studio key. Enables cloud AI with Gemini (free tier available). |
+| `GROQ_API_KEY` | Recommended | Groq key (free tier). Enables cloud AI with Groq. |
+| `GEMINI_API_KEY` | Optional | Google AI Studio key. Enables cloud AI with Gemini. |
 | `ANTHROPIC_API_KEY` | Optional | Anthropic key. Enables cloud AI with Claude. |
-| `AI_PROVIDER` | Optional | `gemini` or `anthropic`, to choose when both keys are present. |
+| `AI_API_KEY` | Optional | Any one of the keys above; its provider is detected from the key's prefix. |
+| `AI_PROVIDER` | Optional | `groq`, `gemini` or `anthropic`, to choose when several keys are present. |
 | `AI_MODEL` | Optional | Overrides the default model of the chosen provider. |
 | `ALLOWED_ORIGINS` | Optional | Extra comma-separated origins allowed to call the gateway, such as a custom domain alias. The site's own URLs are allowed automatically. |
 
@@ -354,7 +369,7 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 
 ## Quality
 
-- **42 unit tests** across five suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback and safe error mapping).
+- **48 unit tests** across five suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
@@ -408,6 +423,7 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 - Weather and air-quality data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality includes data from the Copernicus Atmosphere Monitoring Service (CAMS).
 - Place search by the Open-Meteo geocoding API, based on [GeoNames](https://www.geonames.org/).
 - Reverse geocoding by [BigDataCloud](https://www.bigdatacloud.com/).
+- Postal-code and locality search by [OpenStreetMap](https://www.openstreetmap.org/copyright) Nominatim, © OpenStreetMap contributors, licensed under the ODbL.
 
 Halcyon's advisories are interpretations of forecast data. For official warnings, always follow your national meteorological service.
 

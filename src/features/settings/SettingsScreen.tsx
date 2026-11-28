@@ -1,8 +1,12 @@
-import { BookOpen, ChevronRight, Download, HelpCircle, PlayCircle, ShieldCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, Download, HelpCircle, LocateFixed, PlayCircle, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AI_LANGUAGE_LABELS, AI_LANGUAGES, type AiLanguage } from '@shared/ai-contract.ts';
 import { useAiStatus } from '@/hooks/useAssistant.ts';
-import { useHaptics, useInstall } from '@/hooks/useDevice.ts';
+import { isIos, useHaptics, useInstall } from '@/hooks/useDevice.ts';
+import { useGeolocation } from '@/hooks/useGeolocation.ts';
+import { useLocationPermission } from '@/hooks/useLocationSync.ts';
+import { relativeFromNow } from '@/core/weather/time.ts';
+import { Button } from '@/ui/Button.tsx';
 import { useQueryClient } from '@tanstack/react-query';
 import { useChat } from '@/state/chat.ts';
 import { useNav } from '@/state/nav.ts';
@@ -83,6 +87,55 @@ const ACCENTS: { id: Accent; name: string; color: string }[] = [
   { id: 'jade', name: 'Jade', color: '#9fd9c3' },
 ];
 
+function LocationGroup() {
+  const permission = useLocationPermission();
+  const autoLocate = usePrefs((s) => s.autoLocate);
+  const setAutoLocate = usePrefs((s) => s.setAutoLocate);
+  const gps = usePlaces((s) => s.gps);
+  const updatedAt = usePlaces((s) => s.gpsUpdatedAt);
+  const geo = useGeolocation();
+
+  const status =
+    permission === 'granted'
+      ? 'Allowed'
+      : permission === 'denied'
+        ? 'Blocked in this browser'
+        : permission === 'unsupported'
+          ? 'Not available in this browser'
+          : 'Not allowed yet';
+
+  return (
+    <Group title="Location">
+      <div className={styles.locationRow}>
+        <div>
+          <p className={styles.locationTitle}>{gps ? gps.name : 'Current location'}</p>
+          <p className={styles.locationStatus}>
+            {status}
+            {gps && updatedAt ? `, updated ${relativeFromNow(updatedAt)}` : ''}
+          </p>
+        </div>
+        <Button size="sm" icon={<LocateFixed />} onClick={() => void geo.locate()} disabled={geo.status === 'locating' || permission === 'unsupported'}>
+          {geo.status === 'locating' ? 'Locating…' : 'Locate me'}
+        </Button>
+      </div>
+      {geo.message ? <p className={styles.locationHelp}>{geo.message}</p> : null}
+      {permission === 'denied' ? (
+        <p className={styles.locationHelp}>
+          {isIos()
+            ? 'To allow it: open iPhone Settings, then Privacy & Security, then Location Services, and set Safari Websites (or Halcyon) to “While Using”.'
+            : 'To allow it: tap the icon at the left of the address bar, open Permissions (or Site settings), and set Location to Allow. For the installed app: long-press the Halcyon icon, then App info, then Permissions.'}
+        </p>
+      ) : null}
+      <Switch
+        label="Update automatically"
+        description="Refresh your position every time Halcyon opens, so the forecast always matches where you are."
+        checked={autoLocate}
+        onChange={setAutoLocate}
+      />
+    </Group>
+  );
+}
+
 export function SettingsScreen() {
   const prefs = usePrefs();
   const openSheet = useNav((s) => s.openSheet);
@@ -106,6 +159,8 @@ export function SettingsScreen() {
         <h1 className={styles.title}>Settings</h1>
         <p className={styles.subtitle}>Make Halcyon yours. Changes apply instantly and stay on this device.</p>
       </header>
+
+      <LocationGroup />
 
       <Group title="Units">
         <Field label="Temperature">
@@ -226,7 +281,7 @@ export function SettingsScreen() {
       </Group>
 
       <footer className={styles.about}>
-        <img src="/favicon.svg" alt="" width={44} height={44} className={styles.aboutMark} />
+        <img src="/logo-mark.png" alt="" width={44} height={44} className={styles.aboutMark} />
         <p className={styles.aboutName}>Halcyon {__APP_VERSION__}</p>
         <p>Designed and engineered by Bapan Ghosh.</p>
         <p className={styles.aboutSources}>
@@ -237,8 +292,12 @@ export function SettingsScreen() {
           (CC BY 4.0), including CAMS atmospheric data. Place names from{' '}
           <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener noreferrer">
             BigDataCloud
-          </a>{' '}
-          and GeoNames.
+          </a>
+          , GeoNames and{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+            © OpenStreetMap contributors
+          </a>
+          .
         </p>
       </footer>
     </Screen>

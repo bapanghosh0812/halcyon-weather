@@ -10,13 +10,18 @@ import { useGeolocation } from '@/hooks/useGeolocation.ts';
 import { useNow } from '@/hooks/useNow.ts';
 import { usePlaceSearch, useSnapshots } from '@/hooks/useWeather.ts';
 import { useNav } from '@/state/nav.ts';
-import { MAX_SAVED_PLACES, selectAllPlaces, usePlaces } from '@/state/places.ts';
+import { MAX_SAVED_PLACES, useAllPlaces, usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { Button } from '@/ui/Button.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import { Screen } from '../shell/Screen.tsx';
 import styles from './Places.module.css';
+
+function localeRegion(): string | undefined {
+  const region = (typeof navigator !== 'undefined' ? navigator.language : '').split('-')[1];
+  return region ? region.toUpperCase() : undefined;
+}
 
 function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Place; snapshot: PlaceSnapshot | undefined; active: boolean; index: number; count: number; onOpen: () => void }) {
   const units = usePrefs((s) => s.units);
@@ -80,11 +85,12 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
 
 export function PlacesScreen() {
   const [query, setQuery] = useState('');
-  const search = usePlaceSearch(query);
+  const preferCountry = usePlaces((s) => s.gps?.countryCode ?? s.saved[0]?.countryCode) ?? localeRegion();
+  const search = usePlaceSearch(query, preferCountry);
   const saved = usePlaces((s) => s.saved);
   const gps = usePlaces((s) => s.gps);
   const activeId = usePlaces((s) => s.activeId);
-  const all = usePlaces(selectAllPlaces);
+  const all = useAllPlaces();
   const add = usePlaces((s) => s.add);
   const setActive = usePlaces((s) => s.setActive);
   const setTab = useNav((s) => s.setTab);
@@ -105,6 +111,7 @@ export function PlacesScreen() {
       return;
     }
     add(place);
+    if (!gps) usePrefs.getState().applyRegionalUnits(place.countryCode);
     setQuery('');
     haptic('success');
     toast(`${place.name} added`, 'success');
@@ -115,7 +122,7 @@ export function PlacesScreen() {
     <Screen label="Places">
       <header className={styles.header}>
         <h1 className={styles.title}>Places</h1>
-        <p className={styles.subtitle}>Search any city, town or landmark worldwide.</p>
+        <p className={styles.subtitle}>Search any city, neighbourhood, landmark or PIN code worldwide.</p>
       </header>
 
       <div className={styles.search} role="search">
@@ -131,7 +138,7 @@ export function PlacesScreen() {
           autoComplete="off"
           spellCheck={false}
           maxLength={80}
-          placeholder="Search for a city"
+          placeholder="City, area or PIN code"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -165,6 +172,7 @@ export function PlacesScreen() {
             </ul>
           )}
           {search.isFetching && !search.data ? <p className={styles.message}>Searching…</p> : null}
+          <p className={styles.attribution}>Search by Open-Meteo and © OpenStreetMap contributors</p>
         </section>
       ) : null}
 

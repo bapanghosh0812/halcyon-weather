@@ -161,7 +161,7 @@ export function PrivacySheet({ onClose }: SheetProps) {
           <strong>Your data stays on this device.</strong> Places, settings and conversations are stored in this browser only, and you can erase them at any time.
         </li>
         <li>
-          <strong>Location is rounded.</strong> Coordinates are reduced to roughly 100 m before they are sent to the weather service, and are never stored on a server.
+          <strong>Location is rounded.</strong> Coordinates are reduced to roughly 100 m before they are sent to the weather service, and are never stored on a server. Place searches go to Open-Meteo or OpenStreetMap only with the text you type.
         </li>
         <li>
           <strong>AI keys never reach the browser.</strong> Cloud AI runs through a server function that holds the provider key, validates every request, limits its size and rate-limits each visitor.

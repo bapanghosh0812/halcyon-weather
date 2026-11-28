@@ -54,7 +54,7 @@ export function Onboarding() {
         >
           {step === 0 ? (
             <>
-              <img src="/favicon.svg" alt="" width={84} height={84} className={styles.mark} />
+              <img src="/logo-mark.png" alt="" width={84} height={84} className={styles.mark} />
               <h1 className={styles.title}>The sky, interpreted.</h1>
               <p className={styles.text}>Halcyon reads hyper-local forecasts, air quality and the sun’s real position, then tells you what it means for your day.</p>
               <ul className={styles.points}>

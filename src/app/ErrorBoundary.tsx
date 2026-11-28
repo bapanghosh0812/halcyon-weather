@@ -22,7 +22,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     if (!this.state.failed) return this.props.children;
     return (
       <div className={styles.wrap} role="alert">
-        <img src="/favicon.svg" alt="" width={64} height={64} className={styles.mark} />
+        <img src="/logo-mark.png" alt="" width={64} height={64} className={styles.mark} />
         <h1 className={styles.title}>Halcyon hit a patch of turbulence</h1>
         <p className={styles.text}>Reloading usually fixes it. If it keeps happening, resetting clears saved data on this device and starts fresh.</p>
         <div className={styles.actions}>

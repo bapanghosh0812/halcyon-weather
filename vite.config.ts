@@ -15,7 +15,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png', 'splash.css', 'robots.txt'],
+      includeAssets: ['logo-mark.png', 'favicon.ico', 'apple-touch-icon-180x180.png', 'splash.css', 'robots.txt'],
       manifest: {
         id: '/',
         name: 'Halcyon — AI Weather',

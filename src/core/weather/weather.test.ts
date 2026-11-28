@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { fillSeries, roundCoord } from './api.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fillSeries, roundCoord, searchPlaces } from './api.ts';
 import { conditionLabel, iconFor, skyGroup } from './codes.ts';
 import { dayIndexAt, hourIndexAt, hoursOfDay } from './derive.ts';
 import { convert, defaultUnits, fmtPrecip, fmtPressure, fmtTemp, fmtWind } from './units.ts';
@@ -56,5 +56,41 @@ describe('series helpers', () => {
     expect(hourIndexAt(forecast, FIXTURE_NOW)).toBe(37);
     expect(dayIndexAt(forecast, FIXTURE_NOW)).toBe(1);
     expect(hoursOfDay(forecast, 1)).toHaveLength(24);
+  });
+});
+
+describe('place search', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  it('finds Indian PIN codes through OpenStreetMap and lists the home country first', async () => {
+    const fetchMock = vi.fn(async () =>
+      json([
+        { place_id: 1, lat: '23.0', lon: '120.2', name: '700001', addresstype: 'postcode', address: { postcode: '700001', city: 'Tainan', country: 'Taiwan', country_code: 'tw' } },
+        { place_id: 2, lat: '22.5658', lon: '88.3495', name: '700001', addresstype: 'postcode', address: { postcode: '700001', city: 'Kolkata', state: 'West Bengal', country: 'India', country_code: 'in' } },
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const places = await searchPlaces('700001', undefined, 'IN');
+    expect(String((fetchMock.mock.calls as unknown as [string][])[0]?.[0])).toContain('nominatim.openstreetmap.org');
+    expect(places[0]).toMatchObject({ name: 'Kolkata 700001', region: 'West Bengal', countryCode: 'IN', latitude: 22.5658 });
+    expect(places[1]?.countryCode).toBe('TW');
+  });
+
+  it('falls back to OpenStreetMap when the name geocoder has no match', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ generationtime_ms: 0.1 }))
+      .mockResolvedValueOnce(json([{ place_id: 3, lat: '22.58', lon: '88.42', name: 'Bidhannagar', addresstype: 'city', address: { city: 'Bidhannagar', state: 'West Bengal', country: 'India', country_code: 'in' } }]));
+    vi.stubGlobal('fetch', fetchMock);
+    const places = await searchPlaces('Bidhannagar');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('geocoding-api.open-meteo.com');
+    expect(places[0]).toMatchObject({ id: 'osm:3', name: 'Bidhannagar', region: 'West Bengal' });
+  });
+
+  it('rejects malformed coordinates from the geocoder', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json([{ place_id: 4, lat: 'not-a-number', lon: '88', name: 'Nowhere' }])));
+    expect(await searchPlaces('123456')).toEqual([]);
   });
 });

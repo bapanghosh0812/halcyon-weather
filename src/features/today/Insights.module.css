@@ -117,9 +117,9 @@
 
 .aqiValue {
   color: var(--aqi);
-  font-family: var(--font-display);
+  font-family: var(--font-numeric);
   font-size: 3rem;
-  font-weight: 420;
+  font-weight: 300;
   line-height: 1;
   letter-spacing: -0.03em;
 }

@@ -204,3 +204,27 @@
 .about a {
   color: var(--text-2);
 }
+
+.locationRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) 0;
+}
+
+.locationTitle {
+  font-weight: 600;
+}
+
+.locationStatus {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.locationHelp {
+  padding: var(--s2) 0 var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}

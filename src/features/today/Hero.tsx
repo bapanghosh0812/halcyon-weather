@@ -5,7 +5,7 @@ import { conditionLabel, iconFor } from '@/core/weather/codes.ts';
 import { convert, round } from '@/core/weather/units.ts';
 import { useHaptics, useReducedMotion } from '@/hooks/useDevice.ts';
 import { useNav } from '@/state/nav.ts';
-import { selectAllPlaces, usePlaces } from '@/state/places.ts';
+import { useAllPlaces, usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { toast } from '@/ui/toast-store.ts';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
@@ -14,7 +14,7 @@ import styles from './Hero.module.css';
 export function Hero({ a }: { a: Analysis }) {
   const c = a.forecast.current;
   const unit = usePrefs((s) => s.units.temperature);
-  const places = usePlaces(selectAllPlaces);
+  const places = useAllPlaces();
   const activeId = usePlaces((s) => s.activeId);
   const setActive = usePlaces((s) => s.setActive);
   const setTab = useNav((s) => s.setTab);
@@ -79,9 +79,10 @@ export function Hero({ a }: { a: Analysis }) {
       </p>
 
       <div className={styles.reading}>
-        <p className={styles.temp} aria-label={`${temp} degrees, ${label}`}>
+        <p className={styles.temp} aria-label={`${temp} degrees ${unit === 'f' ? 'Fahrenheit' : 'Celsius'}, ${label}`}>
           <span className={styles.value}>{temp}</span>
           <span className={styles.degree}>°</span>
+          <span className={styles.unit}>{unit === 'f' ? 'F' : 'C'}</span>
         </p>
         <div className={styles.condition}>
           <WeatherIcon icon={iconFor(c.weatherCode, c.isDay)} size={76} animated={!reduced} />
