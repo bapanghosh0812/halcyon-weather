@@ -1,7 +1,8 @@
-import type { Config } from '@netlify/functions';
+import type { Config, Context } from '@netlify/functions';
 import { handleStationRequest } from '../lib/station.ts';
 
-export default async (request: Request): Promise<Response> => handleStationRequest(request, { env: process.env });
+export default async (request: Request, context: Context): Promise<Response> =>
+  handleStationRequest(request, { env: process.env, waitUntil: (promise) => context.waitUntil(promise) });
 
 export const config: Config = {
   path: '/api/station',

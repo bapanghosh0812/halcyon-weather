@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import handler from '../edge-functions/cpcb-relay.ts';
 import { resetMemoryStores } from './blobs.ts';
-import { describeCpcb, fetchCpcbStations, lastCpcbProblem, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, stationLabel, stationsFromRecords } from './cpcb.ts';
+import { recordsFromRows } from './cpcb-core.ts';
+import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, lastCpcbProblem, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, stationLabel, stationsFromRecords } from './cpcb.ts';
 import { handleStationRequest } from './station.ts';
 
 // Shape of the data.gov.in "Real time Air Quality Index" records (values are sub-indices).
@@ -98,14 +98,15 @@ describe('network download', () => {
   });
 });
 
-describe('shared snapshot and relay', () => {
-  const RELAY = 'https://halcyon.example/api/cpcb-relay';
+describe('shared snapshot and the Mumbai relay', () => {
+  const RELAY = 'https://project.supabase.co/functions/v1/cpcb-relay';
   const fresh = (hoursAgo = 0) => {
     const d = new Date(Date.now() - hoursAgo * 3600_000 + 19_800_000);
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${pad(d.getUTCDate())}-${pad(d.getUTCMonth() + 1)}-${d.getUTCFullYear()} ${pad(d.getUTCHours())}:00:00`;
   };
   const kolkataRows = () => ['PM2.5', 'PM10', 'NO2'].map((p) => row('Victoria, Kolkata - WBPCB', p, '110', '22.5448', '88.3426', fresh()));
+  const asRelayRows = (records: ReturnType<typeof row>[]) => records.map((r) => [r.station, r.last_update, r.latitude, r.longitude, r.pollutant_id, r.avg_value]);
 
   beforeEach(() => {
     resetMemoryStores();
@@ -123,83 +124,81 @@ describe('shared snapshot and relay', () => {
     expect(a).not.toContain('key-one');
   });
 
-  it('falls back to the edge relay when data.gov.in refuses the functions network, then prefers it', async () => {
-    const calls: string[] = [];
+  it('downloads through the relay in Mumbai and stores the snapshot', async () => {
+    const seen: { url: string; headers: Headers; method: string }[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
-        calls.push(url.startsWith(RELAY) ? 'relay' : 'direct');
-        if (url.startsWith(RELAY)) {
-          const stations = stationsFromRecords(kolkataRows());
-          return Response.json({ ok: true, ms: 900, stations });
-        }
-        return new Response('blocked', { status: 403 });
+      vi.fn(async (url: string, init?: RequestInit) => {
+        seen.push({ url, headers: new Headers(init?.headers), method: init?.method ?? 'GET' });
+        return Response.json({ ok: true, ms: 800, rows: asRelayRows(kolkataRows()) }, { headers: { 'x-sb-edge-region': 'ap-south-1' } });
       }),
     );
     const status = await refreshCpcb('key', { relayUrl: RELAY });
-    expect(status).toMatchObject({ ok: true, via: 'relay', count: 1 });
-    expect(calls).toEqual(['direct', 'relay']);
+    expect(status).toMatchObject({ ok: true, via: 'mumbai', region: 'ap-south-1', count: 1 });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.method).toBe('POST');
+    expect(seen[0]?.headers.get('x-region')).toBe('ap-south-1');
+    expect(seen[0]?.headers.get('x-halcyon-relay')).toBe(await relayToken('key'));
+    expect(seen[0]?.url).not.toContain('key');
 
     resetCpcbCache();
     const state = await readCpcb();
     expect(state.snapshot?.stations[0]?.name).toBe('Victoria, Kolkata (WBPCB)');
-    expect(describeCpcb(true, state)).toMatch(/^ok: 1 stations, 0 min old, via relay$/);
-
-    calls.length = 0;
-    await refreshCpcb('key', { relayUrl: RELAY });
-    expect(calls[0]).toBe('relay');
+    expect(describeCpcb(true, state)).toBe('ok: 1 stations, 0 min old, via mumbai (ap-south-1)');
   });
 
-  it('records why both routes failed', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.startsWith(RELAY) ? Response.json({ ok: false, problem: 'data.gov.in answered HTTP 503' }, { status: 502 }) : new Response('busy', { status: 503 }))));
+  it('explains a misconfigured relay and a missing one', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));
     const status = await refreshCpcb('key', { relayUrl: RELAY });
     expect(status.ok).toBe(false);
-    expect(status.problem).toContain('direct: data.gov.in answered HTTP 503');
-    expect(status.problem).toContain('relay HTTP 502');
+    expect(status.problem).toContain('mumbai relay HTTP 404 (check the relay URL');
     resetCpcbCache();
-    expect(describeCpcb(true, await readCpcb())).toMatch(/^failing: /);
+    expect(describeCpcb(true, await readCpcb())).toMatch(/^failing: mumbai relay HTTP 404/);
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('refused', { status: 403 })));
+    resetCpcbCache();
+    const direct = await refreshCpcb('key');
+    expect(direct.problem).toContain('set CPCB_RELAY_URL');
     expect(describeCpcb(false, null)).toBe('off: CPCB_API_KEY is not set');
   });
 
-  it('serves the official reading from the snapshot, with a health header', async () => {
+  it('asks for a background refresh only when the snapshot is old and nothing was tried lately', () => {
+    const now = Date.now();
+    expect(cpcbNeedsRefresh(null, now)).toBe(true);
+    expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 60_000, stations: [] }, status: null }, now)).toBe(false);
+    expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 30 * 60_000, stations: [] }, status: { at: now - 60_000, ok: false } }, now)).toBe(false);
+    expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 30 * 60_000, stations: [] }, status: { at: now - 10 * 60_000, ok: true } }, now)).toBe(true);
+  });
+
+  it('serves the official reading from the snapshot and refreshes a stale one in the background', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.includes('data.gov.in')) return Response.json({ total: 3, records: kolkataRows() });
+        if (url.startsWith(RELAY)) return Response.json({ ok: true, rows: asRelayRows(kolkataRows()) });
         return Response.json([]);
       }),
     );
-    await refreshCpcb('key');
+    const background: Promise<unknown>[] = [];
+    const env = { CPCB_API_KEY: 'key', CPCB_RELAY_URL: RELAY };
+    const first = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env, waitUntil: (p) => background.push(p) });
+    expect(first.headers.get('x-halcyon-cpcb')).toBe('waiting for the first refresh');
+    expect(background).toHaveLength(1);
+    await Promise.all(background);
+
     resetCpcbCache();
-    const response = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env: { CPCB_API_KEY: 'key' } });
+    const response = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env, waitUntil: (p) => background.push(p) });
     const body = (await response.json()) as { official: { name: string; aqi: number } | null };
     expect(body.official).toMatchObject({ name: 'Victoria, Kolkata (WBPCB)', aqi: 110 });
     expect(response.headers.get('x-halcyon-cpcb')).toMatch(/^ok: 1 stations/);
+    expect(background).toHaveLength(1);
 
     const off = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env: {} });
     expect(off.headers.get('x-halcyon-cpcb')).toBe('off: CPCB_API_KEY is not set');
   });
-});
 
-describe('edge relay', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('exists only for requests carrying the token', async () => {
-    vi.stubGlobal('Netlify', { env: { get: (name: string) => (name === 'CPCB_API_KEY' ? 'relay-key' : undefined) } });
-    const fetchMock = vi.fn(async () => Response.json({ total: 3, records: ['PM2.5', 'PM10', 'NO2'].map((p) => row(PCBL, p, '70')) }));
-    vi.stubGlobal('fetch', fetchMock);
-
-    expect((await handler(new Request('https://halcyon.example/api/cpcb-relay', { method: 'POST' }))).status).toBe(404);
-    expect((await handler(new Request('https://halcyon.example/api/cpcb-relay', { method: 'POST', headers: { 'x-halcyon-relay': 'guess' } }))).status).toBe(404);
-    expect((await handler(new Request('https://halcyon.example/api/cpcb-relay'))).status).toBe(404);
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    const ok = await handler(new Request('https://halcyon.example/api/cpcb-relay', { method: 'POST', headers: { 'x-halcyon-relay': await relayToken('relay-key') } }));
-    expect(ok.status).toBe(200);
-    const body = (await ok.json()) as { ok: boolean; stations: { aqi: number }[] };
-    expect(body.ok).toBe(true);
-    expect(body.stations[0]?.aqi).toBe(70);
+  it('rebuilds records from the compact rows the relay returns', () => {
+    const records = recordsFromRows([['A - X', '28-11-2026 18:00:00', '22.5', '88.3', 'PM2.5', '60'], ['short'], 'junk']);
+    expect(records).toEqual([{ station: 'A - X', last_update: '28-11-2026 18:00:00', latitude: '22.5', longitude: '88.3', pollutant_id: 'PM2.5', avg_value: '60' }]);
+    expect(recordsFromRows('not rows')).toEqual([]);
   });
 });

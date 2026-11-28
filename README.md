@@ -24,7 +24,7 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 ![PWA](https://img.shields.io/badge/PWA-installable-0b1430?logo=pwa&logoColor=f2c98b)
 ![Netlify](https://img.shields.io/badge/Netlify-Functions-0b1430?logo=netlify&logoColor=f2c98b)
 ![Web Push](https://img.shields.io/badge/Alerts-Web%20Push-0b1430?logo=googlechrome&logoColor=f2c98b)
-![Tests](https://img.shields.io/badge/tests-85%20passing-0b1430)
+![Tests](https://img.shields.io/badge/tests-86%20passing-0b1430)
 ![License](https://img.shields.io/badge/license-MIT-0b1430)
 
 </div>
@@ -172,6 +172,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
 | Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
 | Backend | Netlify Functions (Node 24, streaming) and Scheduled Functions | AI gateway, live stations, city pages, alert subscriptions and the 15-minute alert run |
+| CPCB relay | Supabase Edge Functions (Deno), invoked in Mumbai | Reaches data.gov.in, which accepts only Indian networks; the key stays secret |
 | Alerts | Web Push with VAPID (`web-push`), Netlify Blobs | Standard browser push on Android, desktop and iOS Home Screen apps; subscriptions in a key-value store, no database to run |
 | AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
 | Data | Open-Meteo forecast, air quality and geocoding; CPCB via data.gov.in; NOAA Aviation Weather Center (METAR); World Air Quality Index; BigDataCloud; OpenStreetMap Nominatim | High-resolution models corrected by official measurements |
@@ -205,11 +206,11 @@ flowchart TB
     Notify["Alert subscriptions<br/>netlify/functions/notify.mts"]
     Alerts["Alert run, every 15 min<br/>netlify/functions/alerts.mts"]
     Refresh["CPCB refresh, every 15 min<br/>netlify/functions/cpcb-refresh.mts"]
-    Relay["CPCB edge relay<br/>netlify/edge-functions/cpcb-relay.ts"]
     Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot")]
   end
 
   Crawler["Search engines and link previews"]
+  Mumbai["CPCB relay in Mumbai<br/>Supabase Edge Function"]
   CPCB["CPCB via data.gov.in<br/>official India AQI"]
   Push["Browser push services<br/>FCM, Mozilla, Apple, Microsoft"]
   METAR["NOAA Aviation Weather Center<br/>airport observations"]
@@ -238,9 +239,8 @@ flowchart TB
   Notify --> Blobs
   Alerts --> Blobs
   Alerts --> OM
-  Refresh --> CPCB
-  Refresh -.->|fallback, token| Relay
-  Relay --> CPCB
+  Refresh -->|token, x-region ap-south-1| Mumbai
+  Mumbai --> CPCB
   Refresh --> Blobs
   Alerts -->|VAPID-signed| Push
   Push -.->|notification| SW
@@ -369,7 +369,7 @@ sequenceDiagram
 
 - **Weather.** Temperature, dew point, wind, gusts, visibility, pressure and significant weather (rain, thunder, fog) come from the station. The difference between station and model at the time of the report, clamped to ±6 °C, is added to the next hours with a linearly decreasing weight, and today's high and low are widened to include the measurement. Humidity and feels-like are recomputed physically (Magnus and Steadman).
 - **Air.** In India the headline is the CPCB monitor's own 24-hour AQI: the highest pollutant sub-index, reported only when at least three pollutants including PM2.5 or PM10 are available, exactly as the national network publishes it. The latest hour comes from the World Air Quality Index feed, whose US-scale sub-indices are converted back to concentrations with the feed's own (2012 EPA) breakpoint table and re-expressed on the CPCB scale. Hourly and 24-hour values can differ widely in the evening; showing both, labelled, is what makes the number match official sources. Without any station, the CAMS model's hourly concentrations are averaged over the windows each scale requires.
-- **A snapshot, not a request per visitor.** A scheduled job downloads the whole CPCB network (about 540 stations) every 15 minutes, in parallel pages with only the needed columns, and stores it in Netlify Blobs. If data.gov.in does not answer the functions' own network, the job asks an edge relay on a different network and remembers which route works. Every station response carries an `x-halcyon-cpcb` header describing the pipeline's health (for example `ok: 540 stations, 6 min old, via direct`), so it can be checked from outside without logs.
+- **A snapshot from Mumbai, not a request per visitor.** data.gov.in (hosted by NIC) accepts connections only from Indian networks: tested from 40 countries, every foreign server was refused, while AWS Mumbai, AWS Hyderabad, Google Cloud Mumbai and Oracle Mumbai all connected. Netlify's functions run in the US and Netlify offers no Indian region, so a small relay on Supabase Edge Functions, invoked in Mumbai (`x-region: ap-south-1`), downloads the whole network (about 540 stations) in parallel pages with only the needed columns. A scheduled job calls it every 15 minutes and stores the result in Netlify Blobs; a request that finds the copy stale starts a refresh in the background. The key lives only in the relay's and Netlify's secrets. Every station response carries an `x-halcyon-cpcb` header describing the pipeline's health (for example `ok: 540 stations, 6 min old, via mumbai (ap-south-1)`), so it can be checked from outside without logs.
 - **Honesty.** The interface always states the source: "Live from Kolkata/Bose Intl, 8 km away" or "Estimated by the CAMS atmospheric model (about 40 km resolution)".
 
 ### 7. Search pages and link previews
@@ -423,7 +423,7 @@ Each sheet and each move away from Today pushes a history entry that records its
 | Leaked API keys | Keys exist only as Netlify environment variables read by the function. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
 | Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
-| Abuse of the CPCB relay | The edge relay answers only requests carrying a token derived from the CPCB key (SHA-256, so the key never travels); anything else gets a 404. It is rate-limited at the edge and returns only the parsed station list. |
+| Abuse of the CPCB relay | The Mumbai relay answers only requests carrying a token derived from the CPCB key (SHA-256, so the key never travels); anything else gets a 404. It returns only the public station rows, never caches, and its URL is kept in a server-side variable. |
 | Abuse of the alerts service | Same-origin check, 4 KB JSON ceiling, strict schema, edge rate limit (12 per minute per IP), and push endpoints restricted to the known browser push services so the server can never be pointed at an arbitrary URL. Subscriptions are keyed by a hash of the endpoint; VAPID private key held only server-side. |
 | Abuse of the station service and city pages | Edge rate limits (60 station and 120 page requests per minute per IP), coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, and validated, size-limited upstream responses. |
 | Abuse and runaway AI costs | Netlify edge rate limit (20 per minute per IP), an in-function limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
@@ -535,11 +535,22 @@ All variables are server-side only and never reach the browser.
 | `WAQI_TOKEN` | Recommended | Free [World Air Quality Index token](https://aqicn.org/data-platform/token). Enables measured AQI from the nearest monitoring station in the app and on city pages. |
 | `SITE_URL` | Optional | Public address for canonical links, the sitemap and previews, such as a custom domain. Defaults to Netlify's own URL. |
 | `GOOGLE_SITE_VERIFICATION` | Optional | The `content` value of Google Search Console's HTML-tag verification; injected into the home page at build time. |
-| `CPCB_API_KEY` | Recommended for India | Free [data.gov.in](https://data.gov.in) API key. Enables the official CPCB 24-hour AQI from the nearest government monitor. |
+| `CPCB_API_KEY` | Recommended for India | Free [data.gov.in](https://data.gov.in) API key. Enables the official CPCB 24-hour AQI from the nearest government monitor. Kept secret on the server. |
+| `CPCB_RELAY_URL` | With `CPCB_API_KEY` | URL of the Supabase relay that downloads CPCB data from Mumbai, such as `https://<project>.supabase.co/functions/v1/cpcb-relay`. See [CPCB relay](#cpcb-relay-in-mumbai). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | For alerts | The key pair that signs push messages; create one with `npm run vapid`. Without them the Alerts switch explains that alerts are not set up. |
 | `VAPID_SUBJECT` | Optional | Contact for push services (`mailto:` or `https:`); defaults to the site URL. |
 
 Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured. Live weather stations need no key; without `WAQI_TOKEN`, air quality falls back to the labelled model estimate.
+
+### CPCB relay in Mumbai
+
+data.gov.in only accepts Indian networks, so the official India AQI is downloaded by a tiny Supabase Edge Function invoked in Mumbai.
+
+1. Create a free project on [Supabase](https://supabase.com) (sign in with GitHub; no card needed). Choose the region **South Asia (Mumbai)**.
+2. Open **Edge Functions → Deploy a new function → Via Editor**, name it `cpcb-relay`, replace the sample with [`supabase/functions/cpcb-relay/index.ts`](supabase/functions/cpcb-relay/index.ts) and deploy.
+3. In the function's settings, turn **Verify JWT** off (requests carry their own token instead).
+4. Under **Edge Functions → Secrets**, add `CPCB_API_KEY` with the same data.gov.in key.
+5. Copy the function URL into Netlify as `CPCB_RELAY_URL` and redeploy. Within a minute the `x-halcyon-cpcb` header of `/api/station` reads `ok: …, via mumbai (ap-south-1)`.
 
 ### Search engines
 
@@ -549,7 +560,7 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 
 ## Quality
 
-- **85 unit tests** across nine suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection and nearest-station selection); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the edge-relay fallback and its token check, the snapshot health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
+- **86 unit tests** across nine suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection and nearest-station selection); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the Mumbai relay route with its region header and token, misconfiguration messages, background refresh of a stale snapshot, the health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
@@ -566,8 +577,6 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 │   │   ├── notify.mts            Alert subscriptions: /api/notify
 │   │   ├── alerts.mts            Scheduled alert run, every 15 minutes
 │   │   └── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
-│   ├── edge-functions/
-│   │   └── cpcb-relay.ts         Edge relay for the CPCB download (token-protected)
 │   └── lib/
 │       ├── station.ts            Nearest METAR report and air-quality monitor
 │       ├── cpcb-core.ts          CPCB download and AQI rules, shared by functions and the edge
@@ -604,6 +613,7 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 │   ├── ui/                       Design-system primitives
 │   ├── content/                  Glossary, help centre and tips
 │   └── styles/                   Design tokens and base styles
+├── supabase/functions/cpcb-relay/ CPCB relay invoked in Mumbai (Supabase Edge Function, Deno)
 ├── public/                       Icons, splash, share image, city-page stylesheet and push handler
 ├── scripts/                      Icon, share-image and city-catalogue generators
 ├── dev/

@@ -1,5 +1,5 @@
 import type { StationAirReading, StationResponse, StationWeather } from '../../shared/station-contract.ts';
-import { cpcbForLocalDev, describeCpcb, nearestCpcb, readCpcb, withBudget } from './cpcb.ts';
+import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearestCpcb, readCpcb, refreshCpcb, withBudget } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
 
@@ -172,12 +172,14 @@ export async function nearestWaqi(lat: number, lon: number, token: string, now =
 
 export interface StationDeps {
   env: Env;
+  /** Keeps a background refresh running after the response (Netlify's context.waitUntil). */
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 /** HTTP header values must be plain ASCII. */
 const headerSafe = (value: string) => value.replace(/[^ -~]/g, '?').slice(0, 400);
 
-export async function handleStationRequest(request: Request, { env }: StationDeps): Promise<Response> {
+export async function handleStationRequest(request: Request, { env, waitUntil }: StationDeps): Promise<Response> {
   try {
     if (request.method !== 'GET') throw new GatewayError(405, 'method_not_allowed', 'Use GET.');
     const url = new URL(request.url);
@@ -193,6 +195,10 @@ export async function handleStationRequest(request: Request, { env }: StationDep
     const localDev = env.HALCYON_LOCAL_DEV === 'true';
     // Production reads the snapshot the scheduled job keeps fresh; local development downloads directly.
     const cpcbState = cpcbKey && !localDev ? await withBudget(readCpcb(), 3000) : null;
+    // The scheduled job normally keeps the snapshot fresh; if it is old or missing, this request starts a refresh.
+    if (cpcbKey && !localDev && waitUntil && cpcbNeedsRefresh(cpcbState)) {
+      waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
+    }
     const [weather, air, devStations] = await Promise.all([
       nearestMetar(rLat, rLon),
       token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null),

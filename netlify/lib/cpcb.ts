@@ -1,17 +1,17 @@
 import { jsonStore } from './blobs.ts';
-import { fetchCpcbStations, lastCpcbProblem, relayToken, sanitizeStations, withBudget, type CpcbStation } from './cpcb-core.ts';
+import { fetchCpcbStations, lastCpcbProblem, recordsFromRows, relayToken, stationsFromRecords, withBudget, type CpcbStation } from './cpcb-core.ts';
 
 export { fetchCpcbStations, lastCpcbProblem, nearestCpcb, parseIst, relayToken, stationLabel, stationsFromRecords, withBudget, type CpcbStation } from './cpcb-core.ts';
 
 /**
  * Shared CPCB snapshot.
  *
- * The scheduled job (cpcb-refresh) downloads the whole network every 15
- * minutes and stores it; every request (station API, city pages, alerts)
- * only reads that copy, so no visitor ever waits on data.gov.in. If the
- * download from the functions' own network fails, the job asks the edge
- * relay (netlify/edge-functions/cpcb-relay.ts), which runs on a different
- * network, and remembers which route works.
+ * data.gov.in only accepts connections from Indian networks, and Netlify's
+ * functions run in the US. So a relay on Supabase Edge Functions, invoked in
+ * Mumbai (supabase/functions/cpcb-relay), downloads the network; the
+ * scheduled job (cpcb-refresh) stores it every 15 minutes, and every request
+ * (station API, city pages, alerts) only reads that copy. Without a relay URL
+ * the job tries data.gov.in directly, which works only from India.
  */
 
 const STORE = 'halcyon-cache';
@@ -20,7 +20,11 @@ const STATUS_KEY = 'cpcb-status';
 const MEMORY_FRESH_MS = 5 * 60_000;
 /** Older snapshots are not used: monitors that stopped reporting would linger. */
 const USABLE_MS = 3 * 3600_000;
-const ROUTE_BUDGET_MS = 13_000;
+/** A request finding an older snapshot (or none) starts a refresh in the background. */
+const REFRESH_AFTER_MS = 25 * 60_000;
+const RETRY_AFTER_MS = 5 * 60_000;
+const ROUTE_BUDGET_MS = 20_000;
+const RELAY_REGION = 'ap-south-1';
 
 export interface CpcbSnapshot {
   fetchedAt: number;
@@ -30,21 +34,29 @@ export interface CpcbSnapshot {
 export interface CpcbStatus {
   at: number;
   ok: boolean;
-  via?: 'direct' | 'relay';
+  via?: 'mumbai' | 'direct';
+  region?: string;
   count?: number;
   ms?: number;
   problem?: string;
 }
 
-let memory: { readAt: number; snapshot: CpcbSnapshot | null; status: CpcbStatus | null } | null = null;
+interface CpcbState {
+  snapshot: CpcbSnapshot | null;
+  status: CpcbStatus | null;
+}
+
+let memory: (CpcbState & { readAt: number }) | null = null;
+let refreshing: Promise<CpcbStatus> | null = null;
 
 /** Test hook. */
 export function resetCpcbCache(): void {
   memory = null;
+  refreshing = null;
 }
 
 /** The latest stored snapshot (if recent enough) and the last refresh outcome. */
-export async function readCpcb(): Promise<{ snapshot: CpcbSnapshot | null; status: CpcbStatus | null }> {
+export async function readCpcb(): Promise<CpcbState> {
   const now = Date.now();
   if (memory && now - memory.readAt < MEMORY_FRESH_MS) return memory;
   const store = jsonStore(STORE);
@@ -54,62 +66,81 @@ export async function readCpcb(): Promise<{ snapshot: CpcbSnapshot | null; statu
   return memory;
 }
 
-async function viaRelay(relayUrl: string, apiKey: string): Promise<{ stations: CpcbStation[] | null; problem: string | null }> {
+async function viaMumbai(relayUrl: string, apiKey: string): Promise<{ stations: CpcbStation[] | null; region: string | null; problem: string | null }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ROUTE_BUDGET_MS);
   try {
-    const response = await fetch(relayUrl, { method: 'POST', headers: { 'x-halcyon-relay': await relayToken(apiKey) }, signal: controller.signal });
-    const body = (await response.json().catch(() => null)) as { ok?: unknown; stations?: unknown; problem?: unknown } | null;
-    const stations = response.ok && body?.ok === true ? sanitizeStations(body.stations) : null;
-    if (stations) return { stations, problem: null };
-    return { stations: null, problem: `relay HTTP ${response.status}${typeof body?.problem === 'string' ? ` (${body.problem.slice(0, 120)})` : ''}` };
+    const response = await fetch(relayUrl, {
+      method: 'POST',
+      headers: { 'x-halcyon-relay': await relayToken(apiKey), 'x-region': RELAY_REGION },
+      signal: controller.signal,
+    });
+    const region = response.headers.get('x-sb-edge-region');
+    const body = (await response.json().catch(() => null)) as { ok?: unknown; rows?: unknown; problem?: unknown } | null;
+    const stations = response.ok && body?.ok === true ? stationsFromRecords(recordsFromRows(body.rows)) : null;
+    if (stations?.length) return { stations, region, problem: null };
+    const detail = typeof body?.problem === 'string' ? ` (${body.problem.slice(0, 120)})` : response.status === 404 ? ' (check the relay URL, its CPCB_API_KEY secret and that "Verify JWT" is off)' : '';
+    return { stations: null, region, problem: `mumbai relay HTTP ${response.status}${detail}` };
   } catch {
-    return { stations: null, problem: controller.signal.aborted ? `relay did not answer within ${ROUTE_BUDGET_MS / 1000} s` : 'relay unreachable' };
+    return { stations: null, region: null, problem: controller.signal.aborted ? `mumbai relay did not answer within ${ROUTE_BUDGET_MS / 1000} s` : 'mumbai relay unreachable' };
   } finally {
     clearTimeout(timer);
   }
 }
 
-/**
- * Downloads the network and stores it. Tries the route that worked last
- * time first, then the other one; records the outcome either way.
- */
-export async function refreshCpcb(apiKey: string, { relayUrl }: { relayUrl?: string | undefined } = {}): Promise<CpcbStatus> {
+async function runRefresh(apiKey: string, relayUrl: string | undefined): Promise<CpcbStatus> {
   const store = jsonStore(STORE);
-  const previous = await store.get<CpcbStatus>(STATUS_KEY).catch(() => null);
-  const routes: ('direct' | 'relay')[] = previous?.ok && previous.via === 'relay' ? ['relay', 'direct'] : ['direct', 'relay'];
-  const problems: string[] = [];
+  const started = Date.now();
+  let stations: CpcbStation[] | null;
+  let via: CpcbStatus['via'];
+  let region: string | null = null;
+  let problem: string | null = null;
 
-  for (const via of routes) {
-    if (via === 'relay' && !relayUrl) continue;
-    const started = Date.now();
-    let stations: CpcbStation[] | null;
-    if (via === 'direct') {
-      stations = await withBudget(fetchCpcbStations(apiKey), ROUTE_BUDGET_MS);
-      if (!stations?.length) problems.push(`direct: ${lastCpcbProblem() ?? `no answer within ${ROUTE_BUDGET_MS / 1000} s`}`);
-    } else {
-      const result = await viaRelay(relayUrl as string, apiKey);
-      stations = result.stations;
-      if (!stations?.length) problems.push(result.problem ?? 'relay: no stations');
-    }
-    if (stations?.length) {
-      const now = Date.now();
-      const status: CpcbStatus = { at: now, ok: true, via, count: stations.length, ms: now - started };
-      await Promise.all([store.set(SNAPSHOT_KEY, { fetchedAt: now, stations } satisfies CpcbSnapshot), store.set(STATUS_KEY, status)]).catch(() => undefined);
-      memory = { readAt: now, snapshot: { fetchedAt: now, stations }, status };
-      return status;
-    }
+  if (relayUrl) {
+    via = 'mumbai';
+    const result = await viaMumbai(relayUrl, apiKey);
+    stations = result.stations;
+    region = result.region;
+    problem = result.problem;
+  } else {
+    via = 'direct';
+    stations = await withBudget(fetchCpcbStations(apiKey), ROUTE_BUDGET_MS);
+    if (!stations?.length) problem = `direct: ${lastCpcbProblem() ?? 'no answer'}; data.gov.in accepts only Indian networks, so set CPCB_RELAY_URL`;
   }
 
-  const status: CpcbStatus = { at: Date.now(), ok: false, problem: problems.join('; ').slice(0, 300) || 'no route available' };
+  const now = Date.now();
+  if (stations?.length) {
+    const status: CpcbStatus = { at: now, ok: true, via, ...(region ? { region } : {}), count: stations.length, ms: now - started };
+    const snapshot: CpcbSnapshot = { fetchedAt: now, stations };
+    await Promise.all([store.set(SNAPSHOT_KEY, snapshot), store.set(STATUS_KEY, status)]).catch(() => undefined);
+    memory = { readAt: now, snapshot, status };
+    return status;
+  }
+  const status: CpcbStatus = { at: now, ok: false, ...(region ? { region } : {}), problem: (problem ?? 'no stations').slice(0, 300) };
   await store.set(STATUS_KEY, status).catch(() => undefined);
   if (memory) memory = { ...memory, status };
   return status;
 }
 
+/** Downloads the network (through the Mumbai relay when configured) and stores it. */
+export function refreshCpcb(apiKey: string, { relayUrl }: { relayUrl?: string | undefined } = {}): Promise<CpcbStatus> {
+  refreshing ??= runRefresh(apiKey, relayUrl?.trim() || undefined).finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+/** True when a request should start a background refresh: the snapshot is old or missing and nothing was tried lately. */
+export function cpcbNeedsRefresh(state: CpcbState | null, now = Date.now()): boolean {
+  if (refreshing) return false;
+  const fresh = state?.snapshot && now - state.snapshot.fetchedAt < REFRESH_AFTER_MS;
+  const triedLately = state?.status && now - state.status.at < RETRY_AFTER_MS;
+  return !fresh && !triedLately;
+}
+
 let devCache: CpcbSnapshot | null = null;
 
-/** Local development has no scheduler: download directly and keep it in memory. */
+/** Local development (in India) has no scheduler: download directly and keep it in memory. */
 export async function cpcbForLocalDev(apiKey: string): Promise<CpcbStation[] | null> {
   if (devCache && Date.now() - devCache.fetchedAt < 15 * 60_000) return devCache.stations;
   const stations = await withBudget(fetchCpcbStations(apiKey), 12_000);
@@ -121,16 +152,16 @@ export async function cpcbForLocalDev(apiKey: string): Promise<CpcbStation[] | n
  * One line describing the official-data pipeline, sent as a response header
  * so its health can be checked from outside. Contains no secrets.
  */
-export function describeCpcb(hasKey: boolean, state: { snapshot: CpcbSnapshot | null; status: CpcbStatus | null } | null, now = Date.now()): string {
+export function describeCpcb(hasKey: boolean, state: CpcbState | null, now = Date.now()): string {
   if (!hasKey) return 'off: CPCB_API_KEY is not set';
   const minutes = (t: number) => `${Math.max(0, Math.round((now - t) / 60_000))} min`;
   const snapshot = state?.snapshot ?? null;
   const status = state?.status ?? null;
   if (snapshot) {
-    const route = status?.ok && status.via ? `, via ${status.via}` : '';
+    const route = status?.ok && status.via ? `, via ${status.via}${status.region ? ` (${status.region})` : ''}` : '';
     const lastFailure = status && !status.ok ? `; last refresh failed ${minutes(status.at)} ago: ${status.problem ?? 'unknown'}` : '';
     return `ok: ${snapshot.stations.length} stations, ${minutes(snapshot.fetchedAt)} old${route}${lastFailure}`;
   }
   if (status && !status.ok) return `failing: ${status.problem ?? 'unknown'} (${minutes(status.at)} ago)`;
-  return 'waiting for the first scheduled refresh';
+  return 'waiting for the first refresh';
 }

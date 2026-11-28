@@ -3,8 +3,9 @@
  * real-time dataset on data.gov.in. Each record is one pollutant at one
  * station, carrying the 24-hour average sub-index CPCB uses for its AQI.
  *
- * Self-contained (no imports) so it runs unchanged in Netlify Functions
- * (Node) and Netlify Edge Functions (Deno).
+ * data.gov.in only accepts Indian networks, so production downloads go
+ * through the Supabase relay in Mumbai (supabase/functions/cpcb-relay);
+ * the direct download below serves local development in India.
  */
 const RESOURCE = 'https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69';
 const PAGE_SIZE = 1000;
@@ -105,23 +106,14 @@ export function stationsFromRecords(records: unknown[]): CpcbStation[] {
   return stations;
 }
 
-/** Accepts only well-formed station lists (used for the edge relay's answer). */
-export function sanitizeStations(input: unknown): CpcbStation[] | null {
-  if (!Array.isArray(input) || input.length > 5000) return null;
-  const out: CpcbStation[] = [];
-  for (const raw of input) {
-    if (!raw || typeof raw !== 'object') continue;
-    const s = raw as Record<string, unknown>;
-    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-    const lat = num(s.latitude);
-    const lon = num(s.longitude);
-    const updatedAt = num(s.updatedAt);
-    const aqi = num(s.aqi);
-    if (typeof s.name !== 'string' || typeof s.dominant !== 'string' || lat === null || lon === null || updatedAt === null || aqi === null) continue;
-    if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || aqi < 0 || aqi > 1000) continue;
-    out.push({ name: s.name.slice(0, 160), latitude: lat, longitude: lon, updatedAt, aqi: Math.round(aqi), dominant: s.dominant.slice(0, 12) });
-  }
-  return out.length ? out : null;
+/** Turns the Mumbai relay's compact rows back into records for {@link stationsFromRecords}. */
+export function recordsFromRows(rows: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(rows) || rows.length > 20_000) return [];
+  return rows.flatMap((row) =>
+    Array.isArray(row) && row.length >= 6
+      ? [{ station: row[0], last_update: row[1], latitude: row[2], longitude: row[3], pollutant_id: row[4], avg_value: row[5] }]
+      : [],
+  );
 }
 
 /** Why the last download failed, for logs and the status header. Never contains the key. */
@@ -211,9 +203,9 @@ export async function withBudget<T>(work: Promise<T>, ms: number): Promise<T | n
 }
 
 /**
- * Proof that a relay request comes from this site's own scheduled job: a
- * hash of the CPCB key, so no extra secret has to be configured and the key
- * itself never travels.
+ * Proof that a relay request comes from Halcyon: a hash of the CPCB key, so
+ * no extra secret has to be configured and the key itself never travels.
+ * The Supabase relay computes the same value.
  */
 export async function relayToken(apiKey: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`halcyon-cpcb-relay:${apiKey}`));
