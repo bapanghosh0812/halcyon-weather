@@ -3,7 +3,7 @@ import { resolveAqi, scaleForCountry } from '../../src/core/insights/aqi.ts';
 import { apparentTemperature, humidityFrom } from '../../src/core/insights/observe.ts';
 import { conditionLabel } from '../../src/core/weather/codes.ts';
 import type { AirQuality } from '../../src/core/weather/model.ts';
-import { cpcbStations, nearestCpcb, withBudget } from './cpcb.ts';
+import { nearestCpcb, readCpcb, withBudget } from './cpcb.ts';
 import { nearestMetar, nearestWaqi } from './station.ts';
 
 /**
@@ -56,6 +56,10 @@ function distanceKm(a: City, b: City): number {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+function installLink(city: City): string {
+  return `${appLink(city)}&install=1`;
+}
+
 function appLink(city: City): string {
   const params = new URLSearchParams({
     lat: String(city.latitude),
@@ -102,7 +106,7 @@ ${opts.ld.length ? `<script type="application/ld+json">${jsonLd(opts.ld)}</scrip
 <body>
 <header class="top">
   <a class="brand" href="/"><img src="/logo-mark.png" alt="" width="36" height="36"> Halcyon Weather</a>
-  <a class="cta" href="/">Open the app</a>
+  <a class="cta" href="/?install=1">Get the app</a>
 </header>
 <main>${opts.body}</main>
 <footer class="foot">
@@ -167,7 +171,7 @@ async function loadCity(city: City, keys: CityKeys = {}) {
     fetchJson<{ current?: Record<string, number | null>; hourly?: Record<string, (number | null)[]> }>(airUrl),
     nearestMetar(lat, lon).catch(() => null),
     keys.waqi ? nearestWaqi(lat, lon, keys.waqi).catch(() => null) : Promise.resolve(null),
-    city.countryCode === 'IN' && keys.cpcb ? withBudget(cpcbStations(keys.cpcb), 6000).then((list) => nearestCpcb(lat, lon, list)) : Promise.resolve(null),
+    city.countryCode === 'IN' && keys.cpcb ? withBudget(readCpcb(), 3000).then((state) => nearestCpcb(lat, lon, state?.snapshot?.stations ?? null)) : Promise.resolve(null),
   ]);
 
   let air: AirQuality | null = null;
@@ -291,7 +295,7 @@ export function renderCityPage(city: City, data: Awaited<ReturnType<typeof loadC
     <p class="source">${fresh ? `Live reading from ${esc(fresh.name)} station, ${fresh.distanceKm} km away.` : 'High-resolution model data.'}</p>
   </div>
 </section>
-<p class="open"><a class="cta big" href="${esc(appLink(city))}">See ${esc(city.name)} live in Halcyon</a></p>
+<section class="get" aria-label="Get the app"><p><strong>Check ${esc(city.name)} weather without searching.</strong> Halcyon puts live weather, air quality and rain alerts for ${esc(city.name)} on your home screen. Free, no sign-up.</p><p class="open"><a class="cta big" href="${esc(installLink(city))}">Get the free app</a> <a class="ghost" href="${esc(appLink(city))}">Open in browser</a></p></section>
 ${aqi ? `<section aria-label="Air quality"><h2>Air quality in ${esc(city.name)}</h2><p class="aqi"><strong>${aqi.value}</strong> ${esc(aqi.label)} on the ${esc(aqi.scaleName)}${aqi.dominant ? `, mostly ${esc(aqi.dominant)}` : ''}.</p><p>${esc(aqi.advice)}</p>${aqi.now ? `<p>Latest hour: ${aqi.now.value} (${esc(aqi.now.label.toLowerCase())}).</p>` : ''}<p class="source">${aqi.source === 'official' && aqi.station ? `${aqi.basis === '24h' ? '24-hour average from the' : 'From the'} official CPCB monitor at ${esc(aqi.station.name)}, ${aqi.station.distanceKm} km away.` : aqi.source === 'station' && aqi.station ? `Measured at ${esc(aqi.station.name)}, ${aqi.station.distanceKm} km away, via the <a href="https://waqi.info/" rel="noopener">World Air Quality Index</a> project.` : 'Estimated by the CAMS atmospheric model (about 40 km resolution).'}</p></section>` : ''}
 <section aria-label="Hourly forecast"><h2>Hourly forecast</h2>
 <div class="table"><table><thead><tr><th>Time</th><th>Conditions</th><th>Temp</th><th>Rain</th></tr></thead><tbody>

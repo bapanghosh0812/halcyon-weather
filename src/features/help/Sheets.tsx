@@ -215,13 +215,13 @@ export function InstallSheet({ onClose }: SheetProps) {
   };
 
   return (
-    <Sheet onClose={later} title="Get the Halcyon app" subtitle="Free, full-screen, works offline and opens from your home screen">
+    <Sheet onClose={later} title="Get the Halcyon app" subtitle="Free, no sign-up, and your weather is one tap away">
       <div className={styles.installHead}>
         <img src="/pwa-192x192.png" alt="" width={64} height={64} className={styles.installIcon} />
         <ul className={styles.installPerks}>
-          <li>Opens instantly, like any other app</li>
-          <li>Last forecast available without internet</li>
-          <li>No app store, no account, under 1 MB</li>
+          <li>Opens from your home screen: no searching every day</li>
+          <li>Rain, storm and air-quality alerts on your phone</li>
+          <li>Works offline, updates itself, under 1.5 MB</li>
         </ul>
       </div>
       {install.installed ? (

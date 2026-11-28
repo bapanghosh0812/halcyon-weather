@@ -8,11 +8,23 @@
 
 An installable, offline-first weather app that turns hyper-local forecasts into plain-language decisions, anchors them to live station measurements, and pairs them with a built-in weather concierge and a security-first serverless backend.
 
+<a href="https://halcyon-weather.netlify.app"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="44" /></a>
+
+<sub>Open it on your phone and tap <b>Install</b>: Halcyon lives on your home screen, updates itself and works offline.</sub>
+
+<br /><br />
+
+<img src="docs/screenshots/showcase.jpg" alt="Halcyon on three phones: the Outlook, Today at night and Today in the Day theme" width="900" />
+
+<br /><br />
+
 ![React](https://img.shields.io/badge/React-19-0b1430?logo=react&logoColor=f2c98b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-0b1430?logo=typescript&logoColor=f2c98b)
 ![Vite](https://img.shields.io/badge/Vite-7-0b1430?logo=vite&logoColor=f2c98b)
 ![PWA](https://img.shields.io/badge/PWA-installable-0b1430?logo=pwa&logoColor=f2c98b)
 ![Netlify](https://img.shields.io/badge/Netlify-Functions-0b1430?logo=netlify&logoColor=f2c98b)
+![Web Push](https://img.shields.io/badge/Alerts-Web%20Push-0b1430?logo=googlechrome&logoColor=f2c98b)
+![Tests](https://img.shields.io/badge/tests-85%20passing-0b1430)
 ![License](https://img.shields.io/badge/license-MIT-0b1430)
 
 </div>
@@ -22,6 +34,7 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 ## Contents
 
 - [Overview](#overview)
+- [Live app](#live-app)
 - [Screenshots](#screenshots)
 - [Features](#features)
 - [Tech stack](#tech-stack)
@@ -47,13 +60,28 @@ Most weather apps hand you numbers. Halcyon answers the question behind them: *w
 
 It reads a 14-day hourly forecast, air quality and the sun's real position for any place on Earth, corrects the present moment with the nearest official weather and air-quality stations, then runs everything through an **insight engine** that writes a daily brief, flags risks, picks an outfit and scores eight everyday activities with their best time window. A **weather concierge** answers questions in natural language, on the device by default and through a cloud language model when one is configured.
 
-The whole experience is a **Progressive Web App**: it installs to the home screen, opens full-screen like a native app, follows the Android back button, and keeps working offline with the last forecast.
+The whole experience is a **Progressive Web App**: it installs to the home screen, opens full-screen like a native app, follows the Android back button, keeps working offline with the last forecast, and updates itself the moment a new version ships.
+
+## Live app
+
+<a href="https://halcyon-weather.netlify.app"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="40" /></a>
+
+| Where | How |
+| --- | --- |
+| Android (Chrome, Edge, Samsung Internet) | Open the link, then tap **Install** on the banner or the welcome sheet. |
+| iPhone and iPad (Safari) | Open the link, tap **Share**, then **Add to Home Screen**. Alerts work once it is on the Home Screen. |
+| Windows, macOS, Linux (Chrome, Edge) | Open the link and choose **Install Halcyon** from the address bar. |
+| Weather pages for 205 cities | [halcyon-weather.netlify.app/weather](https://halcyon-weather.netlify.app/weather) |
 
 ## Screenshots
 
-| Today | Instruments | Outlook | Halcyon AI |
+| Today | Air quality | Instruments | Outlook |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/today.jpg" alt="Today screen with live sky, temperature and daily brief" width="200" /> | <img src="docs/screenshots/instruments.jpg" alt="UV, wind compass, sun arc and moon instruments" width="200" /> | <img src="docs/screenshots/outlook.jpg" alt="48-hour trend chart and 14-day outlook" width="200" /> | <img src="docs/screenshots/assistant.jpg" alt="Halcyon AI conversation" width="200" /> |
+| <img src="docs/screenshots/today.jpg" alt="Today at night: live sky, temperature, station line and the daily brief" width="200" /> | <img src="docs/screenshots/air.jpg" alt="Air quality card with the official CPCB 24-hour AQI and the latest hour" width="200" /> | <img src="docs/screenshots/instruments.jpg" alt="UV gauge, wind compass and sun arc instruments" width="200" /> | <img src="docs/screenshots/outlook.jpg" alt="Week ahead, 48-hour trend chart and 14-day forecast" width="200" /> |
+| **Halcyon AI** | **Places** | **Settings** | **Day theme** |
+| <img src="docs/screenshots/assistant.jpg" alt="Halcyon AI answering whether an umbrella is needed" width="200" /> | <img src="docs/screenshots/places.jpg" alt="Saved places with live temperature and local time" width="200" /> | <img src="docs/screenshots/settings.jpg" alt="Settings with location, alerts and units" width="200" /> | <img src="docs/screenshots/today-day.jpg" alt="Today in the Day theme" width="200" /> |
+
+<sub>Captured from the running app at phone size (390 × 844), with live data for Kolkata.</sub>
 
 ## Features
 
@@ -94,6 +122,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 ### Native-app feel
 
 - A welcome **install offer** for first-time visitors: one-tap install on Android and desktop Chrome, guided steps on iPhone, and an "open in Chrome or Safari" helper inside social-app browsers that cannot install apps.
+- **Made to be kept, not searched for.** A quiet "Get the app" card on Today for anyone still in a browser tab (hidden for three days when dismissed), "Get the free app" on every city page that opens the install sheet directly, and an install link (`/?install=1`) for sharing.
 - Installable PWA with app shortcuts (Ask Halcyon AI, 14-day outlook, saved places) and offline launch.
 - **Updates install themselves.** Every installed copy checks for a new version on launch, on return and every 30 minutes; a version found at launch installs at once, one found mid-use installs when the app is next left. Settings → App updates shows the version, the last check and a "Check for updates" button, and a "What's new" sheet greets each new version.
 - **An icon that fits every phone.** Maskable icons keep the sun and cloud inside the safe zone, so circle, squircle, rounded-square and teardrop launchers all show the whole mark, plus a monochrome icon for Android themed icons and a status-bar badge for notifications.
@@ -118,6 +147,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 ### Alerts that respect your day
 
 - **Opt-in Web Push alerts** for the device location (or the first saved place): a morning brief at 7 AM and tomorrow's outlook at 6 PM, local time.
+- **Asked for when the app opens**, with the browser's own permission prompt: straight away in Chrome and Edge (Android and desktop), and on the first tap in Safari and Firefox, which only allow the prompt from a tap. Allowing it turns every alert on. Until alerts are on, the request comes back whenever the app opens or returns to the foreground, at most once an hour; when the browser will not prompt (notifications blocked or quieted), a reminder on Today shows how to turn them on. Anyone who switches alerts off in Settings is never reminded.
 - **Only when it matters:** rain starting within the next 15 to 75 minutes, thunderstorms within two hours, gusts above 70 km/h and air turning poor on the local scale.
 - **Calm by design:** per-kind cooldowns, at most four urgent alerts a day, and quiet hours from 10 PM to 7 AM in which only storms come through. Tapping an alert opens the right tab.
 
@@ -175,6 +205,7 @@ flowchart TB
     Notify["Alert subscriptions<br/>netlify/functions/notify.mts"]
     Alerts["Alert run, every 15 min<br/>netlify/functions/alerts.mts"]
     Refresh["CPCB refresh, every 15 min<br/>netlify/functions/cpcb-refresh.mts"]
+    Relay["CPCB edge relay<br/>netlify/edge-functions/cpcb-relay.ts"]
     Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot")]
   end
 
@@ -202,12 +233,14 @@ flowchart TB
   City --> OM
   City --> METAR
   City --> WAQI
-  St -->|server-side key| CPCB
+  St -->|reads snapshot| Blobs
   Hooks -->|POST /api/notify, same origin| Notify
   Notify --> Blobs
   Alerts --> Blobs
   Alerts --> OM
   Refresh --> CPCB
+  Refresh -.->|fallback, token| Relay
+  Relay --> CPCB
   Refresh --> Blobs
   Alerts -->|VAPID-signed| Push
   Push -.->|notification| SW
@@ -326,8 +359,8 @@ sequenceDiagram
     S->>W: every monitor within about 25 km
     W-->>S: closest monitor that reported in the last 3 hours
   and Official India AQI
-    S->>C: network snapshot (shared, refreshed every 15 minutes)
-    C-->>S: nearest CPCB monitor under 25 km and 3 hours old
+    S->>S: read the shared CPCB snapshot (refreshed every 15 minutes)
+    S-->>S: nearest CPCB monitor under 25 km and 3 hours old
   end
   S-->>App: weather + air (cached 5 to 10 minutes at the edge)
   App->>A: model forecast + station + local AQI scale
@@ -336,6 +369,7 @@ sequenceDiagram
 
 - **Weather.** Temperature, dew point, wind, gusts, visibility, pressure and significant weather (rain, thunder, fog) come from the station. The difference between station and model at the time of the report, clamped to ±6 °C, is added to the next hours with a linearly decreasing weight, and today's high and low are widened to include the measurement. Humidity and feels-like are recomputed physically (Magnus and Steadman).
 - **Air.** In India the headline is the CPCB monitor's own 24-hour AQI: the highest pollutant sub-index, reported only when at least three pollutants including PM2.5 or PM10 are available, exactly as the national network publishes it. The latest hour comes from the World Air Quality Index feed, whose US-scale sub-indices are converted back to concentrations with the feed's own (2012 EPA) breakpoint table and re-expressed on the CPCB scale. Hourly and 24-hour values can differ widely in the evening; showing both, labelled, is what makes the number match official sources. Without any station, the CAMS model's hourly concentrations are averaged over the windows each scale requires.
+- **A snapshot, not a request per visitor.** A scheduled job downloads the whole CPCB network (about 540 stations) every 15 minutes, in parallel pages with only the needed columns, and stores it in Netlify Blobs. If data.gov.in does not answer the functions' own network, the job asks an edge relay on a different network and remembers which route works. Every station response carries an `x-halcyon-cpcb` header describing the pipeline's health (for example `ok: 540 stations, 6 min old, via direct`), so it can be checked from outside without logs.
 - **Honesty.** The interface always states the source: "Live from Kolkata/Bose Intl, 8 km away" or "Estimated by the CAMS atmospheric model (about 40 km resolution)".
 
 ### 7. Search pages and link previews
@@ -354,8 +388,9 @@ sequenceDiagram
   participant P as Push service
   participant SW as Service worker
 
-  U->>App: Settings → Alerts → on
-  App->>App: notification permission, PushManager.subscribe(VAPID public key)
+  App->>U: browser permission prompt on open (first tap in Safari and Firefox), at most hourly
+  U->>App: Allow
+  App->>App: PushManager.subscribe(VAPID public key), every alert on
   App->>N: subscription + place (≈1 km) + choices + units
   N->>N: origin, size, schema and push-host checks
   N->>B: store
@@ -388,6 +423,7 @@ Each sheet and each move away from Today pushes a history entry that records its
 | Leaked API keys | Keys exist only as Netlify environment variables read by the function. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
 | Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
+| Abuse of the CPCB relay | The edge relay answers only requests carrying a token derived from the CPCB key (SHA-256, so the key never travels); anything else gets a 404. It is rate-limited at the edge and returns only the parsed station list. |
 | Abuse of the alerts service | Same-origin check, 4 KB JSON ceiling, strict schema, edge rate limit (12 per minute per IP), and push endpoints restricted to the known browser push services so the server can never be pointed at an arbitrary URL. Subscriptions are keyed by a hash of the endpoint; VAPID private key held only server-side. |
 | Abuse of the station service and city pages | Edge rate limits (60 station and 120 page requests per minute per IP), coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, and validated, size-limited upstream responses. |
 | Abuse and runaway AI costs | Netlify edge rate limit (20 per minute per IP), an in-function limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
@@ -407,6 +443,8 @@ The full policy, including how to report a vulnerability, is in [SECURITY.md](SE
 - **Palette.** Midnight ink `#0B1430`, porcelain `#F4F3EF` for text, hairline borders at 13% white, and a single warm accent (Halo `#F2C98B`) echoing sunlight. Data colours are reserved for meaning: rain blue, AQI scale, temperature ramp.
 - **Instrument motif.** Wind, pressure, UV and moon readings are drawn as dials with fine tick marks, like watch complications.
 - **Shape hierarchy.** Sheets 30 px, panels 24 px, tiles 18 px, controls 14 px, pills fully rounded.
+- **One loader.** The same skeleton shimmer appears while a screen loads and sweeps across cards while they refresh, so waiting always looks the same.
+- **Calm prompts.** Install, alert and update notices are compact cards in the content flow, never interstitials, and each remembers when it was last shown.
 - **Motion.** One orchestrated entrance for the hero; everything else responds to the user. All motion respects the system's reduced-motion setting and an in-app override.
 - **Accessibility.** Semantic landmarks, labelled controls, radio-group and switch semantics with keyboard support, focus trapping in sheets, visible focus rings, live regions for streaming replies, and text alternatives for every chart and dial.
 
@@ -511,7 +549,7 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 
 ## Quality
 
-- **77 unit tests** across nine suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection and nearest-station selection); the CPCB network parser (IST timestamps, the three-pollutant rule, nearest fresh monitor); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
+- **85 unit tests** across nine suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection and nearest-station selection); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the edge-relay fallback and its token check, the snapshot health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
@@ -528,9 +566,12 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 │   │   ├── notify.mts            Alert subscriptions: /api/notify
 │   │   ├── alerts.mts            Scheduled alert run, every 15 minutes
 │   │   └── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
+│   ├── edge-functions/
+│   │   └── cpcb-relay.ts         Edge relay for the CPCB download (token-protected)
 │   └── lib/
 │       ├── station.ts            Nearest METAR report and air-quality monitor
-│       ├── cpcb.ts               CPCB network snapshot and nearest official monitor
+│       ├── cpcb-core.ts          CPCB download and AQI rules, shared by functions and the edge
+│       ├── cpcb.ts               Stored CPCB snapshot, refresh routes and health line
 │       ├── alerts.ts             Alert planner and its data
 │       ├── push.ts               Subscriptions, Web Push delivery and the scheduled run
 │       ├── blobs.ts              Netlify Blobs store with an in-memory fallback
@@ -592,6 +633,10 @@ Without any key, Halcyon runs entirely on the device and the Settings screen exp
 - City catalogue derived from [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 
 Halcyon's advisories are interpretations of forecast data. For official warnings, always follow your national meteorological service.
+
+## Live
+
+<a href="https://halcyon-weather.netlify.app"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="40" /></a>
 
 ## License
 

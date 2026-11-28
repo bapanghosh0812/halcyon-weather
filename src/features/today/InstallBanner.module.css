@@ -1,0 +1,92 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 10px 6px 10px 12px;
+  border-radius: var(--r-tile);
+  background: var(--glass);
+  box-shadow:
+    var(--glass-highlight),
+    inset 0 0 0 1px var(--hairline-strong);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.icon {
+  flex: none;
+  border-radius: 11px;
+  box-shadow: 0 6px 14px var(--shadow);
+}
+
+.bell {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #3b82d6, #1d4f9c);
+  color: #fff;
+  box-shadow: 0 6px 14px var(--shadow);
+}
+
+.bell svg {
+  width: 22px;
+  height: 22px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 620;
+  line-height: 1.25;
+}
+
+.body {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+
+.install {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.install svg {
+  width: 15px;
+  height: 15px;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-3);
+}
+
+.close:hover,
+.close:focus-visible {
+  color: var(--text);
+  background: var(--fill-2);
+}
+
+.close svg {
+  width: 16px;
+  height: 16px;
+}

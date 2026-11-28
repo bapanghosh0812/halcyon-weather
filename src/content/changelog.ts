@@ -7,12 +7,22 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.2.1',
+    date: '29 November 2026',
+    items: [
+      'Notifications are requested with your phone’s own prompt when Halcyon opens, with a gentle reminder at most once an hour until alerts are on.',
+      'A “Get the app” card on Today and on every city page, so your weather is one tap away on the home screen.',
+      'Official CPCB air quality now loads reliably on the live site.',
+      'Safer automatic updates and more dependable alert sign-up on slow connections.',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '28 November 2026',
     items: [
       'Air quality in India now shows the official 24-hour AQI from the nearest government (CPCB) monitor, with the latest hour beside it.',
       'Weather, air quality and live stations refresh every 10 minutes, and the moment you come back to the app.',
-      'Optional alerts: a morning and evening brief, plus rain, storm and poor-air warnings only when they matter.',
+      'Weather alerts: allow notifications when Halcyon opens and you get a morning and evening brief, plus rain, storm and poor-air warnings only when they matter.',
       'Updates now install by themselves. You can also check from Settings at any time.',
       'Pull down on any tab to refresh, with a smoother loading animation.',
       'A sharper app icon that fits every phone’s icon shape.',

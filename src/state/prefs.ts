@@ -43,10 +43,16 @@ interface PrefsData {
   /** Opt-in push alerts and what was last sent to the server. */
   alerts: AlertsPrefs;
   alertsSynced: string | null;
+  /** When alerts were last asked about, so the reminder comes at most once an hour. */
+  alertsOfferedAt: number | null;
+  /** The user turned alerts off in Settings: never remind them. */
+  alertsOptedOut: boolean;
   onboarded: boolean;
   seenTips: string[];
   /** When the visitor last chose "Not now" on the install offer. */
   installDismissedAt: number | null;
+  /** When the install banner on Today was last hidden. */
+  installBannerHiddenAt: number | null;
 }
 
 interface PrefsActions {
@@ -62,10 +68,13 @@ interface PrefsActions {
   setAi: (patch: Partial<AiPrefs>) => void;
   setAlerts: (patch: Partial<AlertsPrefs>) => void;
   setAlertsSynced: (key: string | null) => void;
+  markAlertsOffered: () => void;
+  setAlertsOptedOut: (optedOut: boolean) => void;
   completeOnboarding: () => void;
   restartOnboarding: () => void;
   markTipSeen: (id: string) => void;
   dismissInstall: () => void;
+  hideInstallBanner: () => void;
   reset: () => void;
 }
 
@@ -82,9 +91,12 @@ const defaults = (): PrefsData => ({
   ai: { cloud: true, tone: 'warm', language: 'en', speakReplies: false },
   alerts: { enabled: false, briefs: true, rain: true, severe: true, air: true },
   alertsSynced: null,
+  alertsOfferedAt: null,
+  alertsOptedOut: false,
   onboarded: false,
   seenTips: [],
   installDismissedAt: null,
+  installBannerHiddenAt: null,
 });
 
 const prefsSchema = object({
@@ -112,9 +124,12 @@ const prefsSchema = object({
   }),
   alerts: optional(object({ enabled: boolean, briefs: boolean, rain: boolean, severe: boolean, air: boolean })),
   alertsSynced: optional(nullable(string({ max: 400 }))),
+  alertsOfferedAt: optional(nullable(number({ min: 0 }))),
+  alertsOptedOut: optional(boolean),
   onboarded: boolean,
   seenTips: array(string({ max: 40 }), { max: 50 }),
   installDismissedAt: optional(nullable(number({ min: 0 }))),
+  installBannerHiddenAt: optional(nullable(number({ min: 0 }))),
 });
 
 export const usePrefs = create<PrefsData & PrefsActions>()(
@@ -134,9 +149,12 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       setAi: (patch) => set((s) => ({ ai: { ...s.ai, ...patch } })),
       setAlerts: (patch) => set((s) => ({ alerts: { ...s.alerts, ...patch } })),
       setAlertsSynced: (alertsSynced) => set({ alertsSynced }),
+      markAlertsOffered: () => set({ alertsOfferedAt: Date.now() }),
+      setAlertsOptedOut: (alertsOptedOut) => set({ alertsOptedOut }),
       completeOnboarding: () => set({ onboarded: true }),
       restartOnboarding: () => set({ onboarded: false }),
       dismissInstall: () => set({ installDismissedAt: Date.now() }),
+      hideInstallBanner: () => set({ installBannerHiddenAt: Date.now() }),
       markTipSeen: (id) => set((s) => (s.seenTips.includes(id) ? s : { seenTips: [...s.seenTips, id].slice(-50) })),
       reset: () => set(defaults()),
     }),
@@ -144,7 +162,7 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       name: 'halcyon.prefs',
       version: 1,
       storage: validatedStorage(prefsSchema),
-      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, onboarded, seenTips, installDismissedAt }) => ({
+      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, alertsOfferedAt, alertsOptedOut, onboarded, seenTips, installDismissedAt, installBannerHiddenAt }) => ({
         units,
         unitsCustomized,
         theme,
@@ -157,9 +175,12 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
         ai,
         alerts,
         alertsSynced,
+        alertsOfferedAt,
+        alertsOptedOut,
         onboarded,
         seenTips,
         installDismissedAt,
+        installBannerHiddenAt,
       }),
     },
   ),

@@ -40,7 +40,7 @@ function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
 async function registration(): Promise<ServiceWorkerRegistration> {
   const ready = navigator.serviceWorker.ready;
   const timeout = new Promise<never>((_, reject) =>
-    window.setTimeout(() => reject(new Error('Halcyon is still getting ready on this device. Reload the app and try again.')), 10_000),
+    window.setTimeout(() => reject(new Error('Halcyon is still getting ready on this device. Reload the app and try again.')), 30_000),
   );
   return Promise.race([ready, timeout]);
 }
@@ -77,13 +77,30 @@ async function post(subscription: PushSubscription, target: AlertTarget): Promis
 }
 
 /** Asks for permission (from a tap), subscribes and registers with the server. */
+function sameKey(a: ArrayBuffer | null | undefined, b: Uint8Array): boolean {
+  if (!a) return false;
+  const bytes = new Uint8Array(a);
+  return bytes.length === b.length && bytes.every((v, i) => v === b[i]);
+}
+
+/**
+ * The browser's subscription for this site, created if missing. A
+ * subscription made with an older server key can never receive pushes, so
+ * it is replaced.
+ */
+async function currentSubscription(publicKey: string): Promise<PushSubscription> {
+  const reg = await registration();
+  const key = keyBytes(publicKey);
+  const existing = await reg.pushManager.getSubscription();
+  if (existing && sameKey(existing.options.applicationServerKey, key)) return existing;
+  if (existing) await existing.unsubscribe().catch(() => false);
+  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+}
+
 export async function enableAlerts(target: AlertTarget, publicKey: string): Promise<void> {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error(permission === 'denied' ? 'denied' : 'dismissed');
-  const reg = await registration();
-  const subscription =
-    (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
-  await post(subscription, target);
+  await post(await currentSubscription(publicKey), target);
 }
 
 /**
@@ -93,10 +110,7 @@ export async function enableAlerts(target: AlertTarget, publicKey: string): Prom
 export async function syncAlerts(target: AlertTarget, publicKey: string): Promise<boolean> {
   if (notificationPermission() !== 'granted') return false;
   try {
-    const reg = await registration();
-    const subscription =
-      (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
-    await post(subscription, target);
+    await post(await currentSubscription(publicKey), target);
     return true;
   } catch {
     return false;

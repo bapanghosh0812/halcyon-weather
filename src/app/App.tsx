@@ -69,6 +69,12 @@ function useHistorySync() {
       if (!places.gps) usePrefs.getState().applyRegionalUnits(countryCode);
       usePrefs.getState().completeOnboarding();
     }
+    if (params.get('install') === '1' && !isStandalone()) {
+      window.setTimeout(() => {
+        const nav = useNav.getState();
+        if (!nav.sheets.some((s) => s.kind === 'install')) nav.openSheet({ kind: 'install' });
+      }, 800);
+    }
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
     if (requested && (TABS as string[]).includes(requested)) useNav.getState().setTab(requested as Tab);
 

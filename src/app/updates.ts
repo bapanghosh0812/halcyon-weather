@@ -26,6 +26,9 @@ interface UpdateState {
 
 const CHECK_EVERY = 30 * 60_000;
 const FRESH_START = 15_000;
+/** Automatic installs are spaced out, so a version that cannot take over never causes a reload loop. */
+const AUTO_INSTALL_GAP = 2 * 60_000;
+const AUTO_KEY = 'halcyon.autoInstallAt';
 const CHECKED_KEY = 'halcyon.updateCheckedAt';
 const VERSION_KEY = 'halcyon.version';
 
@@ -83,6 +86,17 @@ function waitForInstalled(reg: ServiceWorkerRegistration, timeoutMs: number): Pr
   });
 }
 
+function autoInstallAllowed(): boolean {
+  try {
+    const last = Number(window.sessionStorage.getItem(AUTO_KEY));
+    if (Number.isFinite(last) && last > 0 && Date.now() - last < AUTO_INSTALL_GAP) return false;
+    window.sessionStorage.setItem(AUTO_KEY, String(Date.now()));
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 /** Installs the waiting version and reloads into it. */
 export async function installUpdate(): Promise<void> {
   if (!updateSW) return;
@@ -124,7 +138,7 @@ export async function checkForUpdates({ manual = false } = {}): Promise<UpdateSt
 function onNewVersion(): void {
   useUpdates.setState({ available: true, status: 'available' });
   // Just opened or just came back: install now, before anything is in progress.
-  if (Date.now() - resumedAt < FRESH_START || document.visibilityState === 'hidden') void installUpdate();
+  if ((Date.now() - resumedAt < FRESH_START || document.visibilityState === 'hidden') && autoInstallAllowed()) void installUpdate();
 }
 
 /** Greets the first launch after an update with a toast and the release notes. */
@@ -172,7 +186,7 @@ export function startUpdates(onAnnounce: () => void): void {
     if (document.visibilityState === 'visible') {
       resumedAt = Date.now();
       void checkForUpdates();
-    } else if (useUpdates.getState().available) {
+    } else if (useUpdates.getState().available && autoInstallAllowed()) {
       // Leaving the app is the quietest moment to switch versions.
       void installUpdate();
     }

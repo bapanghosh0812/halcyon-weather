@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { fetchNotifyStatus, syncAlerts, type AlertTarget } from '@/core/notify/push.ts';
+import { create } from 'zustand';
+import { alertsSupport, enableAlerts, fetchNotifyStatus, notificationPermission, syncAlerts, type AlertTarget } from '@/core/notify/push.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { TABS, useNav, type Tab } from '@/state/nav.ts';
+import { toast } from '@/ui/toast-store.ts';
 import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
 
@@ -29,6 +31,38 @@ export function alertTarget(place: Place, prefs: ReturnType<typeof usePrefs.getS
     temperatureUnit: prefs.units.temperature,
     aqiScale: prefs.aqiScale,
   };
+}
+
+export type TurnOnResult = { ok: true; placeName: string } | { ok: false; reason: 'unavailable' | 'denied' | 'dismissed' | 'error'; message: string };
+
+/**
+ * Asks for notification permission (must run from a tap) and switches alerts
+ * on. With `all`, every kind of alert is turned on, as the welcome offer promises.
+ */
+export async function turnOnAlerts(publicKey: string | undefined, { all = false } = {}): Promise<TurnOnResult> {
+  const support = alertsSupport();
+  if (support === 'unsupported') return { ok: false, reason: 'unavailable', message: 'This browser can’t show notifications.' };
+  if (support === 'needs-install') return { ok: false, reason: 'unavailable', message: 'On iPhone, add Halcyon to your Home Screen first, then turn alerts on in Settings.' };
+  const places = usePlaces.getState();
+  const place = places.gps ?? places.saved[0] ?? null;
+  if (!place) return { ok: false, reason: 'unavailable', message: 'Add a place or use your location first, so Halcyon knows where to watch.' };
+  if (!publicKey) return { ok: false, reason: 'unavailable', message: 'Alerts aren’t available on this server yet.' };
+
+  const current = usePrefs.getState();
+  const alerts = all ? { enabled: true, briefs: true, rain: true, severe: true, air: true } : { ...current.alerts, enabled: true };
+  const target = alertTarget(place, { ...current, alerts });
+  try {
+    await enableAlerts(target, publicKey);
+    current.setAlerts(alerts);
+    current.setAlertsOptedOut(false);
+    current.setAlertsSynced(JSON.stringify(target));
+    return { ok: true, placeName: place.name };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : '';
+    if (detail === 'denied') return { ok: false, reason: 'denied', message: 'Notifications are blocked for Halcyon. Allow them in your browser or phone settings, then try again.' };
+    if (detail === 'dismissed') return { ok: false, reason: 'dismissed', message: 'Alerts stay off until you allow notifications.' };
+    return { ok: false, reason: 'error', message: detail || 'Alerts couldn’t be turned on. Please try again.' };
+  }
 }
 
 let checkedThisSession = false;
@@ -76,8 +110,98 @@ export function useNotificationClicks(): void {
   }, []);
 }
 
-/** Renders nothing; isolates alert syncing so preference changes don't re-render the app shell. */
+const REMIND_EVERY = 60 * 60_000;
+
+/** The Today reminder shown when the browser won't show its own prompt (blocked or auto-quieted). */
+export const useAlertsReminder = create<{ visible: boolean; setVisible: (visible: boolean) => void }>()((set) => ({
+  visible: false,
+  setVisible: (visible) => set({ visible }),
+}));
+
+/** Chromium browsers (Chrome, Edge, Samsung Internet) may prompt without a tap; Safari and Firefox need one. */
+const promptsWithoutTap = () => typeof navigator !== 'undefined' && 'userAgentData' in navigator;
+
+/**
+ * Until alerts are on, asks with the browser's own permission prompt whenever
+ * the app opens or comes back to the foreground, at most once an hour.
+ * Chrome and Edge show it straight away; Safari and Firefox only allow it
+ * from a tap, so there it appears with the first tap in the app. When the
+ * browser will not prompt (notifications blocked, or quieted after repeated
+ * dismissals) a reminder on Today explains how to turn them on. Allowing
+ * turns every alert on. Anyone who switched alerts off in Settings is left alone.
+ */
+export function useAlertsOnOpen(): void {
+  const status = useNotifyStatus();
+  const publicKey = status.data?.enabled ? status.data.publicKey : undefined;
+  const onboarded = usePrefs((s) => s.onboarded);
+  const hasPlace = usePlaces((s) => Boolean(s.gps ?? s.saved[0]));
+
+  useEffect(() => {
+    if (!publicKey || !onboarded || !hasPlace) return;
+    const events = ['click', 'keydown'] as const;
+    let armed = false;
+    let timer: number | undefined;
+
+    const disarm = () => {
+      if (!armed) return;
+      armed = false;
+      events.forEach((type) => document.removeEventListener(type, onGesture, true));
+    };
+    // Runs synchronously up to the permission request, so it counts as part of a tap.
+    const request = () => {
+      disarm();
+      usePrefs.getState().markAlertsOffered();
+      const started = Date.now();
+      void turnOnAlerts(publicKey, { all: true }).then((result) => {
+        if (result.ok) {
+          useAlertsReminder.getState().setVisible(false);
+          toast(`Alerts are on for ${result.placeName}. Change them any time in Settings.`, 'success');
+        } else if (result.reason === 'error') {
+          // Permission was given but the subscription failed: say so instead of failing silently.
+          toast(result.message, 'warning');
+        } else if (result.reason === 'denied' || (result.reason === 'dismissed' && Date.now() - started < 400)) {
+          // Blocked, or answered without showing anything: the browser is holding the prompt back.
+          useAlertsReminder.getState().setVisible(true);
+        }
+      });
+    };
+    function onGesture() {
+      request();
+    }
+    const attempt = () => {
+      const prefs = usePrefs.getState();
+      if (prefs.alerts.enabled || prefs.alertsOptedOut || alertsSupport() !== 'supported') return;
+      if (prefs.alertsOfferedAt && Date.now() - prefs.alertsOfferedAt < REMIND_EVERY) return;
+      const permission = notificationPermission();
+      if (permission === 'denied') {
+        prefs.markAlertsOffered();
+        useAlertsReminder.getState().setVisible(true);
+      } else if (permission === 'granted' || promptsWithoutTap()) {
+        request();
+      } else if (!armed) {
+        armed = true;
+        events.forEach((type) => document.addEventListener(type, onGesture, true));
+      }
+    };
+    const onVisibility = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState === 'visible') timer = window.setTimeout(attempt, 1200);
+      else disarm();
+    };
+
+    timer = window.setTimeout(attempt, 1500);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      disarm();
+    };
+  }, [publicKey, onboarded, hasPlace]);
+}
+
+/** Renders nothing; isolates alert syncing and the permission request so preference changes don't re-render the app shell. */
 export function AlertSync(): null {
   useAlertSync();
+  useAlertsOnOpen();
   return null;
 }

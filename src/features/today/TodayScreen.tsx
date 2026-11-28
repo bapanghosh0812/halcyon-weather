@@ -3,6 +3,8 @@ import { describeFailure } from '@/core/lib/http.ts';
 import { FreshnessNote, LoadErrorState, NoPlaceState, TodaySkeleton } from '../shell/States.tsx';
 import { Screen } from '../shell/Screen.tsx';
 import { Hero } from './Hero.tsx';
+import { AlertsReminder } from './AlertsReminder.tsx';
+import { InstallBanner } from './InstallBanner.tsx';
 import { HourlyStrip } from './HourlyPanel.tsx';
 import { ActivitiesPanel, AirPanel, AlertStrip, BriefPanel, OutfitPanel, TipCard } from './Insights.tsx';
 import { FeelsTile, HumidityTile, MoonTile, PrecipTile, PressureTile, SunPanel, UvTile, VisibilityTile, WindTile } from './Instruments.tsx';
@@ -30,6 +32,8 @@ export function TodayScreen() {
     <Screen label={`Today in ${a.place.name}`} onRefresh={refetch}>
       <Hero a={a} />
       <AlertStrip alerts={a.alerts} />
+      <AlertsReminder />
+      <InstallBanner />
       <BriefPanel a={a} />
       <HourlyStrip a={a} hours={a.hours} />
       <div className={styles.grid}>

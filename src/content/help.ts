@@ -34,7 +34,7 @@ export const FAQ: FaqEntry[] = [
   },
   {
     q: 'How do alerts work, and will they disturb me?',
-    a: 'Turn them on in Settings → Alerts. You get at most two briefs a day (7 AM and 6 PM), and rain, storm or poor-air alerts only when something is about to happen, never more than four a day. Between 10 PM and 7 AM only storms can come through. On iPhone, add Halcyon to your Home Screen first.',
+    a: 'Halcyon asks for notification permission when it opens, and reminds you at most once an hour until alerts are on. Allow it and every alert is on (Settings → Alerts lets you choose, or switch them off for good). You get at most two briefs a day (7 AM and 6 PM), and rain, storm or poor-air alerts only when something is about to happen, never more than four a day. Between 10 PM and 7 AM only storms can come through. On iPhone, add Halcyon to your Home Screen first.',
   },
   {
     q: 'How do updates work?',
@@ -52,4 +52,5 @@ export const TIPS: { id: string; text: string }[] = [
   { id: 'pull', text: 'Pull down on any tab to refresh. Halcyon also updates itself every 10 minutes.' },
   { id: 'day-detail', text: 'Open Outlook and tap a day to see it hour by hour.' },
   { id: 'offline', text: 'Halcyon AI answers common questions offline, right on your device.' },
+  { id: 'install', text: 'Install Halcyon and your weather is one tap away on the home screen, no searching.' },
 ];

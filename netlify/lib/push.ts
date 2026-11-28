@@ -4,7 +4,7 @@ import { NOTIFY_MAX_BYTES, subscribeSchema, unsubscribeSchema, type PushPayload,
 import { safeParse } from '../../shared/schema.ts';
 import { emptyAlertState, loadAlertData, planAlerts, type AlertData, type AlertState } from './alerts.ts';
 import { jsonStore, type JsonStore } from './blobs.ts';
-import { cpcbStations, nearestCpcb, withBudget, type CpcbStation } from './cpcb.ts';
+import { nearestCpcb, readCpcb, withBudget, type CpcbStation } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
 
@@ -167,8 +167,8 @@ export async function runAlerts(
 ): Promise<RunSummary> {
   const deadline = Date.now() + RUN_BUDGET_MS;
   const cpcbKey = env.CPCB_API_KEY?.trim();
-  // The cpcb-refresh job keeps the shared snapshot warm; this normally just reads it.
-  const stations: CpcbStation[] | null = cpcbKey ? await withBudget(cpcbStations(cpcbKey), 8000) : null;
+  // The cpcb-refresh job keeps the shared snapshot fresh; alerts only read it.
+  const stations: CpcbStation[] | null = cpcbKey ? ((await withBudget(readCpcb(), 4000))?.snapshot?.stations ?? null) : null;
 
   const vapid = vapidFrom(env);
   const summary: RunSummary = { subscribers: 0, sent: 0, removed: 0 };

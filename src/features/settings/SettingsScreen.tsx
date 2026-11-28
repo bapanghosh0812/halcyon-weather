@@ -2,8 +2,8 @@ import { BookOpen, ChevronRight, Download, Gift, HelpCircle, LocateFixed, PlayCi
 import { useEffect, useState, type ReactNode } from 'react';
 import { AI_LANGUAGE_LABELS, AI_LANGUAGES, type AiLanguage } from '@shared/ai-contract.ts';
 import { checkForUpdates, installUpdate, useUpdates } from '@/app/updates.ts';
-import { alertsSupport, disableAlerts, enableAlerts, notificationPermission } from '@/core/notify/push.ts';
-import { alertTarget, useAlertPlace, useNotifyStatus } from '@/hooks/useAlerts.ts';
+import { alertsSupport, disableAlerts, notificationPermission } from '@/core/notify/push.ts';
+import { turnOnAlerts, useAlertPlace, useNotifyStatus } from '@/hooks/useAlerts.ts';
 import { useAiStatus } from '@/hooks/useAssistant.ts';
 import { isIos, useHaptics, useInstall } from '@/hooks/useDevice.ts';
 import { useGeolocation } from '@/hooks/useGeolocation.ts';
@@ -176,6 +176,7 @@ function AlertsGroup() {
       await disableAlerts();
       setAlerts({ enabled: false });
       setAlertsSynced(null);
+      usePrefs.getState().setAlertsOptedOut(true);
       setWorking(false);
       toast('Alerts turned off');
       return;
@@ -190,21 +191,9 @@ function AlertsGroup() {
     }
     setWorking(true);
     try {
-      const target = alertTarget(place, { ...usePrefs.getState(), alerts: { ...usePrefs.getState().alerts, enabled: true } });
-      await enableAlerts(target, status.data.publicKey);
-      setAlerts({ enabled: true });
-      setAlertsSynced(JSON.stringify(target));
-      toast(`Alerts are on for ${place.name}`, 'success');
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : '';
-      toast(
-        reason === 'denied'
-          ? 'Notifications are blocked for Halcyon. Allow them in your browser or phone settings, then try again.'
-          : reason === 'dismissed'
-            ? 'Alerts stay off until you allow notifications.'
-            : reason || 'Alerts couldn’t be turned on. Please try again.',
-        'warning',
-      );
+      const result = await turnOnAlerts(status.data.publicKey);
+      if (result.ok) toast(`Alerts are on for ${result.placeName}`, 'success');
+      else toast(result.message, 'warning');
     } finally {
       setWorking(false);
     }
@@ -227,7 +216,7 @@ function AlertsGroup() {
         disabled={working || (!configured && !alerts.enabled)}
         onChange={(on) => void toggle(on)}
       />
-      {alerts.enabled && permission === 'denied' ? (
+      {permission === 'denied' ? (
         <p className={styles.locationHelp}>
           Notifications are blocked. Allow them from the lock icon in the address bar, or for the installed app: long-press the Halcyon icon, then App info, then
           Notifications.

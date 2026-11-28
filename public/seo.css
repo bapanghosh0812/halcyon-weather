@@ -152,7 +152,29 @@ section {
 }
 
 .open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 14px 0 0;
+}
+
+.get {
   margin: 22px 0 6px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(19 32 63 / 0.06);
+}
+
+.get p {
+  margin: 0;
+}
+
+.ghost {
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 14px;
 }
 
 .aqi strong {
