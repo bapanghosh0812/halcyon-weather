@@ -1,0 +1,184 @@
+import { registerSW } from 'virtual:pwa-register';
+import { create } from 'zustand';
+import { toast } from '@/ui/toast-store.ts';
+
+/**
+ * Keeps every installed copy of Halcyon on the latest version.
+ *
+ * - Checks when the app opens, whenever it returns to the foreground and
+ *   every 30 minutes while it stays open.
+ * - A new version found right after opening is installed straight away,
+ *   before the person has started doing anything.
+ * - One found mid-use waits (with a banner) and installs the next time the
+ *   app goes to the background, so nobody loses what they were doing.
+ * - Settings offers a manual "Check for updates" that installs at once.
+ */
+
+export type UpdateStatus = 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'unsupported' | 'error';
+
+interface UpdateState {
+  status: UpdateStatus;
+  available: boolean;
+  /** The banner was dismissed for this session. */
+  deferred: boolean;
+  lastCheckedAt: number | null;
+}
+
+const CHECK_EVERY = 30 * 60_000;
+const FRESH_START = 15_000;
+const CHECKED_KEY = 'halcyon.updateCheckedAt';
+const VERSION_KEY = 'halcyon.version';
+
+function readNumber(key: string): number | null {
+  try {
+    const value = Number(window.localStorage.getItem(key));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable: nothing to remember */
+  }
+}
+
+export const useUpdates = create<UpdateState>()(() => ({
+  status: 'idle',
+  available: false,
+  deferred: false,
+  lastCheckedAt: typeof window === 'undefined' ? null : readNumber(CHECKED_KEY),
+}));
+
+let registration: ServiceWorkerRegistration | undefined;
+let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
+let resumedAt = Date.now();
+let started = false;
+
+function markChecked(): void {
+  const now = Date.now();
+  write(CHECKED_KEY, String(now));
+  useUpdates.setState({ lastCheckedAt: now });
+}
+
+/** Resolves true once a newly found version has finished downloading. */
+function waitForInstalled(reg: ServiceWorkerRegistration, timeoutMs: number): Promise<boolean> {
+  if (reg.waiting) return Promise.resolve(true);
+  const worker = reg.installing;
+  if (!worker) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(Boolean(reg.waiting)), timeoutMs);
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' || worker.state === 'activated') {
+        window.clearTimeout(timer);
+        resolve(true);
+      } else if (worker.state === 'redundant') {
+        window.clearTimeout(timer);
+        resolve(false);
+      }
+    });
+  });
+}
+
+/** Installs the waiting version and reloads into it. */
+export async function installUpdate(): Promise<void> {
+  if (!updateSW) return;
+  useUpdates.setState({ status: 'updating' });
+  // If the new worker is already in control (another tab took it), a reload is all that is left.
+  window.setTimeout(() => window.location.reload(), 6000);
+  await updateSW(true);
+}
+
+/**
+ * Asks the server for a newer version. `manual` checks report their result
+ * to the person; background checks stay silent.
+ */
+export async function checkForUpdates({ manual = false } = {}): Promise<UpdateStatus> {
+  const state = useUpdates.getState();
+  if (state.status === 'updating') return 'updating';
+  if (!registration) {
+    if (manual) useUpdates.setState({ status: 'unsupported' });
+    return 'unsupported';
+  }
+  if (!navigator.onLine) {
+    if (manual) useUpdates.setState({ status: 'error' });
+    return 'error';
+  }
+  if (manual) useUpdates.setState({ status: 'checking' });
+  try {
+    await registration.update();
+    const found = (await waitForInstalled(registration, 25_000)) || useUpdates.getState().available;
+    markChecked();
+    const status: UpdateStatus = found ? 'available' : 'current';
+    useUpdates.setState({ status, available: found || useUpdates.getState().available });
+    return status;
+  } catch {
+    if (manual) useUpdates.setState({ status: 'error' });
+    return 'error';
+  }
+}
+
+function onNewVersion(): void {
+  useUpdates.setState({ available: true, status: 'available' });
+  // Just opened or just came back: install now, before anything is in progress.
+  if (Date.now() - resumedAt < FRESH_START || document.visibilityState === 'hidden') void installUpdate();
+}
+
+/** Greets the first launch after an update with a toast and the release notes. */
+function announceNewVersion(onAnnounce: () => void): void {
+  let previous: string | null;
+  try {
+    previous = window.localStorage.getItem(VERSION_KEY);
+  } catch {
+    previous = null;
+  }
+  write(VERSION_KEY, __APP_VERSION__);
+  if (previous && previous !== __APP_VERSION__) {
+    toast(`Halcyon updated to version ${__APP_VERSION__}`, 'success');
+    onAnnounce();
+  }
+}
+
+export function startUpdates(onAnnounce: () => void): void {
+  if (started || typeof window === 'undefined') return;
+  started = true;
+  announceNewVersion(onAnnounce);
+
+  if (!('serviceWorker' in navigator)) {
+    useUpdates.setState({ status: 'unsupported' });
+    return;
+  }
+
+  updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh: onNewVersion,
+    onOfflineReady() {
+      toast('Halcyon is ready to work offline', 'success');
+    },
+    onRegisteredSW(_url, reg) {
+      registration = reg;
+      markChecked();
+      window.setInterval(() => void checkForUpdates(), CHECK_EVERY);
+    },
+    onRegisterError() {
+      useUpdates.setState({ status: 'unsupported' });
+    },
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      resumedAt = Date.now();
+      void checkForUpdates();
+    } else if (useUpdates.getState().available) {
+      // Leaving the app is the quietest moment to switch versions.
+      void installUpdate();
+    }
+  });
+}
+
+export function deferUpdateBanner(): void {
+  useUpdates.setState({ deferred: true });
+}

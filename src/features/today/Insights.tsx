@@ -98,9 +98,12 @@ export function AirPanel({ a }: { a: Analysis }) {
   const pollen = a.air?.pollen ?? null;
   const dominant = aqi.dominant ?? a.dominant?.label ?? null;
   const source =
-    aqi.source === 'station' && aqi.station
-      ? `Measured at ${aqi.station.name}, ${aqi.station.distanceKm} km away, ${relativeFromNow(aqi.station.observedAt * 1000)}, via the World Air Quality Index project.`
-      : 'Estimated by the CAMS atmospheric model (about 40 km resolution). Local readings can differ near busy roads or industry.';
+    aqi.source === 'official' && aqi.station
+      ? `Official CPCB monitor at ${aqi.station.name}, ${aqi.station.distanceKm} km away, updated ${relativeFromNow(aqi.station.observedAt * 1000)}.`
+      : aqi.source === 'station' && aqi.station
+        ? `Measured at ${aqi.station.name}, ${aqi.station.distanceKm} km away, ${relativeFromNow(aqi.station.observedAt * 1000)}, via the World Air Quality Index project.`
+        : 'Estimated by the CAMS atmospheric model (about 40 km resolution). Local readings can differ near busy roads or industry.';
+  const basis = aqi.basis === '24h' ? '24-hour average, the way CPCB reports it' : aqi.basis === 'hourly' ? 'Latest hourly reading' : null;
   const pollenReadings = pollen
     ? (Object.entries(pollen) as [string, number | null][]).filter(([, v]) => v !== null && v > 0).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0))
     : [];
@@ -117,13 +120,21 @@ export function AirPanel({ a }: { a: Analysis }) {
             {aqi.scaleName}
             {dominant ? `, mostly ${dominant}` : ''}
           </p>
+          {basis ? <p className={styles.aqiBasis}>{basis}</p> : null}
         </div>
       </div>
+      {aqi.now ? (
+        <p className={styles.aqiNow}>
+          <span className={styles.aqiNowDot} style={{ background: aqi.now.color }} aria-hidden="true" />
+          Latest hour: <strong>{aqi.now.value}</strong> {aqi.now.label.toLowerCase()}
+          {aqi.now.source === 'model' ? ' (model)' : ''}
+        </p>
+      ) : null}
       <div className={styles.aqiScale} style={{ background: scaleGradient(aqi.scale) }} aria-hidden="true">
         <span className={styles.aqiMarker} style={{ left: `${aqi.position * 100}%` }} />
       </div>
       <p className={styles.advice}>{aqi.advice}</p>
-      <p className={aqi.source === 'station' ? `${styles.source} ${styles.sourceLive}` : styles.source}>{source}</p>
+      <p className={aqi.source === 'model' ? styles.source : `${styles.source} ${styles.sourceLive}`}>{source}</p>
       {readings.length ? (
       <ul className={styles.pollutants} aria-label="Pollutants compared with WHO guidelines">
         {readings.map((r) => (

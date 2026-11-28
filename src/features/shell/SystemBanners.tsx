@@ -1,7 +1,6 @@
 import { CloudOff, RefreshCw } from 'lucide-react';
-import { useRegisterSW } from 'virtual:pwa-register/react';
+import { deferUpdateBanner, installUpdate, useUpdates } from '@/app/updates.ts';
 import { useOnline } from '@/hooks/useDevice.ts';
-import { toast } from '@/ui/toast-store.ts';
 import styles from './SystemBanners.module.css';
 
 export function OfflineBanner() {
@@ -15,32 +14,39 @@ export function OfflineBanner() {
   );
 }
 
-/** Service-worker lifecycle: offline-ready notice and a calm "update available" prompt. */
+/** A calm notice when a new version is ready mid-use; it also installs by itself when the app is left. */
 export function UpdatePrompt() {
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
-  } = useRegisterSW({
-    onOfflineReady() {
-      toast('Halcyon is ready to work offline', 'success');
-    },
-    onRegisteredSW(_url, registration) {
-      if (!registration) return;
-      window.setInterval(() => void registration.update().catch(() => undefined), 60 * 60_000);
-    },
-  });
-
-  if (!needRefresh) return null;
+  const available = useUpdates((s) => s.available);
+  const deferred = useUpdates((s) => s.deferred);
+  const status = useUpdates((s) => s.status);
+  if (!available || deferred || status === 'updating') return null;
   return (
     <div className={styles.update} role="alert">
       <RefreshCw aria-hidden="true" className={styles.updateIcon} />
-      <p>A new version of Halcyon is ready.</p>
-      <button type="button" className={styles.later} onClick={() => setNeedRefresh(false)}>
+      <p>
+        A new version of Halcyon is ready.
+        <span className={styles.updateHint}> It installs by itself when you leave the app.</span>
+      </p>
+      <button type="button" className={styles.later} onClick={deferUpdateBanner}>
         Later
       </button>
-      <button type="button" className={styles.apply} onClick={() => void updateServiceWorker(true)}>
-        Update
+      <button type="button" className={styles.apply} onClick={() => void installUpdate()}>
+        Update now
       </button>
+    </div>
+  );
+}
+
+/** Full-screen progress while a new version takes over. */
+export function UpdatingOverlay() {
+  const status = useUpdates((s) => s.status);
+  if (status !== 'updating') return null;
+  return (
+    <div className={styles.updating} role="status" aria-live="assertive">
+      <img src="/logo-mark.png" alt="" width={72} height={72} className={styles.updatingMark} />
+      <p className={styles.updatingTitle}>Updating Halcyon…</p>
+      <span className={styles.updatingBar} aria-hidden="true" />
+      <p className={styles.updatingText}>This takes a few seconds. Your places and settings stay as they are.</p>
     </div>
   );
 }

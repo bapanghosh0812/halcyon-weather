@@ -37,10 +37,11 @@ export function useWeatherState(): WeatherState {
   return {
     analysis,
     isLoading: forecast.isLoading,
-    isFetching: forecast.isFetching || air.isFetching,
+    isFetching: forecast.isFetching || air.isFetching || station.isFetching,
     error: forecast.error,
     refetch: () => Promise.all([forecast.refetch(), air.refetch(), station.refetch()]),
-    updatedAt: forecast.data?.fetchedAt ?? null,
+    // The newest successful download of any live source.
+    updatedAt: Math.max(forecast.dataUpdatedAt, air.dataUpdatedAt, station.dataUpdatedAt) || forecast.data?.fetchedAt || null,
     hasPlace: place !== null,
   };
 }

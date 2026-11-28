@@ -13,6 +13,7 @@ import { useNav } from '@/state/nav.ts';
 import { MAX_SAVED_PLACES, useAllPlaces, usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { Button } from '@/ui/Button.tsx';
+import { Skeleton } from '@/ui/Panel.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import { Screen } from '../shell/Screen.tsx';
@@ -33,7 +34,7 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
   const localTime = snapshot ? createClock(snapshot.timezone, units.timeFormat).time(now) : null;
 
   return (
-    <li className={active ? `${styles.row} ${styles.rowActive}` : styles.row}>
+    <li className={active ? `${styles.row} ${styles.rowActive}` : styles.row} data-shimmer="">
       <button type="button" className={styles.rowMain} onClick={onOpen} aria-label={`Show weather for ${place.name}${active ? ' (selected)' : ''}`}>
         <span className={styles.rowText}>
           <span className={styles.rowName}>
@@ -54,7 +55,10 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
             </span>
           </span>
         ) : (
-          <span className={styles.rowPlaceholder} aria-hidden="true" />
+          <span className={styles.rowLoading} aria-hidden="true">
+            <Skeleton width={34} height={34} radius={17} />
+            <Skeleton width={52} height={26} radius={8} />
+          </span>
         )}
       </button>
       {!isGps ? (
@@ -119,7 +123,7 @@ export function PlacesScreen() {
   };
 
   return (
-    <Screen label="Places">
+    <Screen label="Places" onRefresh={all.length ? () => snapshots.refetch() : undefined}>
       <header className={styles.header}>
         <h1 className={styles.title}>Places</h1>
         <p className={styles.subtitle}>Search any city, neighbourhood, landmark or PIN code worldwide.</p>
@@ -171,7 +175,19 @@ export function PlacesScreen() {
               ))}
             </ul>
           )}
-          {search.isFetching && !search.data ? <p className={styles.message}>Searching…</p> : null}
+          {search.isFetching && !search.data ? (
+            <ul className={styles.searching} aria-label="Searching">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className={styles.searchingRow}>
+                  <Skeleton width={18} height={18} radius={9} />
+                  <span className={styles.searchingText}>
+                    <Skeleton width={`${62 - i * 12}%`} height={14} />
+                    <Skeleton width={`${44 - i * 8}%`} height={11} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <p className={styles.attribution}>Search by Open-Meteo and © OpenStreetMap contributors</p>
         </section>
       ) : null}

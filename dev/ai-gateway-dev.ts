@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
+import type { IncomingMessage } from 'node:http';
 import type { Plugin } from 'vite';
 import type { handleAiRequest as HandleAiRequest } from '../netlify/lib/gateway.ts';
+import type { handleNotifyRequest as HandleNotifyRequest } from '../netlify/lib/push.ts';
 import type { handleStationRequest as HandleStationRequest } from '../netlify/lib/station.ts';
 
 /**
@@ -23,6 +25,23 @@ function readProjectEnv(root: string, mode: string): Record<string, string> {
     }
   }
   return env;
+}
+
+/** Turns a Node request into a Fetch API request, streaming any body. */
+function toFetchRequest(req: IncomingMessage, fallbackPath: string): Request {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (typeof value === 'string') headers.set(key, value);
+    else if (Array.isArray(value)) headers.set(key, value.join(', '));
+  }
+  const method = req.method ?? 'GET';
+  const init: RequestInit & { duplex?: 'half' } = { method, headers };
+  if (method !== 'GET' && method !== 'HEAD') {
+    init.body = Readable.toWeb(req) as ReadableStream<Uint8Array>;
+    init.duplex = 'half';
+  }
+  const url = new URL((req as IncomingMessage & { originalUrl?: string }).originalUrl ?? fallbackPath, `http://${req.headers.host ?? 'localhost'}`);
+  return new Request(url, init);
 }
 
 /**
@@ -47,6 +66,21 @@ export function aiGatewayDev(): Plugin {
           res.end(await response.text());
         } catch (error) {
           server.config.logger.error(`[station-dev] ${error instanceof Error ? error.message : String(error)}`);
+          res.statusCode = 500;
+          res.end();
+        }
+      });
+
+      // Alerts in development keep subscriptions in memory; pushes go out only with VAPID keys in .env.local.
+      server.middlewares.use('/api/notify', async (req, res) => {
+        try {
+          const { handleNotifyRequest } = (await server.ssrLoadModule('/netlify/lib/push.ts')) as { handleNotifyRequest: typeof HandleNotifyRequest };
+          const response = await handleNotifyRequest(toFetchRequest(req, '/api/notify'), { env });
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(await response.text());
+        } catch (error) {
+          server.config.logger.error(`[notify-dev] ${error instanceof Error ? error.message : String(error)}`);
           res.statusCode = 500;
           res.end();
         }

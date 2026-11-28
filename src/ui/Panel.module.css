@@ -73,7 +73,7 @@
 
 .skeleton {
   display: block;
-  background: linear-gradient(90deg, var(--fill), var(--text-4), var(--fill));
+  background: linear-gradient(90deg, var(--fill), var(--shimmer), var(--fill));
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
 }

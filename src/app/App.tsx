@@ -5,7 +5,9 @@ import { SheetHost } from '@/features/help/SheetHost.tsx';
 import { Onboarding } from '@/features/onboarding/Onboarding.tsx';
 import { PlacesScreen } from '@/features/places/PlacesScreen.tsx';
 import { SettingsScreen } from '@/features/settings/SettingsScreen.tsx';
-import { OfflineBanner, UpdatePrompt } from '@/features/shell/SystemBanners.tsx';
+import { OfflineBanner, UpdatePrompt, UpdatingOverlay } from '@/features/shell/SystemBanners.tsx';
+import { AlertSync, useNotificationClicks } from '@/hooks/useAlerts.ts';
+import { startUpdates } from './updates.ts';
 import { TabBar } from '@/features/shell/TabBar.tsx';
 import { SkyBackdrop } from '@/features/sky/SkyBackdrop.tsx';
 import { TodayScreen } from '@/features/today/TodayScreen.tsx';
@@ -53,15 +55,18 @@ function useHistorySync() {
     if (name && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && params.has('lat') && params.has('lon')) {
       const clean = (v: string | null) => (v ?? '').replace(/[^\p{L}\p{N}\s.,'()-]/gu, '').trim().slice(0, 80) || undefined;
       const places = usePlaces.getState();
+      const countryCode = clean(params.get('cc'))?.toUpperCase().slice(0, 2);
       places.add({
         id: `ll:${lat.toFixed(3)},${lon.toFixed(3)}`,
         name,
         region: clean(params.get('region')),
         country: clean(params.get('country')),
-        countryCode: clean(params.get('cc'))?.toUpperCase().slice(0, 2),
+        countryCode,
         latitude: lat,
         longitude: lon,
       });
+      // Like a first search: units follow the place's country until the user picks their own.
+      if (!places.gps) usePrefs.getState().applyRegionalUnits(countryCode);
       usePrefs.getState().completeOnboarding();
     }
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
@@ -81,9 +86,21 @@ function useInstallOffer() {
     if (dismissed && Date.now() - dismissed < WEEK) return;
     const timer = window.setTimeout(() => {
       const nav = useNav.getState();
-      if (!isStandalone() && !nav.sheets.some((s) => s.kind === 'install')) nav.openSheet({ kind: 'install' });
+      if (!isStandalone() && nav.sheets.length === 0) nav.openSheet({ kind: 'install' });
     }, 1500);
     return () => window.clearTimeout(timer);
+  }, []);
+}
+
+/** Starts the update manager; the first launch after an update shows what changed. */
+function useAppUpdates() {
+  useEffect(() => {
+    startUpdates(() => {
+      window.setTimeout(() => {
+        const nav = useNav.getState();
+        if (usePrefs.getState().onboarded && !nav.sheets.some((s) => s.kind === 'whatsnew')) nav.openSheet({ kind: 'whatsnew' });
+      }, 900);
+    });
   }, []);
 }
 
@@ -94,6 +111,8 @@ export function App() {
   useHistorySync();
   useInstallOffer();
   useAutoLocation();
+  useAppUpdates();
+  useNotificationClicks();
 
   return (
     <WeatherProvider>
@@ -112,6 +131,8 @@ export function App() {
       <SheetHost />
       <ToastHost />
       <UpdatePrompt />
+      <UpdatingOverlay />
+      <AlertSync />
       {onboarded ? null : <Onboarding />}
     </WeatherProvider>
   );

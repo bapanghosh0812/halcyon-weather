@@ -1,7 +1,7 @@
 {
   "name": "halcyon-weather",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Halcyon — an AI-powered, installable weather experience with hyper-local forecasts, air quality, activity planning and a secure serverless AI gateway.",
   "author": "Bapan Ghosh",
   "license": "MIT",
@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "icons": "node scripts/generate-icons.mjs",
+    "vapid": "web-push generate-vapid-keys",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "@fontsource-variable/bodoni-moda": "^5.3.0",
     "@fontsource-variable/instrument-sans": "^5.3.0",
     "@fontsource-variable/manrope": "^5.3.0",
+    "@netlify/blobs": "^10.7.13",
     "@tanstack/query-sync-storage-persister": "^5.108.4",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-query-persist-client": "^5.108.4",
@@ -32,6 +34,7 @@
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "web-push": "^3.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -40,6 +43,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",

@@ -46,7 +46,12 @@ export function buildWeatherContext(a: Analysis): WeatherContext {
             scale: a.aqi.scaleName as 'India AQI (CPCB)' | 'European AQI' | 'US AQI',
             category: a.aqi.label.slice(0, 40),
             dominant: (a.aqi.dominant ?? a.dominant?.label ?? 'PM2.5').slice(0, 24),
-            source: (a.aqi.source === 'station' && a.aqi.station ? `measured at ${a.aqi.station.name}` : 'CAMS model estimate').slice(0, 80),
+            source: (a.aqi.source === 'official' && a.aqi.station
+              ? `official CPCB 24-hour AQI at ${a.aqi.station.name}${a.aqi.now ? `; latest hour ${a.aqi.now.value}` : ''}`
+              : a.aqi.source === 'station' && a.aqi.station
+                ? `latest hourly reading at ${a.aqi.station.name}`
+                : 'CAMS model estimate'
+            ).slice(0, 80),
           }
         : null,
     sun: {

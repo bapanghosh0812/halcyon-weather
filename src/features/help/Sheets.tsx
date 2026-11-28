@@ -5,6 +5,7 @@ import type { Analysis } from '@/core/insights/analyze.ts';
 import { beaufort, compassName, dewPointComfort, feelsLikeReason, pressureMeaning, uvLevel, visibilityLevel } from '@/core/insights/comfort.ts';
 import { sum } from '@/core/weather/derive.ts';
 import { formatDuration } from '@/core/weather/time.ts';
+import { CHANGELOG } from '@/content/changelog.ts';
 import { FAQ } from '@/content/help.ts';
 import { GLOSSARY } from '@/content/glossary.ts';
 import { useInstall } from '@/hooks/useDevice.ts';
@@ -55,11 +56,14 @@ function readingFor(metric: MetricKey, a: Analysis): string[] {
     case 'air':
       return a.aqi
         ? [
-            `${a.aqi.scaleName} ${a.aqi.value}: ${a.aqi.label.toLowerCase()}.`,
+            `${a.aqi.scaleName} ${a.aqi.value}: ${a.aqi.label.toLowerCase()}${a.aqi.basis === '24h' ? ' (24-hour average)' : ''}.`,
+            ...(a.aqi.now ? [`Latest hour: ${a.aqi.now.value}, ${a.aqi.now.label.toLowerCase()}.`] : []),
             a.aqi.advice,
-            a.aqi.source === 'station' && a.aqi.station
-              ? `Measured at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.`
-              : 'Estimated from the CAMS air-quality model; no monitoring station reported nearby.',
+            a.aqi.source === 'official' && a.aqi.station
+              ? `Official CPCB monitor at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.`
+              : a.aqi.source === 'station' && a.aqi.station
+                ? `Measured at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.`
+                : 'Estimated from the CAMS air-quality model; no monitoring station reported nearby.',
           ]
         : ['No air quality reading is available for this location right now.'];
     case 'outfit':
@@ -106,6 +110,12 @@ export function MetricSheet({ metric, onClose }: SheetProps & { metric: MetricKe
       </ul>
       <h3 className={styles.h3}>Why it matters</h3>
       <p className={styles.body}>{entry.why}</p>
+      {entry.faq ? (
+        <>
+          <h3 className={styles.h3}>Common questions</h3>
+          <Accordion items={entry.faq} />
+        </>
+      ) : null}
     </Sheet>
   );
 }
@@ -169,7 +179,10 @@ export function PrivacySheet({ onClose }: SheetProps) {
           <strong>Your data stays on this device.</strong> Places, settings and conversations are stored in this browser only, and you can erase them at any time.
         </li>
         <li>
-          <strong>Location is rounded.</strong> Coordinates are reduced to roughly 100 m before they are sent to the weather service, and are never stored on a server. Place searches go to Open-Meteo or OpenStreetMap only with the text you type.
+          <strong>Location is rounded.</strong> Coordinates are reduced to roughly 100 m before they are sent to the weather service. Place searches go to Open-Meteo or OpenStreetMap only with the text you type.
+        </li>
+        <li>
+          <strong>Alerts are opt-in.</strong> Only when you turn them on does Halcyon’s server keep your browser’s push address, your alert place rounded to about 1 km and your alert choices. Turning alerts off deletes them.
         </li>
         <li>
           <strong>AI keys never reach the browser.</strong> Cloud AI runs through a server function that holds the provider key, validates every request, limits its size and rate-limits each visitor.
@@ -271,6 +284,25 @@ export function InstallSheet({ onClose }: SheetProps) {
           </Button>
         </div>
       ) : null}
+    </Sheet>
+  );
+}
+
+export function WhatsNewSheet({ onClose }: SheetProps) {
+  return (
+    <Sheet onClose={onClose} title="What’s new" subtitle={`Halcyon ${__APP_VERSION__}`}>
+      {CHANGELOG.map((release) => (
+        <section key={release.version} className={styles.release}>
+          <h3 className={styles.h3}>
+            Version {release.version}, {release.date}
+          </h3>
+          <ul className={styles.bullets}>
+            {release.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </Sheet>
   );
 }

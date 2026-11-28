@@ -92,7 +92,7 @@ export function analyze(
 ): Analysis {
   const { forecast, observation } = applyObservation(modelForecast, station?.weather ?? null, now);
   const scale = aqiScale === 'auto' ? scaleForCountry(place.countryCode) : aqiScale;
-  const aqi = resolveAqi(air, scale, now, station?.air ?? null);
+  const aqi = resolveAqi(air, scale, now, station?.air ?? null, station?.official ?? null);
   const clock = createClock(forecast.timezone, units.timeFormat);
   const fmt = makeFormatters(units, clock);
   const todayIndex = dayIndexAt(forecast, now);

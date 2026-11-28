@@ -5,6 +5,9 @@ import { fetchStation } from '@/core/weather/station.ts';
 import type { Place } from '@/core/weather/model.ts';
 
 const MINUTE = 60_000;
+/** Live data: checked every 10 minutes while the app is open, and on return after 5. */
+export const LIVE_INTERVAL = 10 * MINUTE;
+const FRESH_FOR = 5 * MINUTE;
 
 const coordKey = (place: Place | null) => (place ? [roundCoord(place.latitude), roundCoord(place.longitude)] : ['none']);
 
@@ -13,9 +16,9 @@ export function useForecast(place: Place | null) {
     queryKey: ['forecast', ...coordKey(place)],
     queryFn: ({ signal }) => fetchForecast(place!.latitude, place!.longitude, signal),
     enabled: place !== null,
-    staleTime: 10 * MINUTE,
+    staleTime: FRESH_FOR,
     gcTime: 24 * 60 * MINUTE,
-    refetchInterval: 20 * MINUTE,
+    refetchInterval: LIVE_INTERVAL,
     refetchIntervalInBackground: false,
     placeholderData: keepPreviousData,
   });
@@ -26,8 +29,10 @@ export function useAirQuality(place: Place | null) {
     queryKey: ['air', ...coordKey(place)],
     queryFn: ({ signal }) => fetchAirQuality(place!.latitude, place!.longitude, signal),
     enabled: place !== null,
-    staleTime: 30 * MINUTE,
+    staleTime: FRESH_FOR,
     gcTime: 24 * 60 * MINUTE,
+    refetchInterval: LIVE_INTERVAL,
+    refetchIntervalInBackground: false,
     retry: 1,
   });
 }
@@ -38,8 +43,8 @@ export function useStation(place: Place | null) {
     queryKey: ['station', ...(place ? [place.latitude.toFixed(2), place.longitude.toFixed(2)] : ['none'])],
     queryFn: ({ signal }) => fetchStation(place!.latitude, place!.longitude, signal),
     enabled: place !== null,
-    staleTime: 10 * MINUTE,
-    refetchInterval: 10 * MINUTE,
+    staleTime: FRESH_FOR,
+    refetchInterval: LIVE_INTERVAL,
     refetchIntervalInBackground: false,
     retry: 0,
   });
@@ -50,8 +55,10 @@ export function useSnapshots(places: Place[]) {
     queryKey: ['snapshots', ...places.map((p) => `${roundCoord(p.latitude)},${roundCoord(p.longitude)}`)],
     queryFn: ({ signal }) => fetchSnapshots(places, signal),
     enabled: places.length > 0,
-    staleTime: 15 * MINUTE,
+    staleTime: FRESH_FOR,
     gcTime: 24 * 60 * MINUTE,
+    refetchInterval: LIVE_INTERVAL,
+    refetchIntervalInBackground: false,
     placeholderData: keepPreviousData,
   });
 }

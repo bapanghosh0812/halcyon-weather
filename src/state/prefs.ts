@@ -11,6 +11,14 @@ export type AqiScalePref = 'auto' | 'in' | 'eu' | 'us';
 export type SkyMode = 'live' | 'still';
 export type MotionPref = 'system' | 'reduced';
 
+export interface AlertsPrefs {
+  enabled: boolean;
+  briefs: boolean;
+  rain: boolean;
+  severe: boolean;
+  air: boolean;
+}
+
 export interface AiPrefs {
   cloud: boolean;
   tone: AiTone;
@@ -32,6 +40,9 @@ interface PrefsData {
   /** Refresh "Current location" automatically when the app opens. */
   autoLocate: boolean;
   ai: AiPrefs;
+  /** Opt-in push alerts and what was last sent to the server. */
+  alerts: AlertsPrefs;
+  alertsSynced: string | null;
   onboarded: boolean;
   seenTips: string[];
   /** When the visitor last chose "Not now" on the install offer. */
@@ -49,6 +60,8 @@ interface PrefsActions {
   setHaptics: (enabled: boolean) => void;
   setAutoLocate: (enabled: boolean) => void;
   setAi: (patch: Partial<AiPrefs>) => void;
+  setAlerts: (patch: Partial<AlertsPrefs>) => void;
+  setAlertsSynced: (key: string | null) => void;
   completeOnboarding: () => void;
   restartOnboarding: () => void;
   markTipSeen: (id: string) => void;
@@ -67,6 +80,8 @@ const defaults = (): PrefsData => ({
   haptics: true,
   autoLocate: true,
   ai: { cloud: true, tone: 'warm', language: 'en', speakReplies: false },
+  alerts: { enabled: false, briefs: true, rain: true, severe: true, air: true },
+  alertsSynced: null,
   onboarded: false,
   seenTips: [],
   installDismissedAt: null,
@@ -95,6 +110,8 @@ const prefsSchema = object({
     language: literal(...AI_LANGUAGES),
     speakReplies: boolean,
   }),
+  alerts: optional(object({ enabled: boolean, briefs: boolean, rain: boolean, severe: boolean, air: boolean })),
+  alertsSynced: optional(nullable(string({ max: 400 }))),
   onboarded: boolean,
   seenTips: array(string({ max: 40 }), { max: 50 }),
   installDismissedAt: optional(nullable(number({ min: 0 }))),
@@ -115,6 +132,8 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       setHaptics: (haptics) => set({ haptics }),
       setAutoLocate: (autoLocate) => set({ autoLocate }),
       setAi: (patch) => set((s) => ({ ai: { ...s.ai, ...patch } })),
+      setAlerts: (patch) => set((s) => ({ alerts: { ...s.alerts, ...patch } })),
+      setAlertsSynced: (alertsSynced) => set({ alertsSynced }),
       completeOnboarding: () => set({ onboarded: true }),
       restartOnboarding: () => set({ onboarded: false }),
       dismissInstall: () => set({ installDismissedAt: Date.now() }),
@@ -125,7 +144,7 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       name: 'halcyon.prefs',
       version: 1,
       storage: validatedStorage(prefsSchema),
-      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, onboarded, seenTips, installDismissedAt }) => ({
+      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, onboarded, seenTips, installDismissedAt }) => ({
         units,
         unitsCustomized,
         theme,
@@ -136,6 +155,8 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
         haptics,
         autoLocate,
         ai,
+        alerts,
+        alertsSynced,
         onboarded,
         seenTips,
         installDismissedAt,

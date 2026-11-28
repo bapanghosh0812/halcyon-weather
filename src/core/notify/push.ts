@@ -1,0 +1,122 @@
+import { NOTIFY_ENDPOINT, notifyStatusSchema, type AlertPrefs, type NotifyStatus, type SubscribeRequest } from '@shared/notify-contract.ts';
+import { safeParse } from '@shared/schema.ts';
+
+/** Browser side of opt-in alerts: permission, push subscription and sync with the server. */
+
+export type AlertsSupport = 'supported' | 'unsupported' | 'needs-install';
+
+export function alertsSupport(): AlertsSupport {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('Notification' in window)) return 'unsupported';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  // iPhone and iPad deliver web push only to apps added to the Home Screen.
+  if (ios && !standalone) return 'needs-install';
+  return 'PushManager' in window ? 'supported' : 'unsupported';
+}
+
+export function notificationPermission(): NotificationPermission | 'unsupported' {
+  return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported';
+}
+
+export async function fetchNotifyStatus(signal?: AbortSignal): Promise<NotifyStatus> {
+  try {
+    const response = await fetch(NOTIFY_ENDPOINT, { headers: { accept: 'application/json' }, ...(signal ? { signal } : {}) });
+    if (!response.ok) return { enabled: false };
+    const parsed = safeParse(notifyStatusSchema, await response.json());
+    return parsed.ok ? parsed.value : { enabled: false };
+  } catch {
+    return { enabled: false };
+  }
+}
+
+function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
+  const padded = (base64Url + '='.repeat((4 - (base64Url.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(padded);
+  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+
+async function registration(): Promise<ServiceWorkerRegistration> {
+  const ready = navigator.serviceWorker.ready;
+  const timeout = new Promise<never>((_, reject) =>
+    window.setTimeout(() => reject(new Error('Halcyon is still getting ready on this device. Reload the app and try again.')), 10_000),
+  );
+  return Promise.race([ready, timeout]);
+}
+
+export interface AlertTarget {
+  place: SubscribeRequest['place'];
+  prefs: AlertPrefs;
+  temperatureUnit: 'c' | 'f';
+  aqiScale: SubscribeRequest['aqiScale'];
+}
+
+async function post(subscription: PushSubscription, target: AlertTarget): Promise<void> {
+  const json = subscription.toJSON();
+  const body: SubscribeRequest = {
+    subscription: { endpoint: subscription.endpoint, expirationTime: subscription.expirationTime, keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' } },
+    ...target,
+  };
+  const response = await fetch(NOTIFY_ENDPOINT, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    let message = 'Alerts couldn’t be turned on. Please try again.';
+    try {
+      const data = (await response.json()) as { error?: { message?: string } };
+      if (data.error?.message) message = data.error.message;
+    } catch {
+      /* keep the generic message */
+    }
+    throw new Error(message);
+  }
+}
+
+/** Asks for permission (from a tap), subscribes and registers with the server. */
+export async function enableAlerts(target: AlertTarget, publicKey: string): Promise<void> {
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'denied' : 'dismissed');
+  const reg = await registration();
+  const subscription =
+    (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
+  await post(subscription, target);
+}
+
+/**
+ * Keeps the server in step with the app (new place, units or choices), and
+ * re-creates a subscription the browser dropped. Silent on failure.
+ */
+export async function syncAlerts(target: AlertTarget, publicKey: string): Promise<boolean> {
+  if (notificationPermission() !== 'granted') return false;
+  try {
+    const reg = await registration();
+    const subscription =
+      (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
+    await post(subscription, target);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes the subscription here and on the server. */
+export async function disableAlerts(): Promise<void> {
+  try {
+    const reg = await registration();
+    const subscription = await reg.pushManager.getSubscription();
+    if (!subscription) return;
+    await fetch(NOTIFY_ENDPOINT, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint: subscription.endpoint }),
+    }).catch(() => undefined);
+    await subscription.unsubscribe();
+  } catch {
+    /* nothing left to remove */
+  }
+}

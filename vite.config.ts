@@ -17,7 +17,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['logo-mark.png', 'favicon.ico', 'apple-touch-icon-180x180.png', 'splash.css', 'seo.css', 'og-image.png'],
+      includeAssets: ['logo-mark.png', 'favicon.ico', 'apple-touch-icon-180x180.png', 'badge-96x96.png', 'splash.css', 'seo.css', 'og-image.png'],
       manifest: {
         id: '/',
         name: 'Halcyon — AI Weather',
@@ -37,7 +37,9 @@ export default defineConfig({
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'monochrome-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
         shortcuts: [
           { name: 'Ask Halcyon AI', short_name: 'Ask AI', url: '/?tab=assistant', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
@@ -50,6 +52,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/weather/],
         cleanupOutdatedCaches: true,
+        // Push alerts: shows notifications and opens the app when one is tapped.
+        importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.woff2'),

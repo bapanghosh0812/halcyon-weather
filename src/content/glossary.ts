@@ -6,6 +6,8 @@ export interface GlossaryEntry {
   read: string[];
   why: string;
   ask: string;
+  /** Extra questions people ask about this reading. */
+  faq?: { q: string; a: string }[];
 }
 
 export const GLOSSARY: Record<MetricKey, GlossaryEntry> = {
@@ -102,15 +104,29 @@ export const GLOSSARY: Record<MetricKey, GlossaryEntry> = {
   },
   air: {
     title: 'Air quality',
-    summary: 'The US Air Quality Index combines key pollutants into one number from 0 (clean) to 500 (hazardous).',
+    summary: 'An air-quality index turns several pollutants into one number. Halcyon uses the official scale of each country: India AQI (CPCB) in India, the European AQI in Europe and the US AQI elsewhere.',
     read: [
-      '0–50 is good, 51–100 moderate, and 101–150 unhealthy for sensitive groups.',
-      '151–200 is unhealthy for everyone, 201–300 very unhealthy, and above 300 hazardous.',
-      'PM2.5 are fine particles from smoke and traffic that reach deep into the lungs.',
+      'India AQI: 0–50 good, 51–100 satisfactory, 101–200 moderate, 201–300 poor, 301–400 very poor, above 400 severe.',
+      'In India the headline is the 24-hour average, exactly as CPCB publishes it. “Latest hour” shows the most recent hourly level, which is often higher in the evening and early morning.',
+      'PM2.5 are fine particles from smoke, dust and traffic that reach deep into the lungs.',
       'Pollutant bars compare each reading with the World Health Organization 24-hour guideline.',
     ],
     why: 'It tells you when to move a workout indoors, close windows or wear a mask.',
     ask: 'Is the air safe for exercise today?',
+    faq: [
+      {
+        q: 'Why is this different from Google or another app?',
+        a: 'Apps use different scales and sources. The US AQI gives the same air a much higher number than India’s CPCB scale, and Google’s own Universal AQI runs the other way (higher means cleaner). Some apps also show a single hour while CPCB averages 24 hours. Halcyon shows the official CPCB figure from the nearest government monitor when one is within 25 km, and says where every number comes from.',
+      },
+      {
+        q: 'Which source does Halcyon trust most?',
+        a: 'First the nearest Central Pollution Control Board monitor (the official national network), then a nearby measured reading from the World Air Quality Index project, and only then the CAMS atmospheric model, which covers about 40 km per grid cell.',
+      },
+      {
+        q: 'How often does it update?',
+        a: 'Monitors report every hour. Halcyon checks every 10 minutes while the app is open and as soon as you return to it, so a new reading appears within minutes of being published.',
+      },
+    ],
   },
   outfit: {
     title: 'What to wear',

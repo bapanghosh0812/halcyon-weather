@@ -33,11 +33,25 @@ export const stationAirSchema = object({
   pm10Index: nullable(number({ min: 0, max: 1000 })),
 });
 
+/**
+ * Official India AQI from the nearest Central Pollution Control Board monitor:
+ * the 24-hour figure CPCB itself publishes (highest pollutant sub-index).
+ */
+export const officialAirSchema = object({
+  name: string({ min: 1, max: 160 }),
+  distanceKm: number({ min: 0, max: 100 }),
+  observedAt: number({ min: 0 }),
+  aqi: number({ min: 0, max: 1000 }),
+  dominant: string({ min: 1, max: 12 }),
+});
+
 export const stationResponseSchema = object({
   weather: nullable(stationWeatherSchema),
   air: nullable(stationAirSchema),
+  official: optional(nullable(officialAirSchema)),
 });
 
 export type StationWeather = Infer<typeof stationWeatherSchema>;
 export type StationAirReading = Infer<typeof stationAirSchema>;
+export type OfficialAir = Infer<typeof officialAirSchema>;
 export type StationResponse = Infer<typeof stationResponseSchema>;

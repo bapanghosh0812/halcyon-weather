@@ -90,7 +90,7 @@ export function Onboarding() {
                 <LocateFixed />
               </span>
               <h1 className={styles.title}>Where should we look?</h1>
-              <p className={styles.text}>Your location gives the most precise forecast. It’s rounded to about 100 m and never stored on a server.</p>
+              <p className={styles.text}>Your location gives the most precise forecast. It’s rounded to about 100 m and stays on your device.</p>
               <div className={styles.units}>
                 <span>Temperature in</span>
                 <Segmented label="Temperature unit" value={units.temperature} onChange={(temperature) => setUnits({ temperature })} options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />

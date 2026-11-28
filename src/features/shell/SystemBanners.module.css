@@ -71,3 +71,57 @@
   background: var(--accent);
   color: var(--accent-ink);
 }
+
+.updateHint {
+  color: var(--text-3);
+}
+
+.updating {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--gutter);
+  background: var(--glass-solid);
+  text-align: center;
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.updatingMark {
+  border-radius: 22%;
+  box-shadow: 0 18px 40px var(--shadow);
+}
+
+.updatingTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+}
+
+.updatingText {
+  max-width: 32ch;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.updatingBar {
+  display: block;
+  width: 160px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--fill), var(--accent), var(--fill));
+  background-size: 200% 100%;
+  animation: updatingSweep 1.2s ease-in-out infinite;
+}
+
+@keyframes updatingSweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}

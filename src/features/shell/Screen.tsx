@@ -13,7 +13,11 @@ interface ScreenProps {
 
 const THRESHOLD = 72;
 
-/** Scroll container for a tab, with an optional native-feeling pull-to-refresh. */
+/**
+ * Scroll container for a tab, with an optional native-feeling pull-to-refresh.
+ * While it refreshes, every card marked `data-shimmer` shows the same
+ * shimmer as the loading skeletons, so the whole app has one loader.
+ */
 export function Screen({ label, children, onRefresh, className }: ScreenProps) {
   const ref = useRef<HTMLElement>(null);
   const start = useRef<number | null>(null);
@@ -52,7 +56,7 @@ export function Screen({ label, children, onRefresh, className }: ScreenProps) {
       setRefreshing(true);
       setPull(56);
       try {
-        await onRefresh();
+        await Promise.all([onRefresh(), new Promise((resolve) => window.setTimeout(resolve, 700))]);
         haptic('success');
       } finally {
         setRefreshing(false);
@@ -82,7 +86,9 @@ export function Screen({ label, children, onRefresh, className }: ScreenProps) {
           />
         </div>
       ) : null}
-      <div className={styles.content}>{children}</div>
+      <div className={styles.content} data-refreshing={refreshing || undefined} aria-busy={refreshing || undefined}>
+        {children}
+      </div>
     </section>
   );
 }

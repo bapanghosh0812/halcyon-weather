@@ -79,6 +79,15 @@ const RULES: [Intent, RegExp][] = [
   ['now', /\b(now|right now|currently|today|aaj|weather)\b/],
 ];
 
+/** One sentence on where an air-quality number comes from. */
+function aqiSourceLine(aqi: NonNullable<Analysis['aqi']>): string {
+  if (aqi.source === 'official' && aqi.station) {
+    return `That is the official 24-hour figure from the CPCB monitor at ${aqi.station.name}, ${aqi.station.distanceKm} km away${aqi.now ? `; the latest hour reads ${aqi.now.value} (${aqi.now.label.toLowerCase()})` : ''}.`;
+  }
+  if (aqi.source === 'station' && aqi.station) return `Latest hourly reading at ${aqi.station.name}, ${aqi.station.distanceKm} km away.`;
+  return 'Estimated from the CAMS air-quality model.';
+}
+
 export function detectIntent(question: string): Intent | null {
   const q = question.toLowerCase().replace(/[^\p{L}\p{N}\s.-]/gu, ' ');
   for (const [intent, pattern] of RULES) if (pattern.test(q)) return intent;
@@ -344,7 +353,7 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
       case 'air':
         text =
           a.aqi
-            ? `Air quality is ${a.aqi.label.toLowerCase()}: ${a.aqi.scaleName} ${a.aqi.value}${a.aqi.dominant ? `, driven mostly by ${a.aqi.dominant}` : a.dominant ? `, driven mostly by ${a.dominant.label}` : ''}. ${a.aqi.advice} ${a.aqi.source === 'station' && a.aqi.station ? `Measured at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.` : 'Estimated from the CAMS air-quality model.'}`
+            ? `Air quality is ${a.aqi.label.toLowerCase()}: ${a.aqi.scaleName} ${a.aqi.value}${a.aqi.dominant ? `, driven mostly by ${a.aqi.dominant}` : a.dominant ? `, driven mostly by ${a.dominant.label}` : ''}. ${a.aqi.advice} ${aqiSourceLine(a.aqi)}`
             : 'Air quality data isn’t available for this location right now.';
         break;
       case 'cold': {

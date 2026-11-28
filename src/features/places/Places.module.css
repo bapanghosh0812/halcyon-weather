@@ -248,11 +248,28 @@
   font-variant-numeric: tabular-nums;
 }
 
-.rowPlaceholder {
-  width: 64px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--fill);
+.rowLoading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.searching {
+  display: grid;
+  gap: 2px;
+}
+
+.searchingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 12px var(--s3);
+}
+
+.searchingText {
+  display: grid;
+  flex: 1;
+  gap: 6px;
 }
 
 .rowActions {

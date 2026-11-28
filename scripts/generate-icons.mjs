@@ -8,6 +8,8 @@
 //    (Android adaptive "maskable" icons, iOS home screen).
 // 3. A rounded, transparent-corner version serves browser tabs, the install
 //    prompt and in-app branding.
+// 4. Maskable icons keep the sun and cloud inside the safe zone so any phone
+//    shape (circle, squircle, teardrop) shows the whole mark.
 import { readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,7 +69,40 @@ const write = async (name, buffer) => {
   console.log(`✓ public/${name}`);
 };
 
-await write('maskable-icon-512x512.png', await optimised(sharp(fullBleed).resize(512, 512)));
+// Safe-zone composition for platforms that cut their own shape (circle, squircle,
+// rounded square, teardrop): the sun-and-cloud group is re-centred and scaled into
+// the central 80% safe circle, and the sky continues outwards as a soft blur, so no
+// edge or clipped cloud shows whatever mask the phone applies.
+const GROUP_CENTRE = { x: 306 / 512, y: 262 / 512 };
+const safeZone = async (px, scale = 0.8) => {
+  const art = Math.round(px * scale);
+  const feather = Math.max(2, Math.round(px * 0.05));
+  const backdrop = await sharp(fullBleed).resize(px, px).blur(Math.max(1, px / 20)).toBuffer();
+  const mask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${art}" height="${art}"><defs><filter id="f" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${feather / 2}"/></filter></defs>` +
+      `<rect x="${feather}" y="${feather}" width="${art - feather * 2}" height="${art - feather * 2}" rx="${art * 0.18}" fill="#fff" filter="url(#f)"/></svg>`,
+  );
+  const piece = await sharp(fullBleed).resize(art, art).composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
+  const left = Math.min(px - art, Math.max(0, Math.round(px / 2 - GROUP_CENTRE.x * art)));
+  const top = Math.min(px - art, Math.max(0, Math.round(px / 2 - GROUP_CENTRE.y * art)));
+  return sharp(backdrop).composite([{ input: piece, left, top }]);
+};
+
+// Single-colour silhouette of the mark (sun behind a cloud) for Android themed
+// icons and the notification badge in the status bar.
+const silhouette = (px, colour = '#fff') =>
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 512 512">` +
+      '<defs><mask id="m"><rect width="512" height="512" fill="#fff"/>' +
+      '<path d="M190 365h196a58 58 0 0 0 6-115.7A78 78 0 0 0 246 236a62 62 0 0 0-56 129z" fill="#000" stroke="#000" stroke-width="30" stroke-linejoin="round"/></mask></defs>' +
+      `<circle cx="214" cy="236" r="96" fill="${colour}" mask="url(#m)"/>` +
+      `<path d="M190 365h196a58 58 0 0 0 6-115.7A78 78 0 0 0 246 236a62 62 0 0 0-56 129z" fill="${colour}"/></svg>`,
+  );
+
+await write('maskable-icon-512x512.png', await optimised(await safeZone(512)));
+await write('maskable-icon-192x192.png', await optimised(await safeZone(192)));
+await write('monochrome-icon-512x512.png', await optimised(sharp(silhouette(512))));
+await write('badge-96x96.png', await optimised(sharp(silhouette(96))));
 await write('apple-touch-icon-180x180.png', await optimised(sharp(fullBleed).resize(180, 180)));
 await write('pwa-64x64.png', await rounded(64));
 await write('pwa-192x192.png', await rounded(192));

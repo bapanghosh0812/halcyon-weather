@@ -8,7 +8,7 @@ import { useNav } from '@/state/nav.ts';
 import { Panel } from '@/ui/Panel.tsx';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import { Screen } from '../shell/Screen.tsx';
-import { FreshnessNote, LoadErrorState, NoPlaceState, TodaySkeleton } from '../shell/States.tsx';
+import { FreshnessNote, LoadErrorState, NoPlaceState, OutlookSkeleton } from '../shell/States.tsx';
 import { tempColor } from './tempColor.ts';
 import { TrendChart } from './TrendChart.tsx';
 import styles from './Forecast.module.css';
@@ -27,8 +27,8 @@ export function ForecastScreen() {
   }
   if (!a) {
     return (
-      <Screen label="Outlook">
-        {isLoading || !error ? <TodaySkeleton /> : <LoadErrorState message={describeFailure(error)} onRetry={() => void refetch()} />}
+      <Screen label="Outlook" onRefresh={refetch}>
+        {isLoading || !error ? <OutlookSkeleton /> : <LoadErrorState message={describeFailure(error)} onRetry={() => void refetch()} />}
       </Screen>
     );
   }

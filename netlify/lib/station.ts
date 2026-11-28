@@ -1,4 +1,5 @@
 import type { StationAirReading, StationResponse, StationWeather } from '../../shared/station-contract.ts';
+import { cpcbStations, nearestCpcb, withBudget } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
 
@@ -181,8 +182,13 @@ export async function handleStationRequest(request: Request, { env }: { env: Env
     const rLat = Math.round(lat * 100) / 100;
     const rLon = Math.round(lon * 100) / 100;
     const token = env.WAQI_TOKEN?.trim();
-    const [weather, air] = await Promise.all([nearestMetar(rLat, rLon), token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null)]);
-    const body: StationResponse = { weather, air };
+    const cpcbKey = env.CPCB_API_KEY?.trim();
+    const [weather, air, official] = await Promise.all([
+      nearestMetar(rLat, rLon),
+      token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null),
+      cpcbKey ? withBudget(cpcbStations(cpcbKey), 7000).then((stations) => nearestCpcb(rLat, rLon, stations)) : Promise.resolve(null),
+    ]);
+    const body: StationResponse = { weather, air, official };
     return json(200, body, {
       'cache-control': 'public, max-age=300',
       'netlify-cdn-cache-control': 'public, s-maxage=600, stale-while-revalidate=600',

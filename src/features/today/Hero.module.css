@@ -155,9 +155,34 @@
   width: 6px;
   height: 6px;
   flex: none;
+  align-self: flex-start;
+  margin-top: 0.45em;
   border-radius: 50%;
   background: var(--good);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 25%, transparent);
+}
+
+.live[data-state='busy']::before {
+  animation: livePulse 1s ease-in-out infinite;
+}
+
+.live[data-state='stale']::before,
+.live[data-state='offline']::before {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--warn) 25%, transparent);
+}
+
+@keyframes livePulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live[data-state='busy']::before {
+    animation: none;
+  }
 }
 
 .facts {

@@ -196,6 +196,21 @@ export interface StationAir {
   pm10Index: number | null;
 }
 
+/** A CPCB monitor's published 24-hour AQI (see shared/station-contract.ts). */
+export interface OfficialAir {
+  name: string;
+  distanceKm: number;
+  observedAt: number;
+  aqi: number;
+  dominant: string;
+}
+
+interface Located {
+  name: string;
+  distanceKm: number;
+  observedAt: number;
+}
+
 export interface AqiReading {
   scale: AqiScale;
   scaleName: string;
@@ -207,11 +222,16 @@ export interface AqiReading {
   /** 0–1 position on the scale, for gauges. */
   position: number;
   dominant: string | null;
-  source: 'station' | 'model';
-  station?: { name: string; distanceKm: number; observedAt: number };
+  /** `official`: a CPCB monitor's published AQI; `station`: a measured hourly reading; `model`: CAMS estimate. */
+  source: 'official' | 'station' | 'model';
+  /** What the headline number averages, where the scale defines it (India). */
+  basis: '24h' | 'hourly' | null;
+  /** The latest hourly level, shown beside a 24-hour headline. */
+  now?: { value: number; label: string; color: string; source: 'station' | 'model' };
+  station?: Located;
 }
 
-function reading(scale: AqiScale, value: number, dominant: string | null, source: AqiReading['source'], station?: StationAir): AqiReading {
+function reading(scale: AqiScale, value: number, dominant: string | null, source: AqiReading['source'], basis: AqiReading['basis'], station?: Located): AqiReading {
   const band = bandFor(scale, value);
   return {
     scale,
@@ -224,32 +244,59 @@ function reading(scale: AqiScale, value: number, dominant: string | null, source
     position: Math.min(1, value / SCALE_MAX[scale]),
     dominant,
     source,
+    basis,
     ...(station ? { station: { name: station.name, distanceKm: station.distanceKm, observedAt: station.observedAt } } : {}),
   };
 }
 
+function withNow(r: AqiReading, hourly: { value: number; source: 'station' | 'model' } | null): AqiReading {
+  if (!hourly) return r;
+  const band = bandFor(r.scale, hourly.value);
+  return { ...r, now: { value: Math.round(hourly.value), label: band.label, color: band.color, source: hourly.source } };
+}
+
+/** CPCB-style sub-index from a station's latest hourly PM readings. */
+function stationIndiaHourly(station: StationAir): { value: number; dominant: string } | null {
+  const subs: { value: number; dominant: string }[] = [];
+  if (station.pm25Index !== null) subs.push({ value: indiaSubIndex('pm2_5', usIndexToConcentration('pm25', station.pm25Index)), dominant: 'PM2.5' });
+  if (station.pm10Index !== null) subs.push({ value: indiaSubIndex('pm10', usIndexToConcentration('pm10', station.pm10Index)), dominant: 'PM10' });
+  return subs.sort((a, b) => b.value - a.value)[0] ?? null;
+}
+
+/** CPCB-style sub-index from the model's latest hour of PM. */
+function modelIndiaHourly(air: AirQuality | null, now: number): number | null {
+  if (!air) return null;
+  const { time, pm2_5, pm10 } = air.hourly;
+  let index = -1;
+  for (let i = 0; i < time.length; i++) if ((time[i] ?? Infinity) <= now) index = i;
+  if (index < 0) return null;
+  const values = [pm2_5[index] != null ? indiaSubIndex('pm2_5', pm2_5[index] as number) : null, pm10[index] != null ? indiaSubIndex('pm10', pm10[index] as number) : null];
+  const valid = values.filter((v): v is number => v !== null);
+  return valid.length ? Math.max(...valid) : null;
+}
+
 /**
- * Picks the most trustworthy number available: a nearby monitoring station
- * when one reported recently, otherwise the CAMS model, expressed on the
- * local scale.
+ * Picks the most trustworthy number available, on the local scale.
+ * India: the nearest CPCB monitor's official 24-hour AQI, then a measured
+ * hourly reading, then the CAMS model's 24-hour estimate; the latest hour is
+ * shown alongside a 24-hour headline because the two can differ a lot in
+ * the evening. Elsewhere: a nearby station, then the model.
  */
-export function resolveAqi(air: AirQuality | null, scale: AqiScale, now: number, station: StationAir | null): AqiReading | null {
-  if (station) {
-    if (scale === 'us') return reading('us', station.usAqi, station.dominant, 'station', station);
-    if (scale === 'in') {
-      const subs: { v: number; p: string }[] = [];
-      if (station.pm25Index !== null) subs.push({ v: indiaSubIndex('pm2_5', usIndexToConcentration('pm25', station.pm25Index)), p: 'PM2.5' });
-      if (station.pm10Index !== null) subs.push({ v: indiaSubIndex('pm10', usIndexToConcentration('pm10', station.pm10Index)), p: 'PM10' });
-      const top = subs.sort((a, b) => b.v - a.v)[0];
-      if (top) return reading('in', top.v, top.p, 'station', station);
+export function resolveAqi(air: AirQuality | null, scale: AqiScale, now: number, station: StationAir | null, official: OfficialAir | null = null): AqiReading | null {
+  if (scale === 'in') {
+    const measured = station ? stationIndiaHourly(station) : null;
+    const modelHour = modelIndiaHourly(air, now);
+    const hourly = measured ? { value: measured.value, source: 'station' as const } : modelHour !== null ? { value: modelHour, source: 'model' as const } : null;
+    if (official) return withNow(reading('in', official.aqi, official.dominant, 'official', '24h', official), hourly);
+    if (measured && station) return reading('in', measured.value, measured.dominant, 'station', 'hourly', station);
+    if (air) {
+      const daily = indiaAqi(air, now);
+      if (daily) return withNow(reading('in', daily.value, daily.dominant, 'model', '24h'), hourly);
     }
   }
+  if (station && scale === 'us') return reading('us', station.usAqi, station.dominant, 'station', null, station);
   if (!air) return null;
-  if (scale === 'in') {
-    const india = indiaAqi(air, now);
-    if (india) return reading('in', india.value, india.dominant, 'model');
-  }
-  if (scale === 'eu' && air.europeanAqi !== null) return reading('eu', air.europeanAqi, null, 'model');
-  if (air.usAqi !== null) return reading('us', air.usAqi, null, 'model');
+  if (scale === 'eu' && air.europeanAqi !== null) return reading('eu', air.europeanAqi, null, 'model', null);
+  if (air.usAqi !== null) return reading('us', air.usAqi, null, 'model', null);
   return null;
 }

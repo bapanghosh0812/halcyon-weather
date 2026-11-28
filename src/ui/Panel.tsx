@@ -24,7 +24,7 @@ export function Panel({ title, help, ask, aside, children, className, as: Tag = 
   const haptic = useHaptics();
 
   return (
-    <Tag className={[styles.panel, span === 1 ? styles.half : '', className ?? ''].join(' ')} aria-label={title}>
+    <Tag className={[styles.panel, span === 1 ? styles.half : '', className ?? ''].join(' ')} aria-label={title} data-shimmer="">
       <header className={styles.head}>
         {onOpen ? (
           <button type="button" className={styles.titleButton} onClick={onOpen}>

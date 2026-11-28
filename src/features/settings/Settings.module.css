@@ -228,3 +228,13 @@
   font-size: var(--fs-sm);
   line-height: 1.5;
 }
+
+.spin {
+  animation: settingsSpin 0.9s linear infinite;
+}
+
+@keyframes settingsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

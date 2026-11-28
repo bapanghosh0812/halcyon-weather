@@ -151,3 +151,7 @@
 .installLater {
   margin-top: var(--s3);
 }
+
+.release + .release {
+  margin-top: var(--s5);
+}

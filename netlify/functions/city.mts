@@ -2,7 +2,7 @@ import type { Config } from '@netlify/functions';
 import { handleCityRequest } from '../lib/cityPage.ts';
 
 export default async (request: Request): Promise<Response> =>
-  handleCityRequest(request, process.env.SITE_URL || process.env.URL, process.env.WAQI_TOKEN);
+  handleCityRequest(request, process.env.SITE_URL || process.env.URL, { waqi: process.env.WAQI_TOKEN, cpcb: process.env.CPCB_API_KEY });
 
 export const config: Config = {
   path: ['/weather', '/weather/*'],

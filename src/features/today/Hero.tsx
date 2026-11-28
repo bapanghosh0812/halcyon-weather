@@ -1,10 +1,12 @@
 import { ChevronDown, MapPin, Navigation, Share2 } from 'lucide-react';
 import { useRef, type PointerEvent } from 'react';
+import { useWeather } from '@/app/WeatherProvider.tsx';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { conditionLabel, iconFor } from '@/core/weather/codes.ts';
 import { relativeFromNow } from '@/core/weather/time.ts';
 import { convert, round } from '@/core/weather/units.ts';
-import { useHaptics, useReducedMotion } from '@/hooks/useDevice.ts';
+import { useHaptics, useOnline, useReducedMotion } from '@/hooks/useDevice.ts';
+import { useNow } from '@/hooks/useNow.ts';
 import { useNav } from '@/state/nav.ts';
 import { useAllPlaces, usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
@@ -79,7 +81,7 @@ export function Hero({ a }: { a: Analysis }) {
         {a.place.region || a.place.country ? <span className={styles.region}>{[a.place.region, a.place.country].filter(Boolean).join(', ')}</span> : null}
       </p>
 
-      <div className={styles.reading}>
+      <div className={styles.reading} data-shimmer="">
         <p className={styles.temp} aria-label={`${temp} degrees ${unit === 'f' ? 'Fahrenheit' : 'Celsius'}, ${label}`}>
           <span className={styles.value}>{temp}</span>
           <span className={styles.degree}>°</span>
@@ -92,11 +94,7 @@ export function Hero({ a }: { a: Analysis }) {
       </div>
 
       <p className={styles.headline}>{a.briefing.headline}</p>
-      {a.observation ? (
-        <p className={styles.live}>
-          Live from {a.observation.stationName} station, {a.observation.distanceKm} km away, {relativeFromNow(a.observation.observedAt * 1000)}
-        </p>
-      ) : null}
+      <LiveLine a={a} />
 
       <dl className={styles.facts}>
         <div>
@@ -128,5 +126,26 @@ export function Hero({ a }: { a: Analysis }) {
         </div>
       ) : null}
     </header>
+  );
+}
+
+/** How fresh the screen is: updating, updated N minutes ago, or offline. */
+function LiveLine({ a }: { a: Analysis }) {
+  const { updatedAt, isFetching } = useWeather();
+  const online = useOnline();
+  const nowMs = useNow() * 1000;
+  const age = updatedAt ? nowMs - updatedAt : Infinity;
+  const state = !online ? 'offline' : isFetching ? 'busy' : age > 30 * 60_000 ? 'stale' : 'live';
+  const status =
+    state === 'busy'
+      ? 'Updating live data…'
+      : state === 'offline'
+        ? `Offline. Last updated ${updatedAt ? relativeFromNow(updatedAt, nowMs) : 'a while ago'}.`
+        : `Updated ${updatedAt ? relativeFromNow(Math.min(updatedAt, nowMs), nowMs) : 'just now'}.`;
+  return (
+    <p className={styles.live} data-state={state} role="status" aria-live="polite">
+      {status}
+      {a.observation ? ` Live from ${a.observation.stationName} station, ${a.observation.distanceKm} km away.` : ''}
+    </p>
   );
 }

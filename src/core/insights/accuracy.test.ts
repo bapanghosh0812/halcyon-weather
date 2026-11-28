@@ -127,3 +127,32 @@ describe('nearest air-quality monitor', () => {
     expect(reading).toMatchObject({ name: 'Victoria, Kolkata', usAqi: 158, pm25Index: 158 });
   });
 });
+
+describe('official CPCB reading', () => {
+  const official = { name: 'PCBL Residential Complex, Durgapur (WBPCB)', distanceKm: 2.4, observedAt: FIXTURE_NOW - 1800, aqi: 80, dominant: 'CO' };
+
+  it('leads with the published 24-hour AQI and shows the latest hour beside it', () => {
+    const station = { name: 'Bidhannagar Pump House', distanceKm: 2, observedAt: FIXTURE_NOW - 600, usAqi: 163, dominant: 'pm25', pm25Index: 163, pm10Index: null };
+    const reading = resolveAqi(airWith(70, 90), 'in', FIXTURE_NOW, station, official);
+    expect(reading).toMatchObject({ value: 80, label: 'Satisfactory', source: 'official', basis: '24h', dominant: 'CO' });
+    expect(reading?.station?.name).toBe('PCBL Residential Complex, Durgapur (WBPCB)');
+    expect(reading?.now).toMatchObject({ value: 162, label: 'Moderate', source: 'station' });
+  });
+
+  it('falls back to the model hour for “latest hour” without a measured station', () => {
+    const reading = resolveAqi(airWith(70, 90), 'in', FIXTURE_NOW, null, official);
+    expect(reading?.now).toMatchObject({ source: 'model', label: 'Moderate' });
+  });
+
+  it('labels a measured station alone as an hourly reading, and the model as a 24-hour estimate', () => {
+    const station = { name: 'X', distanceKm: 3, observedAt: FIXTURE_NOW - 600, usAqi: 120, dominant: 'pm25', pm25Index: 120, pm10Index: null };
+    expect(resolveAqi(airWith(20, 30), 'in', FIXTURE_NOW, station)).toMatchObject({ source: 'station', basis: 'hourly' });
+    const model = resolveAqi(airWith(55, 60), 'in', FIXTURE_NOW, null);
+    expect(model).toMatchObject({ source: 'model', basis: '24h' });
+    expect(model?.now?.source).toBe('model');
+  });
+
+  it('ignores the official India reading on other scales', () => {
+    expect(resolveAqi(airWith(20, 30), 'us', FIXTURE_NOW, null, official)).toMatchObject({ scale: 'us', source: 'model' });
+  });
+});

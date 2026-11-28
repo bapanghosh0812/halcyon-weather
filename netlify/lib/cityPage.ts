@@ -3,6 +3,7 @@ import { resolveAqi, scaleForCountry } from '../../src/core/insights/aqi.ts';
 import { apparentTemperature, humidityFrom } from '../../src/core/insights/observe.ts';
 import { conditionLabel } from '../../src/core/weather/codes.ts';
 import type { AirQuality } from '../../src/core/weather/model.ts';
+import { cpcbStations, nearestCpcb, withBudget } from './cpcb.ts';
 import { nearestMetar, nearestWaqi } from './station.ts';
 
 /**
@@ -105,7 +106,7 @@ ${opts.ld.length ? `<script type="application/ld+json">${jsonLd(opts.ld)}</scrip
 </header>
 <main>${opts.body}</main>
 <footer class="foot">
-  <p>Forecasts and air quality by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), including CAMS data. Live readings from official airport weather stations (METAR via NOAA Aviation Weather Center). Halcyon’s advisories are interpretations; follow your national weather service for official warnings.</p>
+  <p>Forecasts and air quality by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), including CAMS data. Live readings from official airport weather stations (METAR via NOAA Aviation Weather Center), Central Pollution Control Board monitors (data.gov.in) and the World Air Quality Index project. Halcyon’s advisories are interpretations; follow your national weather service for official warnings.</p>
   <p><a href="/weather">Weather in ${CITIES.length} cities</a>  <a href="/">Halcyon Weather app</a></p>
 </footer>
 </body>
@@ -142,7 +143,12 @@ async function fetchJson<T>(url: string): Promise<T | null> {
   }
 }
 
-async function loadCity(city: City, waqiToken?: string) {
+export interface CityKeys {
+  waqi?: string | undefined;
+  cpcb?: string | undefined;
+}
+
+async function loadCity(city: City, keys: CityKeys = {}) {
   const lat = city.latitude;
   const lon = city.longitude;
   const forecastUrl =
@@ -156,11 +162,12 @@ async function loadCity(city: City, waqiToken?: string) {
     '&current=us_aqi,european_aqi&hourly=us_aqi,pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide' +
     '&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=1';
 
-  const [forecast, airRaw, station, stationAir] = await Promise.all([
+  const [forecast, airRaw, station, stationAir, official] = await Promise.all([
     fetchJson<ForecastData>(forecastUrl),
     fetchJson<{ current?: Record<string, number | null>; hourly?: Record<string, (number | null)[]> }>(airUrl),
     nearestMetar(lat, lon).catch(() => null),
-    waqiToken ? nearestWaqi(lat, lon, waqiToken).catch(() => null) : Promise.resolve(null),
+    keys.waqi ? nearestWaqi(lat, lon, keys.waqi).catch(() => null) : Promise.resolve(null),
+    city.countryCode === 'IN' && keys.cpcb ? withBudget(cpcbStations(keys.cpcb), 6000).then((list) => nearestCpcb(lat, lon, list)) : Promise.resolve(null),
   ]);
 
   let air: AirQuality | null = null;
@@ -177,7 +184,7 @@ async function loadCity(city: City, waqiToken?: string) {
       hourly: { time, usAqi: s('us_aqi'), pm2_5: s('pm2_5'), pm10: s('pm10'), no2: s('nitrogen_dioxide'), so2: s('sulphur_dioxide'), o3: s('ozone'), co: s('carbon_monoxide') },
     };
   }
-  return { forecast, air, station, stationAir };
+  return { forecast, air, station, stationAir, official };
 }
 
 /** Model temperature interpolated to a moment, to measure how far off the model is. */
@@ -225,7 +232,7 @@ export function renderCityPage(city: City, data: Awaited<ReturnType<typeof loadC
   const high = Math.max(f.daily.temperature_2m_max[0] ?? temperature, temperature);
   const low = Math.min(f.daily.temperature_2m_min[0] ?? temperature, temperature);
   const rainToday = f.daily.precipitation_probability_max[0] ?? 0;
-  const aqi = resolveAqi(data.air, scaleForCountry(city.countryCode), now, data.stationAir);
+  const aqi = resolveAqi(data.air, scaleForCountry(city.countryCode), now, data.stationAir, data.official);
   const place = [city.region, city.country].filter(Boolean).join(', ');
 
   const startIndex = Math.max(0, f.hourly.time.findIndex((t) => t + 3600 > now));
@@ -285,7 +292,7 @@ export function renderCityPage(city: City, data: Awaited<ReturnType<typeof loadC
   </div>
 </section>
 <p class="open"><a class="cta big" href="${esc(appLink(city))}">See ${esc(city.name)} live in Halcyon</a></p>
-${aqi ? `<section aria-label="Air quality"><h2>Air quality in ${esc(city.name)}</h2><p class="aqi"><strong>${aqi.value}</strong> ${esc(aqi.label)} on the ${esc(aqi.scaleName)}${aqi.dominant ? `, mostly ${esc(aqi.dominant)}` : ''}.</p><p>${esc(aqi.advice)}</p><p class="source">${aqi.source === 'station' && aqi.station ? `Measured at ${esc(aqi.station.name)}, ${aqi.station.distanceKm} km away, via the <a href="https://waqi.info/" rel="noopener">World Air Quality Index</a> project.` : 'Estimated by the CAMS atmospheric model (about 40 km resolution).'}</p></section>` : ''}
+${aqi ? `<section aria-label="Air quality"><h2>Air quality in ${esc(city.name)}</h2><p class="aqi"><strong>${aqi.value}</strong> ${esc(aqi.label)} on the ${esc(aqi.scaleName)}${aqi.dominant ? `, mostly ${esc(aqi.dominant)}` : ''}.</p><p>${esc(aqi.advice)}</p>${aqi.now ? `<p>Latest hour: ${aqi.now.value} (${esc(aqi.now.label.toLowerCase())}).</p>` : ''}<p class="source">${aqi.source === 'official' && aqi.station ? `${aqi.basis === '24h' ? '24-hour average from the' : 'From the'} official CPCB monitor at ${esc(aqi.station.name)}, ${aqi.station.distanceKm} km away.` : aqi.source === 'station' && aqi.station ? `Measured at ${esc(aqi.station.name)}, ${aqi.station.distanceKm} km away, via the <a href="https://waqi.info/" rel="noopener">World Air Quality Index</a> project.` : 'Estimated by the CAMS atmospheric model (about 40 km resolution).'}</p></section>` : ''}
 <section aria-label="Hourly forecast"><h2>Hourly forecast</h2>
 <div class="table"><table><thead><tr><th>Time</th><th>Conditions</th><th>Temp</th><th>Rain</th></tr></thead><tbody>
 ${hours.map((h) => `<tr><td>${esc(fmt.hour(h.t))}</td><td>${esc(conditionLabel(h.code, h.day))}</td><td>${esc(u.t(h.temp))}</td><td>${Math.round(h.rain)}%</td></tr>`).join('')}
@@ -368,7 +375,7 @@ export function renderIndexPage(site: string): string {
   return shell({ site, path: '/weather', title, description, body, ld });
 }
 
-export async function handleCityRequest(request: Request, siteUrl: string | undefined, waqiToken?: string): Promise<Response> {
+export async function handleCityRequest(request: Request, siteUrl: string | undefined, keys: CityKeys = {}): Promise<Response> {
   const url = new URL(request.url);
   const site = (siteUrl || url.origin).replace(/\/$/, '');
   const slug = url.pathname.replace(/^\/weather\/?/, '').replace(/\/$/, '').toLowerCase();
@@ -384,7 +391,7 @@ export async function handleCityRequest(request: Request, siteUrl: string | unde
     });
   }
 
-  const html = renderCityPage(city, await loadCity(city, waqiToken?.trim() || undefined), site);
+  const html = renderCityPage(city, await loadCity(city, { waqi: keys.waqi?.trim() || undefined, cpcb: keys.cpcb?.trim() || undefined }), site);
   if (!html) {
     const body = `<h1>${esc(city.name)} weather</h1><p class="sub">Live data is briefly unavailable. Please try again in a minute, or <a href="${esc(appLink(city))}">open ${esc(city.name)} in the app</a>.</p>`;
     return new Response(shell({ site, path: url.pathname, title: `${city.name} Weather | Halcyon`, description: `Live weather for ${city.name}.`, body, ld: [], index: false }), {

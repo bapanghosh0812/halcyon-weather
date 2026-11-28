@@ -1,6 +1,9 @@
-import { BookOpen, ChevronRight, Download, HelpCircle, LocateFixed, PlayCircle, ShieldCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, Download, Gift, HelpCircle, LocateFixed, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AI_LANGUAGE_LABELS, AI_LANGUAGES, type AiLanguage } from '@shared/ai-contract.ts';
+import { checkForUpdates, installUpdate, useUpdates } from '@/app/updates.ts';
+import { alertsSupport, disableAlerts, enableAlerts, notificationPermission } from '@/core/notify/push.ts';
+import { alertTarget, useAlertPlace, useNotifyStatus } from '@/hooks/useAlerts.ts';
 import { useAiStatus } from '@/hooks/useAssistant.ts';
 import { isIos, useHaptics, useInstall } from '@/hooks/useDevice.ts';
 import { useGeolocation } from '@/hooks/useGeolocation.ts';
@@ -136,6 +139,172 @@ function LocationGroup() {
   );
 }
 
+function AlertsGroup() {
+  const alerts = usePrefs((s) => s.alerts);
+  const setAlerts = usePrefs((s) => s.setAlerts);
+  const setAlertsSynced = usePrefs((s) => s.setAlertsSynced);
+  const place = useAlertPlace();
+  const status = useNotifyStatus();
+  const openSheet = useNav((s) => s.openSheet);
+  const [working, setWorking] = useState(false);
+  const support = alertsSupport();
+  const permission = notificationPermission();
+  const configured = status.data?.enabled === true && Boolean(status.data.publicKey);
+
+  const note = 'At most two briefs a day. Rain, storm and air alerts only when something is about to happen, and nothing between 10 PM and 7 AM except storms.';
+
+  if (support === 'unsupported') {
+    return (
+      <Group title="Alerts">
+        <p className={styles.locationHelp}>This browser can’t show notifications. Install Halcyon from Chrome, Edge, Firefox or Safari to get alerts.</p>
+      </Group>
+    );
+  }
+  if (support === 'needs-install') {
+    return (
+      <Group title="Alerts">
+        <p className={styles.locationHelp}>On iPhone and iPad, alerts work once Halcyon is on your Home Screen. Add it, open it from there, then turn alerts on here.</p>
+        <LinkRow icon={<Download />} label="Add Halcyon to your Home Screen" onClick={() => openSheet({ kind: 'install' })} />
+      </Group>
+    );
+  }
+
+  const toggle = async (on: boolean) => {
+    if (working) return;
+    if (!on) {
+      setWorking(true);
+      await disableAlerts();
+      setAlerts({ enabled: false });
+      setAlertsSynced(null);
+      setWorking(false);
+      toast('Alerts turned off');
+      return;
+    }
+    if (!place) {
+      toast('Add a place or use your location first, so Halcyon knows where to watch.', 'warning');
+      return;
+    }
+    if (!configured || !status.data?.publicKey) {
+      toast('Alerts aren’t available on this server yet.', 'warning');
+      return;
+    }
+    setWorking(true);
+    try {
+      const target = alertTarget(place, { ...usePrefs.getState(), alerts: { ...usePrefs.getState().alerts, enabled: true } });
+      await enableAlerts(target, status.data.publicKey);
+      setAlerts({ enabled: true });
+      setAlertsSynced(JSON.stringify(target));
+      toast(`Alerts are on for ${place.name}`, 'success');
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      toast(
+        reason === 'denied'
+          ? 'Notifications are blocked for Halcyon. Allow them in your browser or phone settings, then try again.'
+          : reason === 'dismissed'
+            ? 'Alerts stay off until you allow notifications.'
+            : reason || 'Alerts couldn’t be turned on. Please try again.',
+        'warning',
+      );
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  return (
+    <Group title="Alerts" note={note}>
+      <Switch
+        label="Weather alerts"
+        description={
+          status.isLoading
+            ? 'Checking availability…'
+            : !configured
+              ? 'Alerts aren’t set up on this server yet.'
+              : place
+                ? `For ${place.name}. A morning and evening brief, plus rain, storms and poor air when they matter.`
+                : 'Add a place or use your location first.'
+        }
+        checked={alerts.enabled && permission === 'granted'}
+        disabled={working || (!configured && !alerts.enabled)}
+        onChange={(on) => void toggle(on)}
+      />
+      {alerts.enabled && permission === 'denied' ? (
+        <p className={styles.locationHelp}>
+          Notifications are blocked. Allow them from the lock icon in the address bar, or for the installed app: long-press the Halcyon icon, then App info, then
+          Notifications.
+        </p>
+      ) : null}
+      {alerts.enabled && permission === 'granted' ? (
+        <>
+          <Switch label="Morning and evening brief" description="7 AM: today’s weather. 6 PM: tomorrow’s outlook." checked={alerts.briefs} onChange={(briefs) => setAlerts({ briefs })} />
+          <Switch label="Rain within the hour" description="A heads-up about 15 to 75 minutes before rain starts." checked={alerts.rain} onChange={(rain) => setAlerts({ rain })} />
+          <Switch label="Storms and strong winds" description="Thunderstorms within two hours, or gusts above 70 km/h." checked={alerts.severe} onChange={(severe) => setAlerts({ severe })} />
+          <Switch label="Poor air quality" description="When the air turns poor or worse on your local scale." checked={alerts.air} onChange={(air) => setAlerts({ air })} />
+        </>
+      ) : null}
+    </Group>
+  );
+}
+
+function UpdatesGroup() {
+  const status = useUpdates((s) => s.status);
+  const available = useUpdates((s) => s.available);
+  const lastCheckedAt = useUpdates((s) => s.lastCheckedAt);
+  const openSheet = useNav((s) => s.openSheet);
+  const haptic = useHaptics();
+  const busy = status === 'checking' || status === 'updating';
+
+  const detail =
+    status === 'checking'
+      ? 'Checking for a new version…'
+      : status === 'updating'
+        ? 'Installing the update…'
+        : available
+          ? 'A new version is ready to install.'
+          : status === 'error'
+            ? 'Couldn’t reach the update server. Check your connection and try again.'
+            : status === 'unsupported'
+              ? 'Updates install automatically in the installed app.'
+              : lastCheckedAt
+                ? `You’re up to date. Checked ${relativeFromNow(lastCheckedAt)}.`
+                : 'Updates install automatically.';
+
+  const onCheck = async () => {
+    haptic('tap');
+    if (available) {
+      void installUpdate();
+      return;
+    }
+    const result = await checkForUpdates({ manual: true });
+    if (result === 'available') {
+      toast('New version found. Installing it now…', 'success');
+      void installUpdate();
+    } else if (result === 'current') {
+      toast('You’re on the latest version', 'success');
+    } else if (result === 'unsupported') {
+      toast('Updates install automatically in the installed app');
+    } else if (result === 'error') {
+      toast('Couldn’t check for updates. Check your connection and try again.', 'warning');
+    }
+  };
+
+  return (
+    <Group title="App updates" note="New versions download in the background and install by themselves, usually the moment you open Halcyon.">
+      <div className={styles.locationRow}>
+        <div>
+          <p className={styles.locationTitle}>Halcyon {__APP_VERSION__}</p>
+          <p className={styles.locationStatus} role="status" aria-live="polite">
+            {detail}
+          </p>
+        </div>
+        <Button size="sm" icon={<RefreshCw className={busy ? styles.spin : undefined} />} onClick={() => void onCheck()} disabled={busy}>
+          {status === 'checking' ? 'Checking…' : status === 'updating' ? 'Updating…' : available ? 'Update now' : 'Check for updates'}
+        </Button>
+      </div>
+      <LinkRow icon={<Gift />} label="What’s new" detail={`Version ${__APP_VERSION__}`} onClick={() => openSheet({ kind: 'whatsnew' })} />
+    </Group>
+  );
+}
+
 export function SettingsScreen() {
   const prefs = usePrefs();
   const openSheet = useNav((s) => s.openSheet);
@@ -161,6 +330,8 @@ export function SettingsScreen() {
       </header>
 
       <LocationGroup />
+
+      <AlertsGroup />
 
       <Group title="Units">
         <Field label="Temperature">
@@ -267,6 +438,8 @@ export function SettingsScreen() {
       <Group title="Feel">
         <Switch label="Haptic feedback" description="Subtle vibrations on taps, on devices that support it." checked={prefs.haptics} onChange={prefs.setHaptics} />
       </Group>
+
+      <UpdatesGroup />
 
       <Group title="Help">
         {!install.installed ? <LinkRow icon={<Download />} label="Install Halcyon" detail="Full-screen, offline, on your home screen" onClick={() => openSheet({ kind: 'install' })} /> : null}

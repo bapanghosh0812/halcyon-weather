@@ -24,7 +24,7 @@ export function NoPlaceState() {
         </Button>
       </div>
       {message ? <p className={styles.error} role="alert">{message}</p> : null}
-      <p className={styles.fine}>Coordinates are rounded to about 100 m and never stored on a server.</p>
+      <p className={styles.fine}>Coordinates are rounded to about 100 m and stay on your device.</p>
     </div>
   );
 }
@@ -62,6 +62,20 @@ export function TodaySkeleton() {
         <Skeleton height={150} radius={18} />
         <Skeleton height={150} radius={18} />
       </div>
+    </div>
+  );
+}
+
+export function OutlookSkeleton() {
+  return (
+    <div className={styles.skeleton} aria-busy="true" aria-label="Loading outlook">
+      <Skeleton width={140} height={34} radius={16} />
+      <Skeleton width={200} height={14} />
+      <Skeleton height={110} radius={24} />
+      <Skeleton height={230} radius={24} />
+      {Array.from({ length: 7 }, (_, i) => (
+        <Skeleton key={i} height={46} radius={14} />
+      ))}
     </div>
   );
 }
