@@ -1,0 +1,57 @@
+html,
+body {
+  margin: 0;
+  background: #0b1430;
+  color: #f4f3ef;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 80% at 50% 0%, #1b2a5e 0%, #0b1430 70%);
+}
+
+.boot-mark {
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  animation: boot-breathe 2.4s ease-in-out infinite;
+}
+
+.boot-page {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 18vh 24px 0;
+  line-height: 1.6;
+}
+
+.boot-page h1 {
+  font-weight: 500;
+  font-size: 1.5rem;
+  margin: 0 0 8px;
+}
+
+.boot-page a {
+  color: #f2c98b;
+}
+
+@keyframes boot-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-mark {
+    animation: none;
+  }
+}

@@ -1,0 +1,95 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  min-height: 70dvh;
+  align-content: center;
+  padding: var(--s8) var(--s4);
+  text-align: center;
+}
+
+.mark {
+  margin-bottom: var(--s2);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  color: var(--mist);
+  stroke-width: 1.4;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 2rem;
+  font-weight: 430;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.text {
+  max-width: 32ch;
+  color: var(--mist);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: grid;
+  gap: var(--s3);
+  width: 100%;
+  max-width: 320px;
+  margin-top: var(--s3);
+}
+
+.error {
+  max-width: 34ch;
+  color: var(--warn);
+  font-size: var(--fs-sm);
+}
+
+.fine {
+  margin-top: var(--s4);
+  color: var(--faint);
+  font-size: var(--fs-xs);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--s3);
+}
+
+.skeletonHero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: var(--s3) 0;
+}
+
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+
+.footnote {
+  display: grid;
+  gap: 4px;
+  padding: var(--s4) var(--s2) 0;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.footnote a {
+  color: var(--mist);
+}
+
+.offline {
+  color: var(--warn);
+  font-weight: 600;
+}

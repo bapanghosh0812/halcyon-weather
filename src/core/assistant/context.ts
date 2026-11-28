@@ -1,0 +1,74 @@
+import { AI_LIMITS, type WeatherContext } from '@shared/ai-contract.ts';
+import { compassPoint } from '../insights/comfort.ts';
+import type { Analysis } from '../insights/analyze.ts';
+import { conditionLabel } from '../weather/codes.ts';
+import { convert, round, UNIT_LABELS } from '../weather/units.ts';
+
+/** A compact, unit-converted snapshot the AI gateway can validate and reason over. */
+export function buildWeatherContext(a: Analysis): WeatherContext {
+  const u = a.units;
+  const t = (c: number) => round(convert.temperature(c, u.temperature));
+  const w = (kmh: number) => round(convert.wind(kmh, u.wind), u.wind === 'ms' ? 1 : 0);
+  const p = (mm: number) => round(convert.precipitation(mm, u.precipitation), u.precipitation === 'in' ? 2 : 1);
+  const c = a.forecast.current;
+  const place = [a.place.name, a.place.region, a.place.country].filter(Boolean).join(', ');
+
+  return {
+    place: place.slice(0, 100) || 'Selected location',
+    localTime: a.clock.full(a.now).slice(0, 48),
+    units: {
+      temperature: UNIT_LABELS.temperature[u.temperature],
+      wind: UNIT_LABELS.wind[u.wind],
+      precipitation: UNIT_LABELS.precipitation[u.precipitation],
+      pressure: UNIT_LABELS.pressure[u.pressure],
+      distance: UNIT_LABELS.distance[u.distance],
+    },
+    current: {
+      condition: conditionLabel(c.weatherCode, c.isDay),
+      isDay: c.isDay,
+      temperature: t(c.temperature),
+      feelsLike: t(c.feelsLike),
+      humidity: round(c.humidity),
+      dewPoint: t(c.dewPoint),
+      windSpeed: w(c.windSpeed),
+      windGusts: w(c.windGusts),
+      windFrom: compassPoint(c.windDirection),
+      uv: round(c.uvIndex, 1),
+      pressure: round(convert.pressure(c.pressure, u.pressure), u.pressure === 'inhg' ? 2 : 0),
+      pressureTrend: a.pressure.trend,
+      visibility: round(convert.distance(c.visibility, u.distance), 1),
+      cloudCover: round(c.cloudCover),
+    },
+    air:
+      a.air?.usAqi != null && a.aqi
+        ? { usAqi: round(a.air.usAqi), category: a.aqi.label.slice(0, 40), dominant: a.dominant?.label ?? 'PM2.5' }
+        : null,
+    sun: {
+      sunrise: a.fmt.time(a.today.sunrise),
+      sunset: a.fmt.time(a.today.sunset),
+      ...(a.sun.goldenEveningStart && a.sun.sunset
+        ? { goldenHour: `${a.fmt.time(a.sun.goldenEveningStart)}–${a.fmt.time(a.sun.sunset)}` }
+        : {}),
+    },
+    moon: `${a.moon.name}, ${Math.round(a.moon.illumination * 100)}% lit`,
+    hours: a.hours.slice(0, AI_LIMITS.maxHours).map((h) => ({
+      time: a.fmt.hour(h.time).slice(0, 12),
+      condition: conditionLabel(h.weatherCode, h.isDay),
+      temperature: t(h.temperature),
+      precipChance: round(h.precipProbability),
+      wind: w(h.windSpeed),
+      uv: round(h.uvIndex, 1),
+    })),
+    days: a.days.slice(0, AI_LIMITS.maxDays).map((d, i) => ({
+      day: (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : a.clock.weekday(d.time)).slice(0, 16),
+      condition: conditionLabel(d.weatherCode, true),
+      high: t(d.tempMax),
+      low: t(d.tempMin),
+      precipChance: round(d.precipProbMax),
+      precipTotal: p(d.precipSum),
+      uvMax: round(d.uvMax, 1),
+      windMax: w(d.windMax),
+    })),
+    alerts: a.alerts.slice(0, AI_LIMITS.maxAlerts).map((alert) => `${alert.title}: ${alert.detail}`.slice(0, 140)),
+  };
+}

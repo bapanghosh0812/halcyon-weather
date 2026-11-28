@@ -1,0 +1,53 @@
+import { useWeather } from '@/app/WeatherProvider.tsx';
+import { describeFailure } from '@/core/lib/http.ts';
+import { FreshnessNote, LoadErrorState, NoPlaceState, TodaySkeleton } from '../shell/States.tsx';
+import { Screen } from '../shell/Screen.tsx';
+import { Hero } from './Hero.tsx';
+import { HourlyStrip } from './HourlyPanel.tsx';
+import { ActivitiesPanel, AirPanel, AlertStrip, BriefPanel, OutfitPanel, TipCard } from './Insights.tsx';
+import { FeelsTile, HumidityTile, MoonTile, PrecipTile, PressureTile, SunPanel, UvTile, VisibilityTile, WindTile } from './Instruments.tsx';
+import styles from './TodayScreen.module.css';
+
+export function TodayScreen() {
+  const { analysis: a, isLoading, error, refetch, updatedAt, hasPlace } = useWeather();
+
+  if (!hasPlace) {
+    return (
+      <Screen label="Today">
+        <NoPlaceState />
+      </Screen>
+    );
+  }
+  if (!a) {
+    return (
+      <Screen label="Today" onRefresh={refetch}>
+        {isLoading || !error ? <TodaySkeleton /> : <LoadErrorState message={describeFailure(error)} onRetry={() => void refetch()} />}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen label={`Today in ${a.place.name}`} onRefresh={refetch}>
+      <Hero a={a} />
+      <AlertStrip alerts={a.alerts} />
+      <BriefPanel a={a} />
+      <HourlyStrip a={a} hours={a.hours} />
+      <div className={styles.grid}>
+        <UvTile a={a} />
+        <WindTile a={a} />
+        <SunPanel a={a} />
+        <FeelsTile a={a} />
+        <HumidityTile a={a} />
+        <PrecipTile a={a} />
+        <PressureTile a={a} />
+        <AirPanel a={a} />
+        <VisibilityTile a={a} />
+        <MoonTile a={a} />
+        <OutfitPanel a={a} />
+        <ActivitiesPanel a={a} />
+      </div>
+      <TipCard />
+      <FreshnessNote updatedAt={updatedAt} />
+    </Screen>
+  );
+}

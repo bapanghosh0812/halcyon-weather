@@ -1,0 +1,420 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="Halcyon" width="96" height="96" />
+
+# Halcyon
+
+**The sky, interpreted.**
+
+An installable, offline-first weather app that turns hyper-local forecasts into plain-language decisions, with a built-in weather concierge and a security-first serverless backend.
+
+![React](https://img.shields.io/badge/React-19-0b1430?logo=react&logoColor=f2c98b)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-0b1430?logo=typescript&logoColor=f2c98b)
+![Vite](https://img.shields.io/badge/Vite-7-0b1430?logo=vite&logoColor=f2c98b)
+![PWA](https://img.shields.io/badge/PWA-installable-0b1430?logo=pwa&logoColor=f2c98b)
+![Netlify](https://img.shields.io/badge/Netlify-Functions-0b1430?logo=netlify&logoColor=f2c98b)
+![License](https://img.shields.io/badge/license-MIT-0b1430)
+
+</div>
+
+---
+
+## Contents
+
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [How it works](#how-it-works)
+- [Security model](#security-model)
+- [Design language](#design-language)
+- [Engineering decisions](#engineering-decisions)
+- [Getting started](#getting-started)
+- [Deployment](#deployment)
+- [Configuration](#configuration)
+- [Quality](#quality)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+- [Data sources and attribution](#data-sources-and-attribution)
+- [License](#license)
+
+---
+
+## Overview
+
+Most weather apps hand you numbers. Halcyon answers the question behind them: *what does this mean for my day?*
+
+It reads a 14-day hourly forecast, air quality and the sun's real position for any place on Earth, then runs everything through an **insight engine** that writes a daily brief, flags risks, picks an outfit and scores eight everyday activities with their best time window. A **weather concierge** answers questions in natural language, on the device by default and through a cloud language model when one is configured.
+
+The whole experience is a **Progressive Web App**: it installs to the home screen, opens full-screen like a native app, follows the Android back button, and keeps working offline with the last forecast.
+
+## Screenshots
+
+| Today | Instruments | Outlook | Halcyon AI |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/today.jpg" alt="Today screen with live sky, temperature and daily brief" width="200" /> | <img src="docs/screenshots/instruments.jpg" alt="UV, wind compass, sun arc and moon instruments" width="200" /> | <img src="docs/screenshots/outlook.jpg" alt="48-hour trend chart and 14-day outlook" width="200" /> | <img src="docs/screenshots/assistant.jpg" alt="Halcyon AI conversation" width="200" /> |
+
+## Features
+
+### Forecast and sky
+
+- **Living sky.** The background gradient is computed from the sun's actual altitude and azimuth at the selected location, then weathered by cloud cover and precipitation. A canvas renderer adds stars on clear nights, rain, snow, drifting cloud and lightning, and pauses itself when the app is hidden.
+- **Prose forecast.** The headline under the temperature describes how the sky will change ("Sunny until 4 PM, then thunderstorms likely") instead of a single condition label.
+- **Next 24 hours** with a smooth temperature curve, rain probability and sunrise or sunset markers placed at their exact minute.
+- **14-day outlook** with temperature range bars on a shared scale, the current temperature marked on today's bar, and a day sheet with an hour-by-hour breakdown.
+- **48-hour trend chart** switchable between temperature (with feels-like), rain, wind (with gusts), UV and humidity.
+- **Instrument panel** drawn like watch complications: UV gauge with protection window, wind compass with Beaufort description, barometer with pressure trend, humidity with dew-point comfort, visibility, rainfall, feels-like explanation, a sun arc with golden and blue hours, and a true moon-phase disc.
+- **Air quality** with the US AQI scale, the dominant pollutant, each pollutant compared with the WHO 24-hour guideline, and pollen where available.
+- **Advisories** for storms, heavy rain, heat, cold and frost, damaging gusts, very high UV, poor air and fog, ranked by severity.
+
+### Halcyon AI
+
+- **Hybrid intelligence.** An on-device engine answers common questions instantly, offline and privately. When a cloud model is configured, open-ended conversation goes through a secure server function that adds the live forecast as context, with automatic fallback to the on-device engine if the cloud is unavailable.
+- **Understands intent and time.** Umbrella, outfit, running, walks, cycling, hiking, photography, stargazing, beach, laundry, dining outdoors, commute hazards, UV, air, wind, humidity, pressure, sunrise and sunset, tomorrow, the weekend and the week ahead. Common Hinglish phrasing ("kal barish hogi kya?") is understood too.
+- **Streaming replies** with a typing indicator, stop button, copy, read-aloud and suggested follow-up questions.
+- **Voice input** through the Web Speech API where the browser supports it.
+- **Nine reply languages** for the cloud model (English, Hindi, Hinglish, Bengali, Spanish, French, German, Arabic, Japanese) and three tones (concise, warm, poetic).
+- **"Ask Halcyon" everywhere.** Every card has a sparkle button that sends a relevant question straight to the assistant.
+
+### Planning tools
+
+- **Daily brief** composed from the data: now, the day's arc, rain timing and how tomorrow compares.
+- **What to wear** for the next 12 hours, based on feels-like temperature, rain, wind, UV and air quality.
+- **Activity planner** scoring running, cycling, hiking, photography, stargazing, beach, drying laundry and dining outdoors from 0 to 10, each with its best window and the main limiting factor.
+
+### Help at every step
+
+- A three-step **onboarding** that explains the app, asks for location with a clear privacy note and confirms units.
+- A **question-mark button on every card** opens a plain-language explainer with the current reading for that place.
+- A **help centre**, a **weather glossary**, rotating tips, empty states that say what to do next, and error states that explain what went wrong and how to recover.
+
+### Native-app feel
+
+- Installable PWA with app shortcuts (Ask Halcyon AI, 14-day outlook, saved places), offline launch and an in-app update prompt.
+- Bottom tab bar with a central assistant orb, bottom sheets with drag-to-dismiss, pull-to-refresh, haptic feedback, swipe between saved places, safe-area support for notched phones, and the **Android back button closes sheets and returns to Today** instead of leaving the app.
+- Fully responsive: on large screens the app becomes a centred column floating in its own sky.
+
+### Personalisation
+
+- Units for temperature, wind, rain, pressure, distance and clock, auto-detected from the device locale.
+- Four accent finishes (Halo, Platinum, Rose, Jade), live or still sky, and reduced motion.
+- Up to 12 saved places with live temperature and local time, plus the device location.
+
+## Tech stack
+
+| Layer | Choice | Purpose |
+| --- | --- | --- |
+| UI | React 19, TypeScript (strict) | Component model with strict typing, including `noUncheckedIndexedAccess` |
+| Build | Vite 7 with Rollup (WebAssembly build) | Fast builds that run anywhere, including locked-down Windows machines |
+| Server state | TanStack Query with a persisted cache | Caching, retries, background refresh and offline-first hydration |
+| Client state | Zustand with validated persistence | Preferences, places, navigation and conversation |
+| Motion | Motion (`motion/react`) | Sheets, drag gestures and transitions |
+| Styling | CSS Modules with design tokens | Full control of the visual language, no UI kit |
+| Typography | Bodoni Moda and Instrument Sans (self-hosted) | Editorial numerals with a clean interface face |
+| Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
+| Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
+| Backend | Netlify Functions (Node 24, streaming) | AI gateway that keeps provider keys off the client |
+| AI providers | Google Gemini or Anthropic Claude | Pluggable through one provider interface |
+| Data | Open-Meteo forecast, air quality and geocoding; BigDataCloud reverse geocoding | Free, keyless, high-resolution public data |
+| Quality | Vitest, ESLint, typescript-eslint, GitHub Actions | Tests, linting and CI on every push |
+
+## Architecture
+
+The codebase is layered so that the weather logic has no knowledge of React, and the React layer has no knowledge of any server.
+
+```mermaid
+flowchart TB
+  subgraph Browser["Browser (installable PWA)"]
+    direction TB
+    UI["Screens and UI<br/>src/features, src/ui"]
+    Hooks["Hooks and providers<br/>src/hooks, src/app"]
+    State["State stores<br/>src/state (Zustand, validated persistence)"]
+    Core["Domain core, framework-free<br/>src/core: weather, astro, insights, assistant"]
+    Cache["Persisted query cache<br/>TanStack Query"]
+    SW["Service worker<br/>precache and updates"]
+    UI --> Hooks
+    Hooks --> State
+    Hooks --> Core
+    Hooks --> Cache
+  end
+
+  subgraph Edge["Netlify"]
+    CDN["CDN with security headers<br/>netlify.toml"]
+    Fn["AI gateway function<br/>netlify/functions/ai.mts"]
+  end
+
+  Contract["Shared contract and schemas<br/>shared/"]
+  OM["Open-Meteo<br/>forecast, air quality, geocoding"]
+  BDC["BigDataCloud<br/>reverse geocoding"]
+  LLM["Gemini or Claude"]
+
+  Cache -->|HTTPS, keyless| OM
+  Hooks -->|HTTPS, keyless| BDC
+  Hooks -->|POST /api/ai, same origin| Fn
+  Fn -->|server-side key| LLM
+  Core -.-> Contract
+  Fn -.-> Contract
+  CDN --> SW
+```
+
+| Layer | Responsibility | Depends on |
+| --- | --- | --- |
+| `shared/` | Runtime schema toolkit and the client-to-gateway contract | Nothing |
+| `src/core/` | Fetching and validating data, units and time zones, astronomy, insight engine, on-device assistant | `shared/` |
+| `src/state/` | Preferences, places, navigation, conversation | `shared/`, `src/core/` types |
+| `src/hooks/`, `src/app/` | Wiring: queries, analysis memo, device APIs, providers | Everything above |
+| `src/ui/` | Design-system primitives: buttons, controls, panels, sheets, toasts | Hooks |
+| `src/features/` | Screens and feature components | Everything above |
+| `netlify/` | AI gateway: guards, prompt, providers | `shared/` |
+
+## How it works
+
+### 1. Launch and offline-first hydration
+
+1. `index.html` paints a branded splash from a static stylesheet before any JavaScript runs.
+2. The persisted query cache (forecasts, air quality and place snapshots up to 24 hours old) hydrates immediately, so a returning user sees their weather at once, even offline.
+3. Stale data is refreshed in the background. Forecasts are considered fresh for 10 minutes and refresh every 20 minutes while the app is visible; air quality is fresh for 30 minutes.
+4. The service worker precaches the app shell and fonts. When a new version is deployed, a calm prompt offers to update.
+
+### 2. The forecast pipeline
+
+```mermaid
+sequenceDiagram
+  participant UI as Screen
+  participant Q as Query cache
+  participant API as core/weather/api
+  participant OM as Open-Meteo
+  participant A as core/insights/analyze
+
+  UI->>Q: useForecast(place)
+  Q->>API: fetchForecast(lat, lon)
+  API->>API: round coordinates to about 100 m
+  API->>OM: GET forecast (14 days + yesterday, unix time, local timezone)
+  OM-->>API: JSON
+  API->>API: validate shape, fill gaps, normalise to the domain model
+  API-->>Q: Forecast
+  Q-->>A: forecast + air quality + units + current minute
+  A-->>UI: Analysis (brief, alerts, outfit, activities, sun, moon, sky)
+```
+
+- Every response is validated by `shared/schema.ts` before use; a malformed payload becomes a typed, user-friendly error instead of a crash.
+- Times are Unix seconds and always formatted in the **location's** time zone, so Tokyo shows Tokyo time even when viewed from Kolkata.
+- `analyze()` is a pure function memoised once per minute for the whole app, which keeps every screen consistent and testable.
+
+### 3. The living sky
+
+1. `core/astro/sun.ts` computes solar altitude and azimuth for the location and moment (NOAA/Meeus algorithms), plus sunrise, sunset, golden hour and blue hour.
+2. `core/astro/sky.ts` interpolates hand-tuned colour keyframes by sun altitude in the **OKLab** colour space, so twilight stays luminous rather than muddy, then blends toward slate for cloud, rain and storms.
+3. The palette is published as CSS custom properties (registered with `@property` so they animate), and the browser's theme colour follows the sky.
+4. `features/sky/skyRenderer.ts` draws particles on a canvas with no per-frame allocation and stops when the tab is hidden or motion is reduced.
+
+### 4. The insight engine
+
+| Module | What it produces |
+| --- | --- |
+| `briefing.ts` | The prose headline and a three-to-four sentence brief built from rain onset and end, the day's peak or low, and tomorrow versus today |
+| `alerts.ts` | Severity-ranked advisories for the next 24 hours, formatted in the user's units |
+| `outfit.ts` | Wardrobe items from the feels-like range, rain probability, storms, snow, wind, UV and air quality |
+| `activities.ts` | For each activity and each hour: a comfort band score minus weighted penalties (rain, wind, UV, air, cloud, moonlight, humidity, darkness). The best hour is widened into a window of up to four hours, and the largest penalty becomes the plain-language reason |
+| `comfort.ts` | UV, dew point, visibility, Beaufort, compass, pressure trend and AQI scales |
+
+### 5. A question to Halcyon AI
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant H as useAssistant
+  participant L as On-device engine
+  participant G as /api/ai gateway
+  participant P as Gemini or Claude
+
+  U->>H: "Do I need an umbrella tonight?"
+  H->>L: answerLocally() (always prepared as a fallback)
+  alt Cloud AI enabled, configured and online
+    H->>G: POST messages + compact forecast context + tone + language
+    G->>G: origin, content type, size, rate limit, schema checks
+    G->>P: system rules + weather data + conversation (streaming)
+    P-->>G: text chunks (private reasoning filtered out)
+    G-->>H: streamed text/plain
+    H-->>U: reply appears as it is written
+  else Offline, not configured or any failure
+    H-->>U: on-device answer, with a short note explaining why
+  end
+```
+
+- The client sends **numbers, not prose**: a compact context with every reading converted to the user's units and validated against strict ranges on the server.
+- The gateway pulls the first token before committing to a `200`, so early provider failures become clean JSON errors rather than broken streams.
+- With Gemini, the gateway tries the primary model and falls back to a lighter model when quota or availability errors occur. With Claude, it uses low effort for quick conversational replies and server-side refusal fallback.
+
+### 6. Navigation that behaves like a native app
+
+Each sheet and each move away from Today pushes a history entry that records its depth. On `popstate`, the navigation store reconciles to that depth: the top sheet closes first, then the app returns to Today. Jumps across several entries (for example, "Ask Halcyon" from inside a sheet) are resolved in one step.
+
+## Security model
+
+| Threat | Mitigation |
+| --- | --- |
+| Leaked API keys | Keys exist only as Netlify environment variables read by the function. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
+| Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. |
+| Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
+| Abuse and runaway AI costs | Netlify edge rate limit (20 per minute per IP), an in-function limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
+| Cross-origin misuse | The gateway rejects requests without an `Origin` header or from any origin other than the site itself or explicitly allowed ones. |
+| Prompt injection | Rules are server-side and separated from data; data fields are typed and range-checked; only `user` and `assistant` roles are accepted; the model is told to treat data and messages as information, not instructions. |
+| Tampered storage or API data | All persisted state and third-party responses pass schema validation. Unknown keys are dropped (blocking prototype pollution); control, zero-width and bidi-override characters are stripped. |
+| Information leakage | Generic error messages; upstream details stay in the function; no source maps in production. |
+| Privacy | No accounts, analytics or cookies; coordinates rounded to about 100 m; location never stored on a server; one-tap data erasure. |
+| Supply chain | Small dependency footprint, lockfile, `npm audit` in CI, overrides for vulnerable transitive build tools. |
+
+The full policy, including how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
+
+## Design language
+
+- **Concept.** A quiet instrument laid over a living sky. The sky carries the colour; the interface stays restrained.
+- **Typography.** Bodoni Moda, a high-contrast Didone with optical sizing, sets the large numerals and headings with the poise of a fashion masthead. Instrument Sans handles the interface with tabular figures for data.
+- **Palette.** Midnight ink `#0B1430`, porcelain `#F4F3EF` for text, hairline borders at 13% white, and a single warm accent (Halo `#F2C98B`) echoing sunlight. Data colours are reserved for meaning: rain blue, AQI scale, temperature ramp.
+- **Instrument motif.** Wind, pressure, UV and moon readings are drawn as dials with fine tick marks, like watch complications.
+- **Shape hierarchy.** Sheets 30 px, panels 24 px, tiles 18 px, controls 14 px, pills fully rounded.
+- **Motion.** One orchestrated entrance for the hero; everything else responds to the user. All motion respects the system's reduced-motion setting and an in-app override.
+- **Accessibility.** Semantic landmarks, labelled controls, radio-group and switch semantics with keyboard support, focus trapping in sheets, visible focus rings, live regions for streaming replies, and text alternatives for every chart and dial.
+
+## Engineering decisions
+
+| Decision | Rationale |
+| --- | --- |
+| Progressive Web App instead of a store app | One codebase, instant updates, no store review, installable on Android, iOS and desktop, offline support. |
+| Open-Meteo for data | High-resolution national models, generous free access, no API key in the browser, permissive CC BY 4.0 licence. |
+| Hybrid AI | The on-device engine guarantees instant, private, offline answers and zero running cost; the cloud model adds open-ended conversation only when configured. |
+| Provider interface for AI | Swapping Gemini and Claude is a configuration change, not a code change. |
+| Custom schema toolkit instead of a validation library | Around 150 lines, no dependency, shared by the client and the server, and it sanitises strings as it validates. |
+| TanStack Query plus a persister | Mature caching semantics and offline-first start-up with very little code. |
+| Zustand | Minimal API, selector-based rendering and middleware for validated persistence. |
+| CSS Modules and tokens, no UI kit | A distinctive visual identity without fighting a framework's defaults. |
+| Vite 7 with Rollup's WebAssembly build | Identical, portable builds on Netlify, CI and developer machines where native binaries are restricted by application-control policies. |
+| Pure `analyze()` function | Every screen reads one consistent interpretation; the logic is unit-tested without a browser. |
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 22 or newer (24 recommended, see `.nvmrc`)
+- npm 10 or newer
+
+### Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The app works fully without any keys: weather data is keyless and the assistant runs on the device.
+
+To try the cloud assistant locally, copy `.env.example` to `.env.local` and add a key:
+
+```bash
+GEMINI_API_KEY=your-key-here
+```
+
+Restart `npm run dev`; the development server runs the same gateway code that Netlify deploys.
+
+### Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Development server with hot reload and the local AI gateway |
+| `npm run build` | Type-check and create the production build in `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | TypeScript project references check |
+| `npm run lint` | ESLint |
+| `npm test` | Unit tests with Vitest |
+| `npm run check` | Typecheck, lint and test together |
+| `npm run icons` | Regenerate PWA icons from `public/logo.svg` |
+
+## Deployment
+
+Halcyon deploys to Netlify with zero configuration beyond environment variables: `netlify.toml` defines the build command, publish directory, functions directory and every security header.
+
+1. Push the repository to GitHub.
+2. In Netlify, choose **Add new project**, then **Import an existing project**, and select the repository. The build settings are read from `netlify.toml`.
+3. Optionally add an AI key under **Project configuration → Environment variables** (see below) and redeploy.
+
+## Configuration
+
+All variables are server-side only and never reach the browser.
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Optional | Google AI Studio key. Enables cloud AI with Gemini (free tier available). |
+| `ANTHROPIC_API_KEY` | Optional | Anthropic key. Enables cloud AI with Claude. |
+| `AI_PROVIDER` | Optional | `gemini` or `anthropic`, to choose when both keys are present. |
+| `AI_MODEL` | Optional | Overrides the default model of the chosen provider. |
+| `ALLOWED_ORIGINS` | Optional | Extra comma-separated origins allowed to call the gateway, such as a custom domain alias. The site's own URLs are allowed automatically. |
+
+Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured.
+
+## Quality
+
+- **42 unit tests** across five suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback and safe error mapping).
+- **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
+- **Strict TypeScript** across client, shared code and server.
+- **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
+
+## Project structure
+
+```text
+.
+├── netlify/
+│   ├── functions/ai.mts          AI gateway entry: route, methods, edge rate limit
+│   └── lib/
+│       ├── gateway.ts            Request lifecycle and streaming
+│       ├── guard.ts              Origin, content type, body ceiling, sliding-window limiter
+│       ├── prompt.ts             Operating rules and weather-data rendering
+│       ├── errors.ts             Safe error responses and security headers
+│       └── providers/            Gemini and Claude adapters behind one interface
+├── shared/
+│   ├── schema.ts                 Runtime validation and sanitisation toolkit
+│   └── ai-contract.ts            Client-to-gateway contract and limits
+├── src/
+│   ├── app/                      App shell, providers, error boundary, weather context
+│   ├── core/
+│   │   ├── weather/              API clients, domain model, codes, units, time zones
+│   │   ├── astro/                Sun position and events, moon phase, sky palette
+│   │   ├── insights/             Analysis, brief, alerts, outfit, activities, comfort scales
+│   │   ├── assistant/            On-device engine, AI context builder, streaming client
+│   │   └── lib/                  HTTP with timeouts and typed failures
+│   ├── features/                 Today, Outlook, Assistant, Places, Settings, onboarding,
+│   │                             help sheets, sky renderer, icon set, app shell
+│   ├── hooks/                    Data, device, speech, geolocation and assistant hooks
+│   ├── state/                    Preferences, places, navigation and chat stores
+│   ├── ui/                       Design-system primitives
+│   ├── content/                  Glossary, help centre and tips
+│   └── styles/                   Design tokens and base styles
+├── public/                       Icons, splash and static pages
+├── dev/ai-gateway-dev.ts         Runs the gateway inside the Vite dev server
+├── docs/screenshots/             README imagery
+├── netlify.toml                  Build, functions and security headers
+└── vite.config.ts                Build, PWA manifest, caching and test configuration
+```
+
+## Roadmap
+
+- Precipitation radar map
+- Opt-in morning brief notifications
+- Home-screen widgets through the Web App Manifest widgets proposal
+- Hourly air-quality forecast chart
+
+## Data sources and attribution
+
+- Weather and air-quality data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality includes data from the Copernicus Atmosphere Monitoring Service (CAMS).
+- Place search by the Open-Meteo geocoding API, based on [GeoNames](https://www.geonames.org/).
+- Reverse geocoding by [BigDataCloud](https://www.bigdatacloud.com/).
+
+Halcyon's advisories are interpretations of forecast data. For official warnings, always follow your national meteorological service.
+
+## License
+
+[MIT](LICENSE) © 2026 Bapan Ghosh
+
+<div align="center">
+<sub>Designed and engineered by Bapan Ghosh.</sub>
+</div>

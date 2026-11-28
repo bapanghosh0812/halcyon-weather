@@ -1,0 +1,277 @@
+.big {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 2.5rem;
+  font-weight: 420;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+}
+
+.mid {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 420;
+  line-height: 1;
+}
+
+.unit {
+  margin-left: 2px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  font-weight: 560;
+  letter-spacing: 0;
+  color: var(--mist);
+}
+
+.label {
+  margin-top: var(--s2);
+  font-weight: 600;
+}
+
+.note {
+  margin-top: 4px;
+  color: var(--mist);
+  font-size: var(--fs-sm);
+}
+
+.subtle {
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.text {
+  margin-top: var(--s2);
+  color: var(--mist);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.split {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.meter {
+  position: relative;
+  width: 8px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.1);
+}
+
+.meter span {
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: var(--r-pill);
+  background: linear-gradient(0deg, var(--rain), rgb(142 197 255 / 0.5));
+}
+
+.uvBar {
+  position: relative;
+  height: 6px;
+  margin: var(--s3) 0 var(--s1);
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, #7fd1a0 0%, #f0d26e 30%, #f5a65d 55%, #ef7470 75%, #b680d8 100%);
+}
+
+.uvMarker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px rgb(9 15 36 / 0.6),
+    0 1px 4px rgb(0 0 0 / 0.4);
+  transform: translate(-50%, -50%);
+}
+
+.compassWrap {
+  display: grid;
+  place-items: center;
+  margin: -4px 0 0;
+}
+
+.compass {
+  width: 100%;
+  max-width: 132px;
+  height: auto;
+  overflow: visible;
+}
+
+.dialRing {
+  fill: rgb(0 0 0 / 0.12);
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.tick {
+  stroke: rgb(244 243 239 / 0.28);
+  stroke-width: 1;
+}
+
+.tickMajor {
+  stroke: rgb(244 243 239 / 0.75);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.cardinal {
+  fill: var(--faint);
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.cardinalNorth {
+  composes: cardinal;
+  fill: var(--accent);
+}
+
+.needle {
+  stroke: rgb(244 243 239 / 0.35);
+  stroke-width: 1.2;
+}
+
+.needleHead {
+  fill: var(--accent);
+}
+
+.needleTail {
+  fill: var(--porcelain);
+}
+
+.hub {
+  fill: rgb(9 15 36 / 0.82);
+  stroke: var(--hairline);
+}
+
+.hubValue {
+  fill: var(--porcelain);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 450;
+}
+
+.hubUnit {
+  fill: var(--faint);
+  font-family: var(--font-ui);
+  font-size: 7.5px;
+  font-weight: 600;
+}
+
+.baroNeedle {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+.trend svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.moonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.moon {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+.moonDark {
+  fill: rgb(255 255 255 / 0.08);
+  stroke: var(--hairline);
+}
+
+.moonLit {
+  fill: #eceefa;
+}
+
+.sunArc {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.arcPath {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.horizon {
+  stroke: var(--hairline-strong);
+  stroke-width: 1;
+}
+
+.sunHalo {
+  fill: var(--accent);
+  opacity: 0.22;
+}
+
+.sunDot {
+  fill: #fff1d6;
+}
+
+.sunDown {
+  fill: var(--faint);
+}
+
+.sunFacts {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--s3);
+  margin-top: var(--s2);
+}
+
+.sunFacts div {
+  display: grid;
+}
+
+.factCentre {
+  text-align: center;
+}
+
+.factEnd {
+  text-align: right;
+}
+
+.factLabel {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 560;
+}
+
+.factValue {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.golden {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--hairline);
+  color: var(--mist);
+  font-size: var(--fs-sm);
+}

@@ -1,0 +1,114 @@
+import { AI_LIMITS, aiRequestSchema, type AiStatus } from '../../shared/ai-contract.ts';
+import { safeParse } from '../../shared/schema.ts';
+import { GatewayError, SECURITY_HEADERS, errorResponse, json } from './errors.ts';
+import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, SlidingWindowLimiter, type Env } from './guard.ts';
+import { buildInstructions, renderContext } from './prompt.ts';
+import { resolveProvider } from './providers/index.ts';
+
+const UPSTREAM_TIMEOUT_MS = 50_000;
+
+// Second line of defence behind Netlify's edge rate limit: short burst + daily ceiling.
+const limiter = new SlidingWindowLimiter([
+  { limit: 8, windowMs: 60_000 },
+  { limit: 120, windowMs: 24 * 60 * 60_000 },
+]);
+
+export interface GatewayOptions {
+  env: Env;
+  clientIp?: string | undefined;
+}
+
+export async function handleAiRequest(request: Request, { env, clientIp }: GatewayOptions): Promise<Response> {
+  try {
+    if (request.method === 'GET') {
+      const status: AiStatus = { enabled: resolveProvider(env) !== null };
+      return json(200, status);
+    }
+    if (request.method !== 'POST') {
+      throw new GatewayError(405, 'method_not_allowed', 'Use POST to talk to Halcyon AI.');
+    }
+
+    assertAllowedOrigin(request, env);
+    assertJsonRequest(request, AI_LIMITS.maxBodyBytes);
+
+    const provider = resolveProvider(env);
+    if (!provider) {
+      throw new GatewayError(503, 'not_configured', 'Cloud AI is not configured on this deployment.');
+    }
+
+    limiter.check(clientIp || 'anonymous');
+
+    const raw = await readBodyWithLimit(request, AI_LIMITS.maxBodyBytes);
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      throw new GatewayError(400, 'bad_request', 'The request body is not valid JSON.');
+    }
+
+    const parsed = safeParse(aiRequestSchema, payload);
+    if (!parsed.ok) throw new GatewayError(400, 'bad_request', `Invalid request — ${parsed.error}`);
+    const { messages, context, prefs } = parsed.value;
+    if (messages.at(-1)?.role !== 'user') {
+      throw new GatewayError(400, 'bad_request', 'The conversation must end with a user message.');
+    }
+
+    // Abort the upstream call on timeout or when the visitor closes the app.
+    const upstream = new AbortController();
+    const timer = setTimeout(() => upstream.abort(), UPSTREAM_TIMEOUT_MS);
+    request.signal?.addEventListener('abort', () => upstream.abort(), { once: true });
+
+    const iterator = provider.stream({
+      instructions: buildInstructions(prefs.tone, prefs.language),
+      context: renderContext(context),
+      messages,
+      signal: upstream.signal,
+    });
+
+    // Pull the first fragment before committing to a 200 so early failures
+    // become proper JSON errors instead of a broken stream.
+    let first: IteratorResult<string>;
+    try {
+      first = await iterator.next();
+    } catch (error) {
+      clearTimeout(timer);
+      if (upstream.signal.aborted) throw new GatewayError(504, 'timeout', 'The AI service took too long to answer.');
+      throw error;
+    }
+
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        if (!first.done && first.value) controller.enqueue(encoder.encode(first.value));
+      },
+      async pull(controller) {
+        try {
+          const next = await iterator.next();
+          if (next.done) {
+            clearTimeout(timer);
+            controller.close();
+          } else {
+            controller.enqueue(encoder.encode(next.value));
+          }
+        } catch {
+          clearTimeout(timer);
+          controller.error(new Error('stream interrupted'));
+        }
+      },
+      async cancel() {
+        clearTimeout(timer);
+        upstream.abort();
+        await iterator.return(undefined);
+      },
+    });
+
+    return new Response(body, {
+      status: 200,
+      headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS },
+    });
+  } catch (error) {
+    if (error instanceof GatewayError) return errorResponse(error);
+    console.error('[ai-gateway] unexpected failure', error instanceof Error ? error.name : 'unknown');
+    return errorResponse(new GatewayError(502, 'upstream_error', 'Halcyon AI is unavailable right now.'));
+  }
+}

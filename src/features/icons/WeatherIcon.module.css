@@ -1,0 +1,152 @@
+.icon {
+  flex: none;
+  overflow: visible;
+}
+
+.sun {
+  fill: #ffd796;
+}
+
+.sunGlow {
+  fill: #ffcf87;
+  opacity: 0.18;
+}
+
+.ray {
+  stroke: #f7c98a;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.moon {
+  fill: #eef0fb;
+}
+
+.cloud {
+  fill: #f4f3ef;
+  fill-opacity: 0.94;
+}
+
+.cloudBack {
+  fill: #c9d1e2;
+  fill-opacity: 0.55;
+}
+
+.cloudDim {
+  fill: #e2e5ec;
+  fill-opacity: 0.7;
+}
+
+.cloudHeavy {
+  fill: #b9c2d6;
+}
+
+.drop {
+  stroke: #9ccdff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.pellet {
+  fill: #dfeaff;
+}
+
+.flake line {
+  stroke: #f4f7ff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.fog line {
+  stroke: #e5e8ef;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-opacity: 0.85;
+}
+
+.bolt {
+  fill: #ffd26b;
+}
+
+/* Motion: slow, almost imperceptible — it should feel alive, not busy. */
+.animated .rays {
+  animation: spin 40s linear infinite;
+}
+
+.animated .drift {
+  animation: drift 7s ease-in-out infinite alternate;
+}
+
+.animated .drop {
+  animation: fall 1.4s cubic-bezier(0.45, 0, 0.7, 1) infinite;
+}
+
+.animated .flake {
+  animation: flutter 3.2s ease-in-out infinite;
+}
+
+.animated .bolt {
+  animation: flash 4.5s ease-in-out infinite;
+}
+
+.animated .fog line:nth-child(2) {
+  animation: drift 6s ease-in-out infinite alternate;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-1px);
+  }
+  to {
+    transform: translateX(1.6px);
+  }
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+
+@keyframes flutter {
+  0%,
+  100% {
+    transform: translateY(-1px);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+}
+
+@keyframes flash {
+  0%,
+  86%,
+  100% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.25;
+  }
+  90% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 0.4;
+  }
+}

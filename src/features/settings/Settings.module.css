@@ -1,0 +1,206 @@
+.header {
+  padding: var(--s2) 4px var(--s2);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: var(--fs-display);
+  font-weight: 430;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.subtitle {
+  margin-top: 2px;
+  color: var(--mist);
+  font-size: var(--fs-sm);
+}
+
+.group {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.groupTitle {
+  padding: 0 4px;
+  color: var(--mist);
+  font-size: var(--fs-sm);
+  font-weight: 560;
+}
+
+.groupNote {
+  padding: 0 4px;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.card {
+  display: grid;
+  padding: var(--s1) var(--s4);
+  border-radius: var(--r-panel);
+  background: var(--glass);
+  box-shadow:
+    var(--glass-highlight),
+    inset 0 0 0 1px var(--hairline);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.card > * + * {
+  border-top: 1px solid var(--hairline);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s2);
+}
+
+.swatch {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: var(--s2) 0;
+  border-radius: var(--r-control);
+  color: var(--mist);
+  font-size: var(--fs-xs);
+  font-weight: 560;
+}
+
+.swatchColor {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -6px 10px rgb(0 0 0 / 0.15),
+    0 0 0 1px var(--hairline);
+}
+
+.swatchActive {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--porcelain);
+}
+
+.swatchActive .swatchColor {
+  box-shadow:
+    0 0 0 2px var(--ink-2),
+    0 0 0 4px currentColor;
+}
+
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: rgb(0 0 0 / 0.22);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font-size: var(--fs-md);
+  appearance: auto;
+}
+
+.select option {
+  background: var(--ink-2);
+  color: var(--porcelain);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 58px;
+  text-align: left;
+}
+
+.linkIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--accent);
+}
+
+.linkIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.linkText {
+  display: grid;
+  flex: 1;
+  font-weight: 560;
+}
+
+.linkDetail {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--faint);
+}
+
+.dangerZone {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+}
+
+.danger {
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-control);
+  background: rgb(255 255 255 / 0.05);
+  color: var(--porcelain);
+  font-weight: 560;
+  text-align: left;
+  transition: background-color var(--dur-base);
+}
+
+.dangerArmed {
+  background: rgb(239 116 112 / 0.18);
+  color: #ffd3d1;
+  box-shadow: inset 0 0 0 1px rgb(239 116 112 / 0.5);
+}
+
+.about {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: var(--s8);
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  text-align: center;
+  line-height: 1.55;
+}
+
+.aboutMark {
+  margin-bottom: var(--s2);
+  border-radius: 12px;
+}
+
+.aboutName {
+  color: var(--porcelain);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 450;
+}
+
+.aboutSources {
+  max-width: 34ch;
+  margin-top: var(--s2);
+}
+
+.about a {
+  color: var(--mist);
+}

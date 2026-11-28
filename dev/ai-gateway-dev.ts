@@ -1,0 +1,73 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import type { Plugin } from 'vite';
+import type { handleAiRequest as HandleAiRequest } from '../netlify/lib/gateway.ts';
+
+/**
+ * Reads only the project's own .env files. Machine-wide environment
+ * variables are deliberately ignored so a key exported for some other tool is
+ * never picked up by accident: cloud AI in development is strictly opt-in.
+ */
+function readProjectEnv(root: string, mode: string): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const file of ['.env', '.env.local', `.env.${mode}`, `.env.${mode}.local`]) {
+    const path = resolve(root, file);
+    if (!existsSync(path)) continue;
+    for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+      const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+      if (!match || line.trimStart().startsWith('#')) continue;
+      const [, key, raw = ''] = match;
+      if (key) env[key] = raw.replace(/^(['"])(.*)\1$/, '$2');
+    }
+  }
+  return env;
+}
+
+/**
+ * Serves `/api/ai` during `npm run dev` by running the exact same gateway
+ * module that Netlify deploys, so the AI flow can be exercised locally with
+ * keys from `.env.local` and without any extra tooling.
+ */
+export function aiGatewayDev(): Plugin {
+  return {
+    name: 'halcyon:ai-gateway-dev',
+    apply: 'serve',
+    configureServer(server) {
+      const env = { ...readProjectEnv(server.config.root, server.config.mode), HALCYON_LOCAL_DEV: 'true' };
+
+      server.middlewares.use('/api/ai', async (req, res) => {
+        try {
+          const { handleAiRequest } = (await server.ssrLoadModule('/netlify/lib/gateway.ts')) as { handleAiRequest: typeof HandleAiRequest };
+
+          const headers = new Headers();
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (typeof value === 'string') headers.set(key, value);
+            else if (Array.isArray(value)) headers.set(key, value.join(', '));
+          }
+
+          const method = req.method ?? 'GET';
+          const init: RequestInit & { duplex?: 'half' } = { method, headers };
+          if (method !== 'GET' && method !== 'HEAD') {
+            init.body = Readable.toWeb(req) as ReadableStream<Uint8Array>;
+            init.duplex = 'half';
+          }
+
+          const url = new URL(req.originalUrl ?? '/api/ai', `http://${req.headers.host ?? 'localhost'}`);
+          const response = await handleAiRequest(new Request(url, init), { env, clientIp: req.socket.remoteAddress });
+
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          if (response.body) {
+            for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) res.write(chunk);
+          }
+          res.end();
+        } catch (error) {
+          server.config.logger.error(`[ai-gateway-dev] ${error instanceof Error ? error.message : String(error)}`);
+          res.statusCode = 500;
+          res.end();
+        }
+      });
+    },
+  };
+}

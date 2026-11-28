@@ -1,0 +1,353 @@
+/* Advisories */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-tile);
+  background: rgb(245 166 93 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(245 166 93 / 0.38);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  text-align: left;
+}
+
+.warning {
+  background: rgb(239 116 112 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(239 116 112 / 0.45);
+}
+
+.advisory {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.alertIcon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn);
+}
+
+.warning .alertIcon {
+  color: var(--danger);
+}
+
+.advisory .alertIcon {
+  color: var(--accent);
+}
+
+.alertBody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alertTitle {
+  font-weight: 620;
+}
+
+.alertDetail {
+  color: var(--mist);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.alertMore {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.12);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+/* Brief */
+.brief {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.listen {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--faint);
+}
+
+.listen:hover {
+  color: var(--porcelain);
+}
+
+.listen svg {
+  width: 16px;
+  height: 16px;
+}
+
+.followUp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding: 9px 14px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.followUp svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Air quality */
+.aqiHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.aqiValue {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 420;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.aqiLabel {
+  font-size: var(--fs-lg);
+  font-weight: 620;
+  line-height: 1.25;
+}
+
+.aqiScale {
+  position: relative;
+  height: 6px;
+  margin: var(--s4) 0 var(--s3);
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, #7fd1a0 0 16.6%, #f0d26e 16.6% 33.3%, #f5a65d 33.3% 50%, #ef7470 50% 66.6%, #b680d8 66.6% 100%);
+}
+
+.aqiMarker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(9 15 36 / 0.6);
+  transform: translate(-50%, -50%);
+}
+
+.advice {
+  color: var(--mist);
+  font-size: var(--fs-sm);
+}
+
+.pollutants {
+  display: grid;
+  gap: 9px;
+  margin-top: var(--s4);
+}
+
+.pollutants li {
+  display: grid;
+  grid-template-columns: 52px 1fr 40px;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--fs-sm);
+}
+
+.pName {
+  color: var(--mist);
+  font-weight: 560;
+}
+
+.pBar {
+  position: relative;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.1);
+}
+
+.pBar::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--hairline-strong);
+}
+
+.pBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.pValue {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.footnote,
+.muted {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.footnote {
+  margin-top: var(--s3);
+}
+
+.pollen {
+  margin-top: var(--s2);
+  color: var(--mist);
+  font-size: var(--fs-sm);
+  text-transform: none;
+}
+
+/* Outfit */
+.outfitHead {
+  font-size: var(--fs-lg);
+  font-weight: 520;
+  line-height: 1.4;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+
+.chip {
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font-size: var(--fs-sm);
+  font-weight: 540;
+}
+
+/* Activities */
+.activities {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--s2);
+}
+
+.activity {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: var(--s3);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  text-align: left;
+  transition: background-color var(--dur-base);
+}
+
+.activity:active {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.activityTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.activityIcon {
+  width: 20px;
+  height: 20px;
+  color: var(--mist);
+  stroke-width: 1.6;
+}
+
+.activityName {
+  font-size: var(--fs-sm);
+  font-weight: 620;
+}
+
+.activityWhen {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ring {
+  width: 34px;
+  height: 34px;
+}
+
+.ringTrack {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.1);
+  stroke-width: 3;
+}
+
+.ringValue {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ringText {
+  fill: var(--porcelain);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Tip */
+.tip {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  border-radius: var(--r-tile);
+  background: var(--accent-soft);
+  color: var(--porcelain);
+  font-size: var(--fs-sm);
+}
+
+.tip p {
+  flex: 1;
+}
+
+.tipIcon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--accent);
+}
+
+.tipClose {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--mist);
+}
+
+.tipClose svg {
+  width: 16px;
+  height: 16px;
+}

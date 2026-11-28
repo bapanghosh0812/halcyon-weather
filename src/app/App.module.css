@@ -1,0 +1,29 @@
+.frame {
+  position: relative;
+  z-index: 1;
+  width: min(100%, var(--frame));
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.slot {
+  position: absolute;
+  inset: 0;
+}
+
+/* On large screens the app sits in its own column, floating in the sky. */
+@media (min-width: 720px) {
+  .frame {
+    background: rgb(5 10 30 / 0.16);
+    box-shadow:
+      -1px 0 0 var(--hairline),
+      1px 0 0 var(--hairline),
+      0 0 120px rgb(0 0 0 / 0.35);
+  }
+}
