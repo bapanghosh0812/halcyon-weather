@@ -24,7 +24,7 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 ![PWA](https://img.shields.io/badge/PWA-installable-0b1430?logo=pwa&logoColor=f2c98b)
 ![Netlify](https://img.shields.io/badge/Netlify-Functions-0b1430?logo=netlify&logoColor=f2c98b)
 ![Web Push](https://img.shields.io/badge/Alerts-Web%20Push-0b1430?logo=googlechrome&logoColor=f2c98b)
-![Tests](https://img.shields.io/badge/tests-86%20passing-0b1430)
+![Tests](https://img.shields.io/badge/tests-113%20passing-0b1430)
 ![License](https://img.shields.io/badge/license-MIT-0b1430)
 
 </div>
@@ -118,13 +118,14 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 - A three-step **onboarding** that explains the app, asks for location with a clear privacy note and confirms units.
 - A **question-mark button on every card** opens a plain-language explainer with the current reading for that place.
 - A **help centre**, a **weather glossary**, rotating tips, empty states that say what to do next, and error states that explain what went wrong and how to recover.
+- **Report an issue** from the top of Halcyon AI (or the help centre). Choose a topic, describe what happened and add an email: the report reaches the Halcyon team's inbox at once, and the reporter receives a branded confirmation with a reference number and an **Open Halcyon** button. App details (version, place, device) are attached only while that switch is on.
 
 ### Native-app feel
 
 - A welcome **install offer** for first-time visitors: one-tap install on Android and desktop Chrome, guided steps on iPhone, and an "open in Chrome or Safari" helper inside social-app browsers that cannot install apps.
 - **Made to be kept, not searched for.** A quiet "Get the app" card on Today for anyone still in a browser tab (hidden for three days when dismissed), "Get the free app" on every city page that opens the install sheet directly, and an install link (`/?install=1`) for sharing.
 - Installable PWA with app shortcuts (Ask Halcyon AI, 14-day outlook, saved places) and offline launch.
-- **Updates install themselves.** Every installed copy checks for a new version on launch, on return and every 30 minutes; a version found at launch installs at once, one found mid-use installs when the app is next left. Settings → App updates shows the version, the last check and a "Check for updates" button, and a "What's new" sheet greets each new version.
+- **Updates install themselves.** Every installed copy checks for a new version on launch, on return and every 30 minutes; a version found at launch installs at once, one found mid-use installs when the app is next left. Settings → App updates shows the version, the last check and a "Check for updates" button, and a "What's new" sheet opens by itself on the first launch of every new version (the installed app keeps its own record, so visiting the site in a browser tab first never uses it up).
 - **An icon that fits every phone.** Maskable icons keep the sun and cloud inside the safe zone, so circle, squircle, rounded-square and teardrop launchers all show the whole mark, plus a monochrome icon for Android themed icons and a status-bar badge for notifications.
 - **Pull down on any tab to refresh**, with one loader everywhere: the skeleton shimmer used while loading also sweeps over cards while they refresh.
 - Bottom tab bar with a central assistant orb, bottom sheets with drag-to-dismiss, haptic feedback, swipe between saved places, safe-area support for notched phones, and the **Android back button closes sheets and returns to Today** instead of leaving the app.
@@ -174,6 +175,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Backend | Netlify Functions (Node 24, streaming) and Scheduled Functions | AI gateway, live stations, city pages, alert subscriptions, and the 15-minute alert and CPCB refresh runs |
 | CPCB relay | Supabase Edge Functions (Deno), invoked in Mumbai | Reaches data.gov.in, which accepts only Indian networks; the key stays secret |
 | Alerts | Web Push with VAPID (`web-push`), Netlify Blobs | Standard browser push on Android, desktop and iOS Home Screen apps; subscriptions in a key-value store, no database to run |
+| Email | Nodemailer over Google Workspace Gmail (SMTP with an app password) | Issue reports to the team and branded confirmations to the reporter, with no email vendor |
 | AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
 | Data | Open-Meteo forecast, air quality and geocoding; CPCB via data.gov.in; NOAA Aviation Weather Center (METAR); World Air Quality Index; BigDataCloud; OpenStreetMap Nominatim | High-resolution models corrected by official measurements |
 | Quality | Vitest, ESLint, typescript-eslint, GitHub Actions | Tests, linting and CI on every push |
@@ -206,13 +208,15 @@ flowchart TB
     Notify["Alert subscriptions<br/>netlify/functions/notify.mts"]
     Alerts["Alert run, every 15 min<br/>netlify/functions/alerts.mts"]
     Refresh["CPCB refresh, every 15 min<br/>netlify/functions/cpcb-refresh.mts"]
-    Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot")]
+    Report["Issue reports<br/>netlify/functions/report.mts"]
+    Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot, report limits")]
   end
 
   Crawler["Search engines and link previews"]
   Mumbai["CPCB relay in Mumbai<br/>Supabase Edge Function"]
   CPCB["CPCB via data.gov.in<br/>official India AQI"]
   Push["Browser push services<br/>FCM, Mozilla, Apple, Microsoft"]
+  Gmail["Google Workspace Gmail<br/>SMTP over TLS"]
   METAR["NOAA Aviation Weather Center<br/>airport observations"]
   WAQI["World Air Quality Index<br/>official air monitors"]
 
@@ -244,6 +248,9 @@ flowchart TB
   Mumbai --> CPCB
   Refresh --> Blobs
   Alerts -->|VAPID-signed| Push
+  Hooks -->|POST /api/report, same origin| Report
+  Report -->|app password| Gmail
+  Report -->|daily limits| Blobs
   Push -.->|notification| SW
   Core -.-> Contract
   Fn -.-> Contract
@@ -252,13 +259,13 @@ flowchart TB
 
 | Layer | Responsibility | Depends on |
 | --- | --- | --- |
-| `shared/` | Runtime schema toolkit, the AI, station and alerts contracts, the city catalogue | Nothing |
+| `shared/` | Runtime schema toolkit, the AI, station, alerts and report contracts, the city catalogue | Nothing |
 | `src/core/` | Fetching and validating data, units and time zones, astronomy, insight engine, on-device assistant, push subscription | `shared/` |
 | `src/state/` | Preferences, places, navigation, conversation | `shared/`, `src/core/` types |
 | `src/hooks/`, `src/app/` | Wiring: queries, analysis memo, device APIs, providers | Everything above |
 | `src/ui/` | Design-system primitives: buttons, controls, panels, sheets, toasts | Hooks |
 | `src/features/` | Screens and feature components | Everything above |
-| `netlify/` | AI gateway, station service, city pages, alerts service, and the scheduled alert and CPCB runs | `shared/`, pure modules of `src/core/` |
+| `netlify/` | AI gateway, station service, city pages, alerts service, issue reports, and the scheduled alert and CPCB runs | `shared/`, pure modules of `src/core/` |
 
 ## How it works
 
@@ -426,13 +433,14 @@ Each sheet and each move away from Today pushes a history entry that records its
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
 | Abuse of the CPCB relay | The Mumbai relay answers only requests carrying a token derived from the CPCB key (SHA-256, so the key never travels); anything else gets a 404. It returns only the public station rows, never caches, and its URL is kept in a server-side variable. |
 | Abuse of the alerts service | Same-origin check, 4 KB JSON ceiling, strict schema, edge rate limit (12 per minute per IP), and push endpoints restricted to the known browser push services so the server can never be pointed at an arbitrary URL. Subscriptions are keyed by a hash of the endpoint; VAPID private key held only server-side. |
+| Abuse of the report form | Same-origin check, 8 KB JSON ceiling, strict schema, edge rate limit (5 per minute per IP), a hidden honeypot field and a minimum fill time, and at most 3 reports per address and 300 in total per day. The confirmation never repeats the message and keeps the name only when it reads like a name, so the form cannot carry text to someone else. Every value is HTML-escaped, and the mailbox's app password is a server-side secret. |
 | Abuse of the station service and city pages | Edge rate limits (60 station and 120 page requests per minute per IP), coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, and validated, size-limited upstream responses. |
 | Abuse and runaway AI costs | Netlify edge rate limit (20 per minute per IP), an in-function limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
 | Cross-origin misuse | The gateway rejects requests without an `Origin` header or from any origin other than the site itself or explicitly allowed ones. |
 | Prompt injection | Rules are server-side and separated from data; data fields are typed and range-checked; only `user` and `assistant` roles are accepted; the model is told to treat data and messages as information, not instructions. |
 | Tampered storage or API data | All persisted state and third-party responses pass schema validation. Unknown keys are dropped (blocking prototype pollution); control, zero-width and bidi-override characters are stripped. |
 | Information leakage | Generic error messages; upstream details stay in the function; no source maps in production. |
-| Privacy | No accounts, analytics or cookies; coordinates rounded to about 100 m; nothing stored on a server unless alerts are turned on, and then only the push address, the alert place rounded to about 1 km and the alert choices, deleted when alerts are turned off; one-tap data erasure. |
+| Privacy | No accounts, analytics or cookies; coordinates rounded to about 100 m; nothing stored on a server unless alerts are turned on, and then only the push address, the alert place rounded to about 1 km and the alert choices, deleted when alerts are turned off; issue reports travel by email to the team's inbox and are not stored on the server (only daily counters keyed by a hash of the address); one-tap data erasure. |
 | Supply chain | Small dependency footprint, lockfile, `npm audit` in CI, overrides for vulnerable transitive build tools. |
 
 The full policy, including how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
@@ -494,7 +502,7 @@ To try the cloud assistant locally, copy `.env.example` to `.env.local` and add 
 GROQ_API_KEY=your-key-here
 ```
 
-Restart `npm run dev`; the development server runs the same gateway code that Netlify deploys. In India, adding `CPCB_API_KEY` to `.env.local` also shows the official CPCB AQI locally: your own network can reach data.gov.in directly, so no relay is needed.
+Restart `npm run dev`; the development server runs the same gateway code that Netlify deploys. In India, adding `CPCB_API_KEY` to `.env.local` also shows the official CPCB AQI locally: your own network can reach data.gov.in directly, so no relay is needed. With `SMTP_USER` and `SMTP_PASS` in `.env.local`, the report form sends real email from your machine too.
 
 ### Scripts
 
@@ -541,6 +549,10 @@ All variables are read on the server. Only the VAPID public key and the Search C
 | `CPCB_RELAY_URL` | With `CPCB_API_KEY` | URL of the Supabase relay that downloads CPCB data from Mumbai, such as `https://<project>.supabase.co/functions/v1/cpcb-relay`. See [CPCB relay](#cpcb-relay-in-mumbai). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | For alerts | The key pair that signs push messages; create one with `npm run vapid`. Without them the Alerts switch explains that alerts are not set up. |
 | `VAPID_SUBJECT` | Optional | Contact for push services (`mailto:` or `https:`); defaults to the site URL. |
+| `SMTP_USER` | For reports | The mailbox that sends report emails, such as a Google Workspace address. Reports are delivered to this mailbox as well, unless `REPORT_TO` is set. |
+| `SMTP_PASS` | For reports | An app password for that mailbox (Google Account → Security → 2-Step Verification → App passwords), never the account password. Without `SMTP_USER` and `SMTP_PASS`, the report form says reporting is unavailable. |
+| `REPORT_TO` | Optional | A different inbox for incoming reports. |
+| `SMTP_HOST`, `SMTP_PORT` | Optional | Another SMTP server; defaults to `smtp.gmail.com` on port 465 (TLS). |
 
 Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured. Live weather stations need no key; without `WAQI_TOKEN`, air quality falls back to the labelled model estimate. In India, `CPCB_API_KEY` with `CPCB_RELAY_URL` puts the official CPCB 24-hour AQI first.
 
@@ -562,7 +574,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 
 ## Quality
 
-- **86 unit tests** across nine suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection and nearest-station selection); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the Mumbai relay route with its region header and token, misconfiguration messages, background refresh of a stale snapshot, the health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
+- **113 unit tests** across twelve suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection and nearest-station selection); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the Mumbai relay route with its region header and token, misconfiguration messages, background refresh of a stale snapshot, the health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); the report service (team email first with Reply-To, the logo carried inside the email, a confirmation that never repeats the message, name filtering, HTML escaping, honeypot and fill-time traps, the per-address daily limit, and failures that are reported rather than lost); release notes (every shipped version has its own, newest first) and the What's new trigger (once per version, with a separate record for the installed app); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
@@ -577,6 +589,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │   │   ├── station.mts           Live station service: /api/station
 │   │   ├── city.mts              Search pages: /weather and /weather/<city>
 │   │   ├── notify.mts            Alert subscriptions: /api/notify
+│   │   ├── report.mts            Issue reports: /api/report
 │   │   ├── alerts.mts            Scheduled alert run, every 15 minutes
 │   │   └── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
 │   └── lib/
@@ -585,6 +598,8 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │       ├── cpcb.ts               Stored CPCB snapshot, refresh routes and health line
 │       ├── alerts.ts             Alert planner and its data
 │       ├── push.ts               Subscriptions, Web Push delivery and the scheduled run
+│       ├── report.ts             Issue reports: validation, abuse limits and delivery
+│       ├── reportEmails.ts       The team email and the branded confirmation
 │       ├── blobs.ts              Netlify Blobs store with an in-memory fallback
 │       ├── cityPage.ts           City page data, rendering and structured data
 │       ├── gateway.ts            Request lifecycle and streaming
@@ -597,6 +612,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │   ├── ai-contract.ts            Client-to-gateway contract and limits
 │   ├── station-contract.ts       Station service contract
 │   ├── notify-contract.ts        Alerts contract
+│   ├── report-contract.ts        Issue report contract
 │   └── cities.ts                 City catalogue for search pages (generated)
 ├── src/
 │   ├── app/                      App shell, providers, update manager, error boundary, weather context
@@ -609,7 +625,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │   │   ├── notify/               Notification permission, push subscription and sync
 │   │   └── lib/                  HTTP with timeouts and typed failures
 │   ├── features/                 Today, Outlook, Assistant, Places, Settings, onboarding,
-│   │                             help sheets, sky renderer, icon set, app shell
+│   │                             help sheets, report form, sky renderer, icon set, app shell
 │   ├── hooks/                    Data, device, speech, geolocation, alerts and assistant hooks
 │   ├── state/                    Preferences, places, navigation and chat stores
 │   ├── ui/                       Design-system primitives
@@ -619,7 +635,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 ├── public/                       Icons, splash, share image, city-page stylesheet and push handler
 ├── scripts/                      Icon, share-image and city-catalogue generators
 ├── dev/
-│   ├── ai-gateway-dev.ts         Runs the AI gateway, station and alerts services inside the dev server
+│   ├── ai-gateway-dev.ts         Runs the AI gateway, station, alerts and report services inside the dev server
 │   └── seo-plugin.ts             Site address, Search Console tag, sitemap.xml and robots.txt
 ├── docs/screenshots/             README imagery
 ├── netlify.toml                  Build, functions and security headers

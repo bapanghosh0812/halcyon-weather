@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'motion/react';
 import { useNav, type Sheet } from '@/state/nav.ts';
 import { DaySheet } from '../forecast/DaySheet.tsx';
+import { ReportSheet } from './ReportSheet.tsx';
 import { GlossarySheet, HelpSheet, InstallSheet, MetricSheet, PrivacySheet, WhatsNewSheet } from './Sheets.tsx';
 
 function renderSheet(sheet: Sheet, key: string, onClose: () => void) {
@@ -19,6 +20,8 @@ function renderSheet(sheet: Sheet, key: string, onClose: () => void) {
       return <InstallSheet key={key} onClose={onClose} />;
     case 'whatsnew':
       return <WhatsNewSheet key={key} onClose={onClose} />;
+    case 'report':
+      return <ReportSheet key={key} onClose={onClose} />;
   }
 }
 

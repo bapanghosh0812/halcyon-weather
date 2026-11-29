@@ -1,6 +1,8 @@
 import { registerSW } from 'virtual:pwa-register';
 import { create } from 'zustand';
+import { isStandalone } from '@/hooks/useDevice.ts';
 import { toast } from '@/ui/toast-store.ts';
+import { isFirstLaunchOfVersion } from './versionNotes.ts';
 
 /**
  * Keeps every installed copy of Halcyon on the latest version.
@@ -12,6 +14,7 @@ import { toast } from '@/ui/toast-store.ts';
  * - One found mid-use waits (with a banner) and installs the next time the
  *   app goes to the background, so nobody loses what they were doing.
  * - Settings offers a manual "Check for updates" that installs at once.
+ * - The first launch on every new version opens "What's new".
  */
 
 export type UpdateStatus = 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'unsupported' | 'error';
@@ -30,7 +33,6 @@ const FRESH_START = 15_000;
 const AUTO_INSTALL_GAP = 2 * 60_000;
 const AUTO_KEY = 'halcyon.autoInstallAt';
 const CHECKED_KEY = 'halcyon.updateCheckedAt';
-const VERSION_KEY = 'halcyon.version';
 
 function readNumber(key: string): number | null {
   try {
@@ -141,16 +143,15 @@ function onNewVersion(): void {
   if ((Date.now() - resumedAt < FRESH_START || document.visibilityState === 'hidden') && autoInstallAllowed()) void installUpdate();
 }
 
-/** Greets the first launch after an update with a toast and the release notes. */
+/** Greets the first launch after every update with a toast and the release notes. */
 function announceNewVersion(onAnnounce: () => void): void {
-  let previous: string | null;
+  let storage: Storage;
   try {
-    previous = window.localStorage.getItem(VERSION_KEY);
+    storage = window.localStorage;
   } catch {
-    previous = null;
+    return;
   }
-  write(VERSION_KEY, __APP_VERSION__);
-  if (previous && previous !== __APP_VERSION__) {
+  if (isFirstLaunchOfVersion(storage, __APP_VERSION__, isStandalone())) {
     toast(`Halcyon updated to version ${__APP_VERSION__}`, 'success');
     onAnnounce();
   }

@@ -7,6 +7,15 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.3.0',
+    date: '29 November 2026',
+    items: [
+      'Report an issue right from Halcyon AI: tap Report at the top, and you get an email confirmation with a reference number.',
+      'After every update, What’s new opens by itself, in the installed app too, so you always see what changed.',
+      'Halcyon has a new home at halcyonweather.com. Your installed app keeps working as before.',
+    ],
+  },
+  {
     version: '1.2.1',
     date: '29 November 2026',
     items: [

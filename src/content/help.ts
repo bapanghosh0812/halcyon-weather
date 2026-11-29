@@ -41,6 +41,10 @@ export const FAQ: FaqEntry[] = [
     a: 'Halcyon updates itself. New versions download in the background and install the moment you open the app, or when you leave it if you were busy. Settings → App updates shows your version and lets you check at any time.',
   },
   {
+    q: 'How do I report a problem or suggest an idea?',
+    a: 'Open Ask and tap Report at the top right (it is also in this help centre). Choose a topic, say what happened and add your email. The Halcyon team receives it straight away, and you get a confirmation email with a reference number. Your email is used only to reply about that report.',
+  },
+  {
     q: 'How do I clear my data?',
     a: 'Settings → Privacy & data lets you clear the conversation, remove saved places or reset Halcyon completely.',
   },

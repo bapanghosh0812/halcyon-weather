@@ -5,6 +5,7 @@ import type { IncomingMessage } from 'node:http';
 import type { Plugin } from 'vite';
 import type { handleAiRequest as HandleAiRequest } from '../netlify/lib/gateway.ts';
 import type { handleNotifyRequest as HandleNotifyRequest } from '../netlify/lib/push.ts';
+import type { handleReportRequest as HandleReportRequest } from '../netlify/lib/report.ts';
 import type { handleStationRequest as HandleStationRequest } from '../netlify/lib/station.ts';
 
 /**
@@ -81,6 +82,21 @@ export function aiGatewayDev(): Plugin {
           res.end(await response.text());
         } catch (error) {
           server.config.logger.error(`[notify-dev] ${error instanceof Error ? error.message : String(error)}`);
+          res.statusCode = 500;
+          res.end();
+        }
+      });
+
+      // Issue reports in development send real email when SMTP_USER and SMTP_PASS are in .env.local.
+      server.middlewares.use('/api/report', async (req, res) => {
+        try {
+          const { handleReportRequest } = (await server.ssrLoadModule('/netlify/lib/report.ts')) as { handleReportRequest: typeof HandleReportRequest };
+          const response = await handleReportRequest(toFetchRequest(req, '/api/report'), { env });
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(await response.text());
+        } catch (error) {
+          server.config.logger.error(`[report-dev] ${error instanceof Error ? error.message : String(error)}`);
           res.statusCode = 500;
           res.end();
         }

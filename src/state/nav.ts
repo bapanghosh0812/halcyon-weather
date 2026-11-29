@@ -25,7 +25,8 @@ export type Sheet =
   | { kind: 'glossary' }
   | { kind: 'privacy' }
   | { kind: 'install' }
-  | { kind: 'whatsnew' };
+  | { kind: 'whatsnew' }
+  | { kind: 'report' };
 
 interface NavState {
   tab: Tab;

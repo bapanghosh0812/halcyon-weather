@@ -153,6 +153,9 @@ export function HelpSheet({ onClose }: SheetProps) {
         <Button variant="quiet" block onClick={() => openSheet({ kind: 'glossary' })}>
           Open the weather glossary
         </Button>
+        <Button variant="quiet" block onClick={() => openSheet({ kind: 'report' })}>
+          Report an issue
+        </Button>
       </div>
     </Sheet>
   );
@@ -183,6 +186,9 @@ export function PrivacySheet({ onClose }: SheetProps) {
         </li>
         <li>
           <strong>Alerts are opt-in.</strong> Only when you turn them on does Halcyon’s server keep your browser’s push address, your alert place rounded to about 1 km and your alert choices. Turning alerts off deletes them.
+        </li>
+        <li>
+          <strong>Reports go by email.</strong> When you report an issue, your message, your email and, if you leave them attached, the app details are emailed to the Halcyon team. They are not stored on Halcyon’s server.
         </li>
         <li>
           <strong>AI keys never reach the browser.</strong> Cloud AI runs through a server function that holds the provider key, validates every request, limits its size and rate-limits each visitor.

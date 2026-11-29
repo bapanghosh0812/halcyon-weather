@@ -5,6 +5,7 @@ import {
   Car,
   Check,
   Copy,
+  Flag,
   Mic,
   MicOff,
   Shirt,
@@ -102,6 +103,7 @@ export function AssistantScreen() {
   const clear = useChat((s) => s.clear);
   const pendingPrompt = useNav((s) => s.pendingPrompt);
   const consumePrompt = useNav((s) => s.consumePrompt);
+  const openSheet = useNav((s) => s.openSheet);
   const haptic = useHaptics();
   const speaker = useSpeaker(ai.language);
   const [draft, setDraft] = useState('');
@@ -164,21 +166,32 @@ export function AssistantScreen() {
             {mode === 'cloud' ? 'Cloud AI with live forecast context' : cloudConfigured && !ai.cloud ? 'On-device only (cloud AI off in Settings)' : 'On-device intelligence, works offline'}
           </p>
         </div>
-        {!empty ? (
+        <div className={styles.actions}>
+          {!empty ? (
+            <button
+              type="button"
+              className={styles.clear}
+              onClick={() => {
+                stop();
+                speaker.stop();
+                clear();
+                toast('Conversation cleared');
+              }}
+              aria-label="Clear conversation"
+            >
+              <Trash2 aria-hidden="true" />
+            </button>
+          ) : null}
           <button
             type="button"
-            className={styles.clear}
-            onClick={() => {
-              stop();
-              speaker.stop();
-              clear();
-              toast('Conversation cleared');
-            }}
-            aria-label="Clear conversation"
+            className={empty ? styles.report : `${styles.report} ${styles.reportCompact}`}
+            onClick={() => openSheet({ kind: 'report' })}
+            aria-label="Report an issue"
           >
-            <Trash2 aria-hidden="true" />
+            <Flag aria-hidden="true" />
+            <span>Report</span>
           </button>
-        ) : null}
+        </div>
       </header>
 
       <div className={styles.tools} role="toolbar" aria-label="Quick questions">

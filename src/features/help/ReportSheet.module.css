@@ -1,0 +1,164 @@
+.form {
+  display: grid;
+  gap: var(--s2);
+}
+
+.fieldset {
+  margin: 0 0 var(--s3);
+  padding: 0;
+  border: 0;
+}
+
+.label {
+  display: block;
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 560;
+}
+
+.optional {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topic {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition:
+    background-color var(--dur-base),
+    color var(--dur-base);
+}
+
+.topic:hover {
+  color: var(--text);
+}
+
+.topicOn {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+  font-weight: 620;
+}
+
+.textarea,
+.input {
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.textarea {
+  min-height: 120px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.input {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.textarea:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+.counter {
+  margin: -2px 0 var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-align: right;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+
+@media (min-width: 520px) {
+  .row {
+    grid-template-columns: 1.4fr 1fr;
+  }
+}
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.error {
+  margin: var(--s2) 0 0;
+  color: var(--warn);
+  font-size: var(--fs-sm);
+}
+
+.fine {
+  margin-top: var(--s2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.done {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  padding: var(--s4) 0 var(--s2);
+  text-align: center;
+}
+
+.doneIcon {
+  width: 52px;
+  height: 52px;
+  color: var(--good);
+}
+
+.doneTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+}
+
+.reference {
+  color: var(--text-2);
+}
+
+.reference strong {
+  color: var(--text);
+  font-family: var(--font-numeric);
+  letter-spacing: 0.02em;
+}
+
+.muted {
+  max-width: 36ch;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
