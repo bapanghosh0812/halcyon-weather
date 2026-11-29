@@ -2,6 +2,7 @@ import { createHash, randomInt } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { EMAIL_PATTERN, REPORT_MAX_BYTES, reportRequestSchema, type ReportResponse } from '../../shared/report-contract.ts';
 import { safeParse } from '../../shared/schema.ts';
+import { SITE_URL } from '../../shared/site.ts';
 import { jsonStore, type JsonStore } from './blobs.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
@@ -108,7 +109,7 @@ export function makeTicket(now: number): string {
   return `HAL-${stamp}-${code}`;
 }
 
-const siteUrl = (env: Env) => (env.SITE_URL || env.URL || 'https://halcyonweather.com').replace(/\/$/, '');
+const siteUrl = (env: Env) => (env.SITE_URL || SITE_URL).replace(/\/$/, '');
 
 let cachedLogo: Uint8Array | undefined;
 

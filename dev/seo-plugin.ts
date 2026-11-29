@@ -1,13 +1,14 @@
 import type { Plugin } from 'vite';
 import { CITIES } from '../shared/cities.ts';
+import { SITE_URL } from '../shared/site.ts';
 
 /**
  * Build-time SEO: absolute URLs in index.html, robots.txt and a sitemap that
- * lists every city page. The site URL comes from Netlify's `URL` variable, so
- * a custom domain is picked up automatically on the next deploy.
+ * lists every city page, all on the public address (SITE_URL, or Halcyon's own
+ * address by default).
  */
 export function seoFiles(): Plugin {
-  const site = (process.env.SITE_URL || process.env.URL || 'https://halcyonweather.com').replace(/\/$/, '');
+  const site = (process.env.SITE_URL || SITE_URL).replace(/\/$/, '');
   const verification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 
   return {

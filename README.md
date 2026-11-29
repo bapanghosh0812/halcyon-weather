@@ -543,7 +543,7 @@ All variables are read on the server. Only the VAPID public key and the Search C
 | `AI_MODEL` | Optional | Overrides the default model of the chosen provider. |
 | `ALLOWED_ORIGINS` | Optional | Extra comma-separated origins allowed to call the gateway, such as a custom domain alias. The site's own URLs are allowed automatically. |
 | `WAQI_TOKEN` | Recommended | Free [World Air Quality Index token](https://aqicn.org/data-platform/token). Enables measured AQI from the nearest monitoring station in the app and on city pages. |
-| `SITE_URL` | Optional | Public address for canonical links, the sitemap and previews, such as a custom domain. Defaults to Netlify's own URL. |
+| `SITE_URL` | Optional | Public address for canonical links, the sitemap, previews and the links in emails and alerts. Defaults to `https://halcyonweather.com` (in `shared/site.ts`); set it when deploying under another address. |
 | `GOOGLE_SITE_VERIFICATION` | Optional | The `content` value of Google Search Console's HTML-tag verification; injected into the home page at build time. |
 | `CPCB_API_KEY` | Recommended for India | Free [data.gov.in](https://data.gov.in) API key. Enables the official CPCB 24-hour AQI from the nearest government monitor. Kept secret on the server. |
 | `CPCB_RELAY_URL` | With `CPCB_API_KEY` | URL of the Supabase relay that downloads CPCB data from Mumbai, such as `https://<project>.supabase.co/functions/v1/cpcb-relay`. See [CPCB relay](#cpcb-relay-in-mumbai). |

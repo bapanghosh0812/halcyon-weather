@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import webpush from 'web-push';
 import { NOTIFY_MAX_BYTES, subscribeSchema, unsubscribeSchema, type PushPayload, type SubscribeRequest } from '../../shared/notify-contract.ts';
 import { safeParse } from '../../shared/schema.ts';
+import { SITE_URL } from '../../shared/site.ts';
 import { emptyAlertState, loadAlertData, planAlerts, type AlertData, type AlertState } from './alerts.ts';
 import { jsonStore, type JsonStore } from './blobs.ts';
 import { nearestCpcb, readCpcb, withBudget, type CpcbStation } from './cpcb.ts';
@@ -35,7 +36,7 @@ export function vapidFrom(env: Env): Vapid | null {
   const publicKey = env.VAPID_PUBLIC_KEY?.trim();
   const privateKey = env.VAPID_PRIVATE_KEY?.trim();
   if (!publicKey || !privateKey) return null;
-  const site = env.SITE_URL || env.URL || 'https://halcyonweather.com';
+  const site = env.SITE_URL || SITE_URL;
   return { publicKey, privateKey, subject: env.VAPID_SUBJECT?.trim() || site };
 }
 
