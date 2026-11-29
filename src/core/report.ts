@@ -1,16 +1,12 @@
 import { REPORT_ENDPOINT, reportResponseSchema, reportStatusSchema, type ReportRequest, type ReportResponse } from '@shared/report-contract.ts';
 import { safeParse } from '@shared/schema.ts';
+import { readStatus, StatusUnavailable } from '@/core/lib/serverStatus.ts';
 
-/** Whether this deployment can deliver reports by email. */
+/** Whether this deployment can deliver reports by email. Throws StatusUnavailable when the server can't be reached. */
 export async function fetchReportStatus(signal?: AbortSignal): Promise<boolean> {
-  try {
-    const response = await fetch(REPORT_ENDPOINT, { headers: { accept: 'application/json' }, ...(signal ? { signal } : {}) });
-    if (!response.ok) return false;
-    const parsed = safeParse(reportStatusSchema, await response.json());
-    return parsed.ok && parsed.value.enabled;
-  } catch {
-    return false;
-  }
+  const parsed = safeParse(reportStatusSchema, await readStatus(REPORT_ENDPOINT, signal));
+  if (!parsed.ok) throw new StatusUnavailable('The report status was not understood.');
+  return parsed.value.enabled;
 }
 
 export class ReportError extends Error {}

@@ -185,13 +185,13 @@ function AlertsGroup() {
       toast('Add a place or use your location first, so Halcyon knows where to watch.', 'warning');
       return;
     }
-    if (!configured || !status.data?.publicKey) {
+    if (status.data && !configured) {
       toast('Alerts aren’t available on this server yet.', 'warning');
       return;
     }
     setWorking(true);
     try {
-      const result = await turnOnAlerts(status.data.publicKey);
+      const result = await turnOnAlerts(status.data?.enabled ? status.data.publicKey : undefined);
       if (result.ok) toast(`Alerts are on for ${result.placeName}`, 'success');
       else toast(result.message, 'warning');
     } finally {
@@ -204,16 +204,18 @@ function AlertsGroup() {
       <Switch
         label="Weather alerts"
         description={
-          status.isLoading
-            ? 'Checking availability…'
-            : !configured
-              ? 'Alerts aren’t set up on this server yet.'
-              : place
+          !status.data && status.isError
+            ? 'Can’t reach Halcyon’s server right now. It keeps trying by itself.'
+            : !status.data
+              ? 'Checking availability…'
+              : !configured
+                ? 'Alerts aren’t set up on this server yet.'
+                : place
                 ? `For ${place.name}. A morning and evening brief, plus rain, storms and poor air when they matter.`
                 : 'Add a place or use your location first.'
         }
         checked={alerts.enabled && permission === 'granted'}
-        disabled={working || (!configured && !alerts.enabled)}
+        disabled={working || (status.data !== undefined && !configured && !alerts.enabled)}
         onChange={(on) => void toggle(on)}
       />
       {permission === 'denied' ? (
@@ -305,11 +307,13 @@ export function SettingsScreen() {
   const haptic = useHaptics();
   const u = prefs.units;
 
-  const cloudDescription = status.isLoading
-    ? 'Checking availability…'
-    : status.data?.enabled
-      ? 'Open-ended questions use the secure cloud model with your live forecast as context.'
-      : 'Cloud AI isn’t configured for this deployment, so the on-device engine answers everything.';
+  const cloudDescription = status.data?.enabled
+    ? 'Open-ended questions use the secure cloud model with your live forecast as context.'
+    : status.data
+      ? 'Cloud AI isn’t configured for this deployment, so the on-device engine answers everything.'
+      : status.isError
+        ? 'Can’t reach Halcyon’s server right now, so the on-device engine answers. Cloud AI comes back by itself.'
+        : 'Checking availability…';
 
   return (
     <Screen label="Settings">

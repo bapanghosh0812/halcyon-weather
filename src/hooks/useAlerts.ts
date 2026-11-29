@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { create } from 'zustand';
+import { StatusUnavailable, STATUS_QUERY } from '@/core/lib/serverStatus.ts';
 import { alertsSupport, enableAlerts, fetchNotifyStatus, notificationPermission, syncAlerts, type AlertTarget } from '@/core/notify/push.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { TABS, useNav, type Tab } from '@/state/nav.ts';
@@ -10,7 +11,7 @@ import { usePrefs } from '@/state/prefs.ts';
 
 /** Whether this deployment can send alerts, and the key browsers subscribe with. */
 export function useNotifyStatus() {
-  return useQuery({ queryKey: ['notify-status'], queryFn: ({ signal }) => fetchNotifyStatus(signal), staleTime: 60 * 60_000, retry: 1 });
+  return useQuery({ queryKey: ['notify-status'], queryFn: ({ signal }) => fetchNotifyStatus(signal), ...STATUS_QUERY });
 }
 
 /** Alerts follow the device location, or the first saved place without one. */
@@ -33,20 +34,33 @@ export function alertTarget(place: Place, prefs: ReturnType<typeof usePrefs.getS
   };
 }
 
+const UNREACHABLE = 'Can’t reach Halcyon’s server right now. Check your connection and try again.';
+
 export type TurnOnResult = { ok: true; placeName: string } | { ok: false; reason: 'unavailable' | 'denied' | 'dismissed' | 'error'; message: string };
 
 /**
  * Asks for notification permission (must run from a tap) and switches alerts
  * on. With `all`, every kind of alert is turned on, as the welcome offer promises.
  */
-export async function turnOnAlerts(publicKey: string | undefined, { all = false } = {}): Promise<TurnOnResult> {
+export async function turnOnAlerts(knownKey: string | undefined, { all = false } = {}): Promise<TurnOnResult> {
   const support = alertsSupport();
   if (support === 'unsupported') return { ok: false, reason: 'unavailable', message: 'This browser can’t show notifications.' };
   if (support === 'needs-install') return { ok: false, reason: 'unavailable', message: 'On iPhone, add Halcyon to your Home Screen first, then turn alerts on in Settings.' };
   const places = usePlaces.getState();
   const place = places.gps ?? places.saved[0] ?? null;
   if (!place) return { ok: false, reason: 'unavailable', message: 'Add a place or use your location first, so Halcyon knows where to watch.' };
-  if (!publicKey) return { ok: false, reason: 'unavailable', message: 'Alerts aren’t available on this server yet.' };
+  let publicKey = knownKey;
+  if (!publicKey) {
+    // The status check hasn't answered yet (or failed): ask the server once more, right now.
+    try {
+      const status = await fetchNotifyStatus();
+      publicKey = status.enabled ? status.publicKey : undefined;
+    } catch (error) {
+      if (error instanceof StatusUnavailable) return { ok: false, reason: 'error', message: UNREACHABLE };
+      throw error;
+    }
+    if (!publicKey) return { ok: false, reason: 'unavailable', message: 'Alerts aren’t available on this server yet.' };
+  }
 
   const current = usePrefs.getState();
   const alerts = all ? { enabled: true, briefs: true, rain: true, severe: true, air: true } : { ...current.alerts, enabled: true };

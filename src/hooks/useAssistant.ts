@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { cleanText } from '@shared/schema.ts';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { CloudAiError, fetchAiStatus, streamCloudAnswer, trimHistory } from '@/core/assistant/cloud.ts';
+import { STATUS_QUERY } from '@/core/lib/serverStatus.ts';
 import { buildWeatherContext } from '@/core/assistant/context.ts';
 import { answerLocally } from '@/core/assistant/local.ts';
 import { newId, useChat } from '@/state/chat.ts';
@@ -15,9 +16,7 @@ export function useAiStatus() {
   return useQuery({
     queryKey: ['ai-status'],
     queryFn: ({ signal }) => fetchAiStatus(signal),
-    staleTime: 10 * 60_000,
-    retry: 0,
-    refetchOnWindowFocus: false,
+    ...STATUS_QUERY,
   });
 }
 

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Send } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { EMAIL_PATTERN, REPORT_MESSAGE, REPORT_TOPIC_LABELS, REPORT_TOPICS, type ReportContext, type ReportTopic } from '@shared/report-contract.ts';
+import { STATUS_QUERY } from '@/core/lib/serverStatus.ts';
 import { deviceSummary, fetchReportStatus, ReportError, sendReport } from '@/core/report.ts';
 import { isStandalone, useHaptics, useOnline } from '@/hooks/useDevice.ts';
 import { selectActivePlace, usePlaces } from '@/state/places.ts';
@@ -18,7 +19,7 @@ interface Sent {
 
 /** "Report an issue": a short form whose reports reach the Halcyon team by email. */
 export function ReportSheet({ onClose }: { onClose: () => void }) {
-  const status = useQuery({ queryKey: ['report-status'], queryFn: ({ signal }) => fetchReportStatus(signal), staleTime: 60 * 60_000, retry: 1 });
+  const status = useQuery({ queryKey: ['report-status'], queryFn: ({ signal }) => fetchReportStatus(signal), ...STATUS_QUERY });
   const place = usePlaces(selectActivePlace);
   const online = useOnline();
   const haptic = useHaptics();
@@ -97,7 +98,8 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
     );
   }
 
-  const unavailable = status.isFetched && status.data !== true;
+  const unavailable = status.data === false;
+  const unreachable = status.data === undefined && status.isError;
 
   return (
     <Sheet
@@ -201,6 +203,7 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
         ) : null}
         {!online ? <p className={styles.error}>You’re offline. Connect to the internet to send a report.</p> : null}
         {unavailable ? <p className={styles.error}>Reporting isn’t available right now. Please try again later.</p> : null}
+        {online && unreachable ? <p className={styles.error}>Can’t reach Halcyon’s server right now. It keeps trying, so you can finish writing.</p> : null}
         <p className={styles.fine}>We use your email only to reply about this report.</p>
       </form>
     </Sheet>

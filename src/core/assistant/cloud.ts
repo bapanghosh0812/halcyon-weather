@@ -1,4 +1,5 @@
 import { AI_ENDPOINT, AI_LIMITS, type AiErrorBody, type AiMessage, type AiRequest, type AiStatus } from '@shared/ai-contract.ts';
+import { readStatus } from '@/core/lib/serverStatus.ts';
 
 export class CloudAiError extends Error {
   readonly code: string;
@@ -12,17 +13,10 @@ export class CloudAiError extends Error {
   }
 }
 
+/** Whether cloud AI is set up. Throws StatusUnavailable when the server can't be reached, so the check is retried. */
 export async function fetchAiStatus(signal?: AbortSignal): Promise<AiStatus> {
-  try {
-    const response = await fetch(AI_ENDPOINT, { method: 'GET', credentials: 'same-origin', headers: { accept: 'application/json' }, ...(signal ? { signal } : {}) });
-    if (!response.ok) return { enabled: false };
-    const type = response.headers.get('content-type') ?? '';
-    if (!type.includes('application/json')) return { enabled: false };
-    const body = (await response.json()) as Partial<AiStatus>;
-    return { enabled: body.enabled === true };
-  } catch {
-    return { enabled: false };
-  }
+  const body = await readStatus(AI_ENDPOINT, signal);
+  return { enabled: body.enabled === true };
 }
 
 /** Keeps the conversation within the gateway's limits, newest turns first. */

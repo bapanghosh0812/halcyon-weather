@@ -1173,6 +1173,1306 @@ export const CITIES: City[] = [
     "population": 170695
   },
   {
+    "slug": "bankura",
+    "name": "Bankura",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.232,
+    "longitude": 87.072,
+    "population": 133966
+  },
+  {
+    "slug": "purulia",
+    "name": "Purulia",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.331,
+    "longitude": 86.363,
+    "population": 122533
+  },
+  {
+    "slug": "krishnanagar",
+    "name": "Krishnanagar",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.406,
+    "longitude": 88.491,
+    "population": 145926
+  },
+  {
+    "slug": "kalyani",
+    "name": "Kalyani",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.976,
+    "longitude": 88.434,
+    "population": 93184
+  },
+  {
+    "slug": "medinipur",
+    "name": "Medinipur",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.421,
+    "longitude": 87.323,
+    "population": 153349
+  },
+  {
+    "slug": "bolpur",
+    "name": "Bolpur",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.663,
+    "longitude": 87.697,
+    "population": 70998
+  },
+  {
+    "slug": "baharampur",
+    "name": "Baharampur",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 24.105,
+    "longitude": 88.252,
+    "population": 180547
+  },
+  {
+    "slug": "raiganj",
+    "name": "Raiganj",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 25.613,
+    "longitude": 88.124,
+    "population": 170252
+  },
+  {
+    "slug": "cooch-behar",
+    "name": "Cooch Behar",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 26.325,
+    "longitude": 89.445,
+    "population": 78737
+  },
+  {
+    "slug": "balurghat",
+    "name": "Balurghat",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 25.221,
+    "longitude": 88.777,
+    "population": 153279
+  },
+  {
+    "slug": "barasat",
+    "name": "Barasat",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.722,
+    "longitude": 88.482,
+    "population": 298127
+  },
+  {
+    "slug": "serampore",
+    "name": "Serampore",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.753,
+    "longitude": 88.342,
+    "population": 226317
+  },
+  {
+    "slug": "chandannagar",
+    "name": "Chandannagar",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.862,
+    "longitude": 88.368,
+    "population": 180623
+  },
+  {
+    "slug": "bally",
+    "name": "Bally",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.649,
+    "longitude": 88.341,
+    "population": 296973
+  },
+  {
+    "slug": "bhatpara",
+    "name": "Bhatpara",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.866,
+    "longitude": 88.401,
+    "population": 483129
+  },
+  {
+    "slug": "naihati",
+    "name": "Naihati",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.894,
+    "longitude": 88.415,
+    "population": 253221
+  },
+  {
+    "slug": "uluberia",
+    "name": "Uluberia",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.476,
+    "longitude": 88.099,
+    "population": 235345
+  },
+  {
+    "slug": "tamluk",
+    "name": "Tamluk",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.301,
+    "longitude": 87.926,
+    "population": 48646
+  },
+  {
+    "slug": "contai",
+    "name": "Contai",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 21.78,
+    "longitude": 87.749,
+    "population": 88702
+  },
+  {
+    "slug": "digha",
+    "name": "Digha",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 21.628,
+    "longitude": 87.52,
+    "population": 3667
+  },
+  {
+    "slug": "raniganj",
+    "name": "Raniganj",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.615,
+    "longitude": 87.13,
+    "population": 129000
+  },
+  {
+    "slug": "kalimpong",
+    "name": "Kalimpong",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.035,
+    "longitude": 88.631,
+    "population": 43000
+  },
+  {
+    "slug": "diamond-harbour",
+    "name": "Diamond Harbour",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.193,
+    "longitude": 88.19,
+    "population": 41802
+  },
+  {
+    "slug": "bishnupur",
+    "name": "Bishnupur",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.074,
+    "longitude": 87.32,
+    "population": 64041
+  },
+  {
+    "slug": "jhargram",
+    "name": "Jhargram",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.454,
+    "longitude": 86.995,
+    "population": 57796
+  },
+  {
+    "slug": "habra",
+    "name": "Habra",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.842,
+    "longitude": 88.656,
+    "population": 139297
+  },
+  {
+    "slug": "ranaghat",
+    "name": "Ranaghat",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.176,
+    "longitude": 88.567,
+    "population": 70984
+  },
+  {
+    "slug": "kalyan",
+    "name": "Kalyan",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 19.244,
+    "longitude": 73.136,
+    "population": 1262255
+  },
+  {
+    "slug": "vasai",
+    "name": "Vasai",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 19.361,
+    "longitude": 72.796,
+    "population": 0
+  },
+  {
+    "slug": "pimpri",
+    "name": "Pimpri",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 18.619,
+    "longitude": 73.804,
+    "population": 1727692
+  },
+  {
+    "slug": "hubballi",
+    "name": "Hubballi",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 15.348,
+    "longitude": 75.134,
+    "population": 943788
+  },
+  {
+    "slug": "tiruppur",
+    "name": "Tiruppur",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 11.115,
+    "longitude": 77.355,
+    "population": 963173
+  },
+  {
+    "slug": "erode",
+    "name": "Erode",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 11.343,
+    "longitude": 77.727,
+    "population": 521891
+  },
+  {
+    "slug": "thrissur",
+    "name": "Thrissur",
+    "region": "Kerala",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 10.517,
+    "longitude": 76.217,
+    "population": 315957
+  },
+  {
+    "slug": "kollam",
+    "name": "Kollam",
+    "region": "Kerala",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 8.881,
+    "longitude": 76.585,
+    "population": 367107
+  },
+  {
+    "slug": "kannur",
+    "name": "Kannur",
+    "region": "Kerala",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 11.868,
+    "longitude": 75.358,
+    "population": 62836
+  },
+  {
+    "slug": "alappuzha",
+    "name": "Alappuzha",
+    "region": "Kerala",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 9.49,
+    "longitude": 76.326,
+    "population": 240991
+  },
+  {
+    "slug": "kottayam",
+    "name": "Kottayam",
+    "region": "Kerala",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 9.587,
+    "longitude": 76.521,
+    "population": 55374
+  },
+  {
+    "slug": "palakkad",
+    "name": "Palakkad",
+    "region": "Kerala",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 10.773,
+    "longitude": 76.654,
+    "population": 132728
+  },
+  {
+    "slug": "rajahmundry",
+    "name": "Rajahmundry",
+    "region": "Andhra Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 17.005,
+    "longitude": 81.778,
+    "population": 376333
+  },
+  {
+    "slug": "kakinada",
+    "name": "Kakinada",
+    "region": "Andhra Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 16.96,
+    "longitude": 82.238,
+    "population": 384182
+  },
+  {
+    "slug": "anantapur",
+    "name": "Anantapur",
+    "region": "Andhra Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 14.678,
+    "longitude": 77.608,
+    "population": 267161
+  },
+  {
+    "slug": "kadapa",
+    "name": "Kadapa",
+    "region": "Andhra Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 14.48,
+    "longitude": 78.823,
+    "population": 344893
+  },
+  {
+    "slug": "karimnagar",
+    "name": "Karimnagar",
+    "region": "Telangana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 18.439,
+    "longitude": 79.129,
+    "population": 289821
+  },
+  {
+    "slug": "nizamabad",
+    "name": "Nizamabad",
+    "region": "Telangana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 18.672,
+    "longitude": 78.099,
+    "population": 311152
+  },
+  {
+    "slug": "khammam",
+    "name": "Khammam",
+    "region": "Telangana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 17.248,
+    "longitude": 80.144,
+    "population": 196283
+  },
+  {
+    "slug": "bilaspur",
+    "name": "Bilaspur",
+    "region": "Chhattisgarh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.08,
+    "longitude": 82.155,
+    "population": 365579
+  },
+  {
+    "slug": "korba",
+    "name": "Korba",
+    "region": "Chhattisgarh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.346,
+    "longitude": 82.696,
+    "population": 419146
+  },
+  {
+    "slug": "durg",
+    "name": "Durg",
+    "region": "Chhattisgarh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 21.19,
+    "longitude": 81.284,
+    "population": 268000
+  },
+  {
+    "slug": "rewa",
+    "name": "Rewa",
+    "region": "Madhya Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 24.533,
+    "longitude": 81.292,
+    "population": 235654
+  },
+  {
+    "slug": "satna",
+    "name": "Satna",
+    "region": "Madhya Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 24.577,
+    "longitude": 80.827,
+    "population": 282977
+  },
+  {
+    "slug": "sagar",
+    "name": "Sagar",
+    "region": "Madhya Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.839,
+    "longitude": 78.739,
+    "population": 274556
+  },
+  {
+    "slug": "ratlam",
+    "name": "Ratlam",
+    "region": "Madhya Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.33,
+    "longitude": 75.04,
+    "population": 264914
+  },
+  {
+    "slug": "dewas",
+    "name": "Dewas",
+    "region": "Madhya Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.966,
+    "longitude": 76.055,
+    "population": 289550
+  },
+  {
+    "slug": "bhilwara",
+    "name": "Bhilwara",
+    "region": "Rajasthan",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 25.347,
+    "longitude": 74.641,
+    "population": 359483
+  },
+  {
+    "slug": "alwar",
+    "name": "Alwar",
+    "region": "Rajasthan",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.562,
+    "longitude": 76.625,
+    "population": 322568
+  },
+  {
+    "slug": "bharatpur",
+    "name": "Bharatpur",
+    "region": "Rajasthan",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.217,
+    "longitude": 77.49,
+    "population": 252838
+  },
+  {
+    "slug": "sikar",
+    "name": "Sikar",
+    "region": "Rajasthan",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.612,
+    "longitude": 75.14,
+    "population": 244497
+  },
+  {
+    "slug": "hisar",
+    "name": "Hisar",
+    "region": "Haryana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 29.154,
+    "longitude": 75.723,
+    "population": 307024
+  },
+  {
+    "slug": "rohtak",
+    "name": "Rohtak",
+    "region": "Haryana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 28.894,
+    "longitude": 76.589,
+    "population": 374292
+  },
+  {
+    "slug": "panipat",
+    "name": "Panipat",
+    "region": "Haryana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 29.387,
+    "longitude": 76.968,
+    "population": 295970
+  },
+  {
+    "slug": "karnal",
+    "name": "Karnal",
+    "region": "Haryana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 29.692,
+    "longitude": 76.984,
+    "population": 302140
+  },
+  {
+    "slug": "ambala",
+    "name": "Ambala",
+    "region": "Haryana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 30.361,
+    "longitude": 76.798,
+    "population": 195153
+  },
+  {
+    "slug": "sonipat",
+    "name": "Sonipat",
+    "region": "Haryana",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 28.995,
+    "longitude": 77.019,
+    "population": 289333
+  },
+  {
+    "slug": "patiala",
+    "name": "Patiala",
+    "region": "Punjab",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 30.336,
+    "longitude": 76.392,
+    "population": 446246
+  },
+  {
+    "slug": "bathinda",
+    "name": "Bathinda",
+    "region": "Punjab",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 30.207,
+    "longitude": 74.939,
+    "population": 285788
+  },
+  {
+    "slug": "mohali",
+    "name": "Mohali",
+    "region": "Punjab",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 30.68,
+    "longitude": 76.722,
+    "population": 166864
+  },
+  {
+    "slug": "firozabad",
+    "name": "Firozabad",
+    "region": "Uttar Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.151,
+    "longitude": 78.398,
+    "population": 306409
+  },
+  {
+    "slug": "mathura",
+    "name": "Mathura",
+    "region": "Uttar Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.492,
+    "longitude": 77.674,
+    "population": 441000
+  },
+  {
+    "slug": "ayodhya",
+    "name": "Ayodhya",
+    "region": "Uttar Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 26.799,
+    "longitude": 82.205,
+    "population": 53293
+  },
+  {
+    "slug": "shahjahanpur",
+    "name": "Shahjahanpur",
+    "region": "Uttar Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.882,
+    "longitude": 79.909,
+    "population": 320434
+  },
+  {
+    "slug": "rampur",
+    "name": "Rampur",
+    "region": "Uttar Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 28.81,
+    "longitude": 79.027,
+    "population": 296418
+  },
+  {
+    "slug": "muzaffarnagar",
+    "name": "Muzaffarnagar",
+    "region": "Uttar Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 29.471,
+    "longitude": 77.703,
+    "population": 349706
+  },
+  {
+    "slug": "mirzapur",
+    "name": "Mirzapur",
+    "region": "Uttar Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 25.145,
+    "longitude": 82.565,
+    "population": 220029
+  },
+  {
+    "slug": "haldwani",
+    "name": "Haldwani",
+    "region": "Uttarakhand",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 29.223,
+    "longitude": 79.529,
+    "population": 139497
+  },
+  {
+    "slug": "roorkee",
+    "name": "Roorkee",
+    "region": "Uttarakhand",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 29.866,
+    "longitude": 77.891,
+    "population": 103894
+  },
+  {
+    "slug": "nainital",
+    "name": "Nainital",
+    "region": "Uttarakhand",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 29.397,
+    "longitude": 79.447,
+    "population": 42309
+  },
+  {
+    "slug": "darbhanga",
+    "name": "Darbhanga",
+    "region": "Bihar",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 26.152,
+    "longitude": 85.897,
+    "population": 296039
+  },
+  {
+    "slug": "purnia",
+    "name": "Purnia",
+    "region": "Bihar",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 25.779,
+    "longitude": 87.474,
+    "population": 282248
+  },
+  {
+    "slug": "arrah",
+    "name": "Arrah",
+    "region": "Bihar",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 25.556,
+    "longitude": 84.663,
+    "population": 261430
+  },
+  {
+    "slug": "begusarai",
+    "name": "Begusarai",
+    "region": "Bihar",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 25.419,
+    "longitude": 86.134,
+    "population": 252008
+  },
+  {
+    "slug": "hazaribagh",
+    "name": "Hazaribagh",
+    "region": "Jharkhand",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.992,
+    "longitude": 85.362,
+    "population": 153595
+  },
+  {
+    "slug": "deoghar",
+    "name": "Deoghar",
+    "region": "Jharkhand",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 24.49,
+    "longitude": 86.699,
+    "population": 203123
+  },
+  {
+    "slug": "berhampur",
+    "name": "Berhampur",
+    "region": "Odisha",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 19.315,
+    "longitude": 84.793,
+    "population": 356000
+  },
+  {
+    "slug": "balasore",
+    "name": "Balasore",
+    "region": "Odisha",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 21.493,
+    "longitude": 86.933,
+    "population": 144373
+  },
+  {
+    "slug": "puri",
+    "name": "Puri",
+    "region": "Odisha",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 19.798,
+    "longitude": 85.825,
+    "population": 200564
+  },
+  {
+    "slug": "silchar",
+    "name": "Silchar",
+    "region": "Assam",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 24.827,
+    "longitude": 92.798,
+    "population": 178865
+  },
+  {
+    "slug": "dibrugarh",
+    "name": "Dibrugarh",
+    "region": "Assam",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 27.48,
+    "longitude": 94.908,
+    "population": 145488
+  },
+  {
+    "slug": "jorhat",
+    "name": "Jorhat",
+    "region": "Assam",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 26.758,
+    "longitude": 94.203,
+    "population": 126736
+  },
+  {
+    "slug": "tezpur",
+    "name": "Tezpur",
+    "region": "Assam",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 26.633,
+    "longitude": 92.8,
+    "population": 75540
+  },
+  {
+    "slug": "bhavnagar",
+    "name": "Bhavnagar",
+    "region": "Gujarat",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 21.763,
+    "longitude": 72.153,
+    "population": 605882
+  },
+  {
+    "slug": "junagadh",
+    "name": "Junagadh",
+    "region": "Gujarat",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 21.52,
+    "longitude": 70.46,
+    "population": 319462
+  },
+  {
+    "slug": "gandhinagar",
+    "name": "Gandhinagar",
+    "region": "Gujarat",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.217,
+    "longitude": 72.683,
+    "population": 292797
+  },
+  {
+    "slug": "anand",
+    "name": "Anand",
+    "region": "Gujarat",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.553,
+    "longitude": 72.955,
+    "population": 209410
+  },
+  {
+    "slug": "navsari",
+    "name": "Navsari",
+    "region": "Gujarat",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 20.942,
+    "longitude": 72.925,
+    "population": 171109
+  },
+  {
+    "slug": "vapi",
+    "name": "Vapi",
+    "region": "Gujarat",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 20.372,
+    "longitude": 72.905,
+    "population": 163630
+  },
+  {
+    "slug": "bhuj",
+    "name": "Bhuj",
+    "region": "Gujarat",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 23.254,
+    "longitude": 69.669,
+    "population": 148834
+  },
+  {
+    "slug": "akola",
+    "name": "Akola",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 20.71,
+    "longitude": 76.998,
+    "population": 428857
+  },
+  {
+    "slug": "latur",
+    "name": "Latur",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 18.397,
+    "longitude": 76.568,
+    "population": 382940
+  },
+  {
+    "slug": "dhule",
+    "name": "Dhule",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 20.901,
+    "longitude": 74.777,
+    "population": 375559
+  },
+  {
+    "slug": "ahmednagar",
+    "name": "Ahmednagar",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 19.095,
+    "longitude": 74.74,
+    "population": 350000
+  },
+  {
+    "slug": "jalgaon",
+    "name": "Jalgaon",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 21.003,
+    "longitude": 75.566,
+    "population": 460228
+  },
+  {
+    "slug": "sangli",
+    "name": "Sangli",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 16.854,
+    "longitude": 74.564,
+    "population": 601214
+  },
+  {
+    "slug": "satara",
+    "name": "Satara",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 17.686,
+    "longitude": 73.993,
+    "population": 120195
+  },
+  {
+    "slug": "ratnagiri",
+    "name": "Ratnagiri",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 16.992,
+    "longitude": 73.31,
+    "population": 76229
+  },
+  {
+    "slug": "malegaon",
+    "name": "Malegaon",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 20.55,
+    "longitude": 74.535,
+    "population": 481228
+  },
+  {
+    "slug": "bhiwandi",
+    "name": "Bhiwandi",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 19.3,
+    "longitude": 73.059,
+    "population": 874032
+  },
+  {
+    "slug": "thanjavur",
+    "name": "Thanjavur",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 10.785,
+    "longitude": 79.139,
+    "population": 291067
+  },
+  {
+    "slug": "dindigul",
+    "name": "Dindigul",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 10.369,
+    "longitude": 77.98,
+    "population": 292512
+  },
+  {
+    "slug": "nagercoil",
+    "name": "Nagercoil",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 8.179,
+    "longitude": 77.432,
+    "population": 224849
+  },
+  {
+    "slug": "kanchipuram",
+    "name": "Kanchipuram",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 12.835,
+    "longitude": 79.7,
+    "population": 221715
+  },
+  {
+    "slug": "hosur",
+    "name": "Hosur",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 12.736,
+    "longitude": 77.833,
+    "population": 229528
+  },
+  {
+    "slug": "shivamogga",
+    "name": "Shivamogga",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 13.932,
+    "longitude": 75.568,
+    "population": 322650
+  },
+  {
+    "slug": "ballari",
+    "name": "Ballari",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 15.142,
+    "longitude": 76.924,
+    "population": 410445
+  },
+  {
+    "slug": "vijayapura",
+    "name": "Vijayapura",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 16.824,
+    "longitude": 75.715,
+    "population": 327427
+  },
+  {
+    "slug": "tumakuru",
+    "name": "Tumakuru",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 13.341,
+    "longitude": 77.102,
+    "population": 307359
+  },
+  {
+    "slug": "udupi",
+    "name": "Udupi",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 13.335,
+    "longitude": 74.746,
+    "population": 165000
+  },
+  {
+    "slug": "hassan",
+    "name": "Hassan",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 13.007,
+    "longitude": 76.096,
+    "population": 155006
+  },
+  {
+    "slug": "margao",
+    "name": "Margao",
+    "region": "Goa",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 15.275,
+    "longitude": 73.958,
+    "population": 87650
+  },
+  {
+    "slug": "munnar",
+    "name": "Munnar",
+    "region": "Kerala",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 10.088,
+    "longitude": 77.062,
+    "population": 68000
+  },
+  {
+    "slug": "kodaikanal",
+    "name": "Kodaikanal",
+    "region": "Tamil Nadu",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 10.239,
+    "longitude": 77.489,
+    "population": 36501
+  },
+  {
+    "slug": "mussoorie",
+    "name": "Mussoorie",
+    "region": "Uttarakhand",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 30.455,
+    "longitude": 78.071,
+    "population": 25753
+  },
+  {
+    "slug": "dharamshala",
+    "name": "Dharamshala",
+    "region": "Himachal Pradesh",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 32.219,
+    "longitude": 76.323,
+    "population": 30000
+  },
+  {
+    "slug": "mahabaleshwar",
+    "name": "Mahabaleshwar",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 17.56,
+    "longitude": 73.4,
+    "population": 13598
+  },
+  {
+    "slug": "mount-abu",
+    "name": "Mount Abu",
+    "region": "Rajasthan",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 24.594,
+    "longitude": 72.718,
+    "population": 24981
+  },
+  {
+    "slug": "bidhannagar",
+    "name": "Bidhannagar",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.58,
+    "longitude": 88.42,
+    "population": 632000
+  },
+  {
+    "slug": "barrackpore",
+    "name": "Barrackpore",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 22.764,
+    "longitude": 88.377,
+    "population": 152000
+  },
+  {
+    "slug": "alipurduar",
+    "name": "Alipurduar",
+    "region": "West Bengal",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 26.484,
+    "longitude": 89.522,
+    "population": 127000
+  },
+  {
+    "slug": "davanagere",
+    "name": "Davanagere",
+    "region": "Karnataka",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 14.464,
+    "longitude": 75.922,
+    "population": 435000
+  },
+  {
+    "slug": "lonavala",
+    "name": "Lonavala",
+    "region": "Maharashtra",
+    "country": "India",
+    "countryCode": "IN",
+    "latitude": 18.754,
+    "longitude": 73.405,
+    "population": 57000
+  },
+  {
     "slug": "new-york",
     "name": "New York",
     "region": "New York",

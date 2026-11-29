@@ -7,6 +7,16 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.3.1',
+    date: '29 November 2026',
+    items: [
+      'Cloud AI, alerts and reports reconnect by themselves after a moment without network, instead of staying switched off.',
+      'What’s new now opens after every update.',
+      'Weather pages for 130 more cities, including Bidhannagar, Bankura, Krishnanagar and 41 places across West Bengal.',
+      'Clearer report confirmation emails, and a sharper Halcyon icon in search results.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '29 November 2026',
     items: [

@@ -1,5 +1,6 @@
 import { NOTIFY_ENDPOINT, notifyStatusSchema, type AlertPrefs, type NotifyStatus, type SubscribeRequest } from '@shared/notify-contract.ts';
 import { safeParse } from '@shared/schema.ts';
+import { readStatus, StatusUnavailable } from '@/core/lib/serverStatus.ts';
 
 /** Browser side of opt-in alerts: permission, push subscription and sync with the server. */
 
@@ -18,15 +19,11 @@ export function notificationPermission(): NotificationPermission | 'unsupported'
   return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported';
 }
 
+/** Whether alerts are set up, with the key to subscribe with. Throws StatusUnavailable when the server can't be reached. */
 export async function fetchNotifyStatus(signal?: AbortSignal): Promise<NotifyStatus> {
-  try {
-    const response = await fetch(NOTIFY_ENDPOINT, { headers: { accept: 'application/json' }, ...(signal ? { signal } : {}) });
-    if (!response.ok) return { enabled: false };
-    const parsed = safeParse(notifyStatusSchema, await response.json());
-    return parsed.ok ? parsed.value : { enabled: false };
-  } catch {
-    return { enabled: false };
-  }
+  const parsed = safeParse(notifyStatusSchema, await readStatus(NOTIFY_ENDPOINT, signal));
+  if (!parsed.ok) throw new StatusUnavailable('The alerts status was not understood.');
+  return parsed.value;
 }
 
 function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
