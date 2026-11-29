@@ -182,6 +182,8 @@ describe('shared snapshot and the Mumbai relay', () => {
     const env = { CPCB_API_KEY: 'key', CPCB_RELAY_URL: RELAY };
     const first = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env, waitUntil: (p) => background.push(p) });
     expect(first.headers.get('x-halcyon-cpcb')).toBe('waiting for the first refresh');
+    // Without the official reading the answer is incomplete, so the CDN keeps it only for a minute.
+    expect(first.headers.get('netlify-cdn-cache-control')).toBe('public, s-maxage=60');
     expect(background).toHaveLength(1);
     await Promise.all(background);
 
@@ -190,10 +192,22 @@ describe('shared snapshot and the Mumbai relay', () => {
     const body = (await response.json()) as { official: { name: string; aqi: number } | null };
     expect(body.official).toMatchObject({ name: 'Victoria, Kolkata (WBPCB)', aqi: 110 });
     expect(response.headers.get('x-halcyon-cpcb')).toMatch(/^ok: 1 stations/);
+    expect(response.headers.get('netlify-cdn-cache-control')).toBe('public, s-maxage=600, stale-while-revalidate=600');
     expect(background).toHaveLength(1);
 
     const off = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env: {} });
     expect(off.headers.get('x-halcyon-cpcb')).toBe('off: CPCB_API_KEY is not set');
+    expect(off.headers.get('netlify-cdn-cache-control')).toBe('public, s-maxage=600, stale-while-revalidate=600');
+  });
+
+  it('keeps an answer only briefly when the airport weather service was unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('busy', { status: 503 })));
+    const response = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=23.52&lon=87.31'), { env: {} });
+    const body = (await response.json()) as { weather: unknown; nearestWeather: unknown };
+    expect(body.weather).toBeNull();
+    expect(body.nearestWeather).toBeNull();
+    expect(response.headers.get('netlify-cdn-cache-control')).toBe('public, s-maxage=60');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=60');
   });
 
   it('rebuilds records from the compact rows the relay returns', () => {

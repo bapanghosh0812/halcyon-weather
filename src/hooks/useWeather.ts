@@ -46,7 +46,7 @@ export function useStation(place: Place | null) {
     staleTime: FRESH_FOR,
     refetchInterval: LIVE_INTERVAL,
     refetchIntervalInBackground: false,
-    retry: 0,
+    retry: 2,
   });
 }
 

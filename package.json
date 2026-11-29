@@ -1,7 +1,7 @@
 {
   "name": "halcyon-weather",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Halcyon — an AI-powered, installable weather experience with hyper-local forecasts, air quality, activity planning and a secure serverless AI gateway.",
   "author": "Bapan Ghosh",
   "license": "MIT",

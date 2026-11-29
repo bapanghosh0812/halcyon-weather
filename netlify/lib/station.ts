@@ -51,6 +51,8 @@ interface MetarJson {
 }
 
 export interface MetarReports {
+  /** False when the airport weather service could not be reached. */
+  ok: boolean;
   /** The closest report recent enough to correct the forecast with. */
   live: StationWeather | null;
   /** The closest station that reported in the last 12 hours, with its latest report time. */
@@ -71,7 +73,7 @@ export async function metarReports(lat: number, lon: number, now = Date.now() / 
   const d = 0.35;
   const bbox = [lat - d, lon - d, lat + d, lon + d].map((v) => v.toFixed(3)).join(',');
   const data = await getJson(`${METAR_URL}?bbox=${bbox}&format=json&hours=12`, 8000);
-  if (!Array.isArray(data)) return { live: null, latest: null };
+  if (!Array.isArray(data)) return { ok: false, live: null, latest: null };
 
   let best: StationWeather | null = null;
   let latest: WeatherStationInfo | null = null;
@@ -112,7 +114,7 @@ export async function metarReports(lat: number, lon: number, now = Date.now() / 
       ...(typeof raw.wxString === 'string' && raw.wxString ? { conditions: raw.wxString.slice(0, 40) } : {}),
     };
   }
-  return { live: best, latest };
+  return { ok: true, live: best, latest };
 }
 
 interface WaqiFeedJson {
@@ -214,23 +216,27 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     const token = env.WAQI_TOKEN?.trim();
     const cpcbKey = env.CPCB_API_KEY?.trim();
     const localDev = env.HALCYON_LOCAL_DEV === 'true';
-    // Production reads the snapshot the scheduled job keeps fresh; local development downloads directly.
-    const cpcbState = cpcbKey && !localDev ? await withBudget(readCpcb(), 3000) : null;
-    // The scheduled job normally keeps the snapshot fresh; if it is old or missing, this request starts a refresh.
-    if (cpcbKey && !localDev && waitUntil && cpcbNeedsRefresh(cpcbState)) {
-      waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
-    }
-    const [metar, air, devStations] = await Promise.all([
+    // Production reads the snapshot the scheduled job keeps fresh (alongside the other lookups, with time
+    // for a cold start); local development downloads directly.
+    const [cpcbState, metar, air, devStations] = await Promise.all([
+      cpcbKey && !localDev ? withBudget(readCpcb(), 6000) : Promise.resolve(null),
       metarReports(rLat, rLon),
       token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null),
       cpcbKey && localDev ? cpcbForLocalDev(cpcbKey) : Promise.resolve(null),
     ]);
+    // The scheduled job normally keeps the snapshot fresh; if it is old or missing, this request starts a refresh.
+    if (cpcbKey && !localDev && waitUntil && cpcbNeedsRefresh(cpcbState)) {
+      waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
+    }
     const official = nearestCpcb(rLat, rLon, cpcbState?.snapshot?.stations ?? devStations);
     const weather = metar.live;
     const body: StationResponse = { weather, air, official, nearestWeather: weather ? null : metar.latest };
+    // A lookup that failed (airport service unreachable, CPCB snapshot not read in time) is kept only briefly,
+    // so the next visitor gets the full answer instead of the gap for the next 10 to 20 minutes.
+    const partial = !metar.ok || (Boolean(cpcbKey) && !localDev && !cpcbState?.snapshot);
     return json(200, body, {
-      'cache-control': 'public, max-age=300',
-      'netlify-cdn-cache-control': 'public, s-maxage=600, stale-while-revalidate=600',
+      'cache-control': partial ? 'public, max-age=60' : 'public, max-age=300',
+      'netlify-cdn-cache-control': partial ? 'public, s-maxage=60' : 'public, s-maxage=600, stale-while-revalidate=600',
       'netlify-vary': 'query=lat|lon',
       'x-halcyon-cpcb': headerSafe(localDev ? `local: ${devStations ? `${devStations.length} stations` : 'unavailable'}` : describeCpcb(Boolean(cpcbKey), cpcbState)),
     });

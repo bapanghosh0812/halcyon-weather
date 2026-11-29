@@ -151,7 +151,7 @@ function LiveLine({ a }: { a: Analysis }) {
       {a.observation
         ? ` Live from ${stationLabel(a.observation.stationName)} station, ${a.observation.distanceKm} km away.`
         : a.nearestStation
-          ? ` ${stationLabel(a.nearestStation.name)} station (${a.nearestStation.distanceKm} km) isn’t reporting right now, so this is the forecast.`
+          ? ` ${stationLabel(a.nearestStation.name)} station isn’t reporting right now, last reported ${relativeFromNow(a.nearestStation.observedAt * 1000, nowMs)}, so this is the forecast.`
           : ''}
     </p>
   );

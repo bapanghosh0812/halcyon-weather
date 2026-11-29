@@ -12,7 +12,10 @@ import { currentFiles, isFirstLaunchAfterUpdate, noteUpdateInstalling } from './
  * - A new version found right after opening is installed straight away,
  *   before the person has started doing anything.
  * - One found mid-use waits (with a banner) and installs the next time the
- *   app goes to the background, so nobody loses what they were doing.
+ *   app goes to the background, so nobody loses what they were doing. On a
+ *   desktop, where a window can stay open for hours, switching to another
+ *   window for a few seconds or leaving Halcyon untouched for two minutes
+ *   counts as leaving it.
  * - Settings offers a manual "Check for updates" that installs at once.
  * - The first launch after every update opens "What's new".
  */
@@ -28,7 +31,11 @@ interface UpdateState {
 }
 
 const CHECK_EVERY = 30 * 60_000;
-const FRESH_START = 15_000;
+const FRESH_START = 30_000;
+/** A desktop window nobody has touched for this long is treated as left. */
+const IDLE_INSTALL = 2 * 60_000;
+/** How long another window must stay in front before an update installs. */
+const AWAY_INSTALL = 3_000;
 /** Automatic installs are spaced out, so a version that cannot take over never causes a reload loop. */
 const AUTO_INSTALL_GAP = 2 * 60_000;
 const AUTO_KEY = 'halcyon.autoInstallAt';
@@ -88,6 +95,18 @@ function waitForInstalled(reg: ServiceWorkerRegistration, timeoutMs: number): Pr
   });
 }
 
+/**
+ * True while switching versions would lose something: a field being typed in,
+ * or unsent text in any box (a report, a question, a search). Automatic
+ * installs wait for a quieter moment; Settings can still install at once.
+ */
+export function busyHere(doc: Document = document): boolean {
+  const active = doc.activeElement;
+  if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || (active instanceof HTMLElement && active.isContentEditable)) return true;
+  const boxes = doc.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input[type="text"], input[type="email"], input[type="search"], input:not([type])');
+  return Array.from(boxes).some((box) => box.tabIndex >= 0 && box.value.trim().length > 0);
+}
+
 function autoInstallAllowed(): boolean {
   try {
     const last = Number(window.sessionStorage.getItem(AUTO_KEY));
@@ -145,7 +164,7 @@ export async function checkForUpdates({ manual = false } = {}): Promise<UpdateSt
 function onNewVersion(): void {
   useUpdates.setState({ available: true, status: 'available' });
   // Just opened or just came back: install now, before anything is in progress.
-  if ((Date.now() - resumedAt < FRESH_START || document.visibilityState === 'hidden') && autoInstallAllowed()) void installUpdate();
+  if ((Date.now() - resumedAt < FRESH_START || document.visibilityState === 'hidden') && !busyHere() && autoInstallAllowed()) void installUpdate();
 }
 
 /** Greets the first launch after every update with a toast and the release notes. */
@@ -192,11 +211,39 @@ export function startUpdates(onAnnounce: () => void): void {
     if (document.visibilityState === 'visible') {
       resumedAt = Date.now();
       void checkForUpdates();
-    } else if (useUpdates.getState().available && autoInstallAllowed()) {
+    } else if (useUpdates.getState().available && !busyHere() && autoInstallAllowed()) {
       // Leaving the app is the quietest moment to switch versions.
       void installUpdate();
     }
   });
+
+  // Desktop: coming back to the window counts as returning to the app...
+  let awayTimer: number | undefined;
+  window.addEventListener('focus', () => {
+    window.clearTimeout(awayTimer);
+    const last = useUpdates.getState().lastCheckedAt;
+    if (!last || Date.now() - last > 5 * 60_000) {
+      resumedAt = Date.now();
+      void checkForUpdates();
+    }
+  });
+  // ...and another window staying in front for a few seconds counts as leaving it.
+  window.addEventListener('blur', () => {
+    window.clearTimeout(awayTimer);
+    awayTimer = window.setTimeout(() => {
+      if (!document.hasFocus() && useUpdates.getState().available && !busyHere() && autoInstallAllowed()) void installUpdate();
+    }, AWAY_INSTALL);
+  });
+  // A window left untouched for a while is also a quiet moment, unless someone is typing.
+  let lastActiveAt = Date.now();
+  const markActive = () => {
+    lastActiveAt = Date.now();
+  };
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) window.addEventListener(type, markActive, { passive: true, capture: true });
+  window.setInterval(() => {
+    if (!useUpdates.getState().available || Date.now() - lastActiveAt < IDLE_INSTALL || busyHere()) return;
+    if (autoInstallAllowed()) void installUpdate();
+  }, 30_000);
 }
 
 export function deferUpdateBanner(): void {

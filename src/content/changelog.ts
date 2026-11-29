@@ -7,6 +7,15 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.4.1',
+    date: '30 November 2026',
+    items: [
+      'When the nearest airport station is closed for the night, the line under the temperature names it and says when it last reported, and keeps that time up to date.',
+      'Official CPCB air quality now shows reliably on every device, day and night.',
+      'Updates reach desktop apps and browser tabs too: Halcyon switches to the new version when you step away from the window, never while you are typing.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '30 November 2026',
     items: [
