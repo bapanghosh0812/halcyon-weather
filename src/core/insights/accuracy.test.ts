@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nearestMetar, nearestWaqi } from '../../../netlify/lib/station.ts';
+import { metarReports, nearestMetar, nearestWaqi } from '../../../netlify/lib/station.ts';
 import type { AirQuality } from '../weather/model.ts';
 import { indiaAqi, indiaSubIndex, resolveAqi, scaleForCountry, usIndexToConcentration } from './aqi.ts';
 import { apparentTemperature, applyObservation, humidityFrom } from './observe.ts';
@@ -92,6 +92,24 @@ describe('nearest airport station', () => {
     const station = await nearestMetar(22.58, 88.42, now);
     expect(station).toMatchObject({ id: 'VECC', name: 'Kolkata/Bose Intl', temperature: 26, visibility: 3492, conditions: 'HZ' });
     expect(station?.distanceKm).toBeCloseTo(8.3, 0);
+  });
+
+  it('names the nearest station and its last report when it is closed for the night', async () => {
+    const now = 1_800_000_000;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json([
+          { icaoId: 'VEDG', name: 'Durgapur/Kazi Nazrul Arpt, WB, IN', lat: 23.623, lon: 87.243, obsTime: now - 5 * 3600, temp: 21 },
+          { icaoId: 'VEDG', name: 'Durgapur/Kazi Nazrul Arpt, WB, IN', lat: 23.623, lon: 87.243, obsTime: now - 6 * 3600, temp: 23 },
+          { icaoId: 'FAR1', name: 'Far Field', lat: 24.2, lon: 87.9, obsTime: now - 600, temp: 20 },
+        ]),
+      ),
+    );
+    const reports = await metarReports(23.52, 87.31, now);
+    expect(reports.live).toBeNull();
+    expect(reports.latest).toMatchObject({ id: 'VEDG', name: 'Durgapur/Kazi Nazrul Arpt', observedAt: now - 5 * 3600 });
+    expect(reports.latest?.distanceKm).toBeCloseTo(13.3, 0);
   });
 });
 

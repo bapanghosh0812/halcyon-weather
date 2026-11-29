@@ -26,6 +26,7 @@ import { useChat, type ChatMessage } from '@/state/chat.ts';
 import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { toast } from '@/ui/toast-store.ts';
+import robot from '@/assets/halcyon-ai-192.png';
 import { RichText } from './RichText.tsx';
 import styles from './Assistant.module.css';
 
@@ -42,7 +43,7 @@ const TOOLS: { label: string; prompt: string; Icon: ComponentType<SVGProps<SVGSV
 const STARTERS = ['How does my weekend look?', 'Plan a perfect evening outdoors', 'Explain today’s weather like a meteorologist', 'Will it be colder tomorrow?'];
 
 function Orb({ active }: { active: boolean }) {
-  return <span className={active ? `${styles.orb} ${styles.orbActive}` : styles.orb} aria-hidden="true" />;
+  return <img src={robot} alt="" width={46} height={46} decoding="async" className={active ? `${styles.orb} ${styles.orbActive}` : styles.orb} />;
 }
 
 function Message({ message, speakingId, onSpeak, onFollowUp, isLast }: { message: ChatMessage; speakingId: string | null; onSpeak: (m: ChatMessage) => void; onFollowUp: (q: string) => void; isLast: boolean }) {

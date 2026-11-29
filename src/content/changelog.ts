@@ -7,6 +7,14 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.4.0',
+    date: '30 November 2026',
+    items: [
+      'Halcyon AI has a new face: a friendly robot on the Ask button and beside its name.',
+      'Under the temperature, Halcyon now always names the nearest weather station, and says so plainly when it isn’t reporting (many airports close at night).',
+    ],
+  },
+  {
     version: '1.3.1',
     date: '29 November 2026',
     items: [

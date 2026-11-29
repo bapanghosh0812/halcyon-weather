@@ -1,4 +1,4 @@
-import type { StationAirReading, StationResponse, StationWeather } from '../../shared/station-contract.ts';
+import type { StationAirReading, StationResponse, StationWeather, WeatherStationInfo } from '../../shared/station-contract.ts';
 import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearestCpcb, readCpcb, refreshCpcb, withBudget } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
@@ -50,23 +50,45 @@ interface MetarJson {
   wxString?: unknown;
 }
 
+export interface MetarReports {
+  /** The closest report recent enough to correct the forecast with. */
+  live: StationWeather | null;
+  /** The closest station that reported in the last 12 hours, with its latest report time. */
+  latest: WeatherStationInfo | null;
+}
+
 /** Latest report from the nearest airport weather station (METAR), if recent and close. */
 export async function nearestMetar(lat: number, lon: number, now = Date.now() / 1000): Promise<StationWeather | null> {
+  return (await metarReports(lat, lon, now)).live;
+}
+
+/**
+ * The nearest airport weather station's reports. Many airports only report by
+ * day, so besides the live report this also names the closest station and
+ * when it last reported, which the app shows when there is no live report.
+ */
+export async function metarReports(lat: number, lon: number, now = Date.now() / 1000): Promise<MetarReports> {
   const d = 0.35;
   const bbox = [lat - d, lon - d, lat + d, lon + d].map((v) => v.toFixed(3)).join(',');
-  const data = await getJson(`${METAR_URL}?bbox=${bbox}&format=json&hours=2`, 8000);
-  if (!Array.isArray(data)) return null;
+  const data = await getJson(`${METAR_URL}?bbox=${bbox}&format=json&hours=12`, 8000);
+  if (!Array.isArray(data)) return { live: null, latest: null };
 
   let best: StationWeather | null = null;
+  let latest: WeatherStationInfo | null = null;
   for (const raw of data as MetarJson[]) {
     const sLat = num(raw.lat);
     const sLon = num(raw.lon);
     const temp = num(raw.temp);
     const obsTime = num(raw.obsTime);
     if (sLat === null || sLon === null || temp === null || obsTime === null || typeof raw.icaoId !== 'string') continue;
-    if (now - obsTime > MAX_WEATHER_AGE_S) continue;
     const distance = distanceKm(lat, lon, sLat, sLon);
-    if (distance > MAX_WEATHER_KM) continue;
+    if (distance > MAX_WEATHER_KM || now - obsTime > 12 * 3600 || obsTime > now + 600) continue;
+    const name = (typeof raw.name === 'string' ? raw.name.split(',')[0]?.trim() || raw.icaoId : raw.icaoId).slice(0, 80);
+    const rounded = Math.round(distance * 10) / 10;
+    if (!latest || rounded < latest.distanceKm - 0.01 || (Math.abs(rounded - latest.distanceKm) <= 0.01 && obsTime > latest.observedAt)) {
+      latest = { id: raw.icaoId.slice(0, 8), name, distanceKm: rounded, observedAt: obsTime };
+    }
+    if (now - obsTime > MAX_WEATHER_AGE_S) continue;
     // Prefer the closest station, then its newest report.
     if (best && (distance > best.distanceKm + 0.01 || (Math.abs(distance - best.distanceKm) <= 0.01 && obsTime <= best.observedAt))) continue;
 
@@ -75,10 +97,9 @@ export async function nearestMetar(lat: number, lon: number, now = Date.now() / 
       const n = num(v);
       return n === null ? null : Math.round(n * 1.852 * 10) / 10;
     };
-    const name = typeof raw.name === 'string' ? raw.name.split(',')[0]?.trim() || raw.icaoId : raw.icaoId;
     best = {
       id: raw.icaoId.slice(0, 8),
-      name: name.slice(0, 80),
+      name,
       distanceKm: Math.round(distance * 10) / 10,
       observedAt: obsTime,
       temperature: temp,
@@ -91,7 +112,7 @@ export async function nearestMetar(lat: number, lon: number, now = Date.now() / 
       ...(typeof raw.wxString === 'string' && raw.wxString ? { conditions: raw.wxString.slice(0, 40) } : {}),
     };
   }
-  return best;
+  return { live: best, latest };
 }
 
 interface WaqiFeedJson {
@@ -199,13 +220,14 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     if (cpcbKey && !localDev && waitUntil && cpcbNeedsRefresh(cpcbState)) {
       waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
     }
-    const [weather, air, devStations] = await Promise.all([
-      nearestMetar(rLat, rLon),
+    const [metar, air, devStations] = await Promise.all([
+      metarReports(rLat, rLon),
       token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null),
       cpcbKey && localDev ? cpcbForLocalDev(cpcbKey) : Promise.resolve(null),
     ]);
     const official = nearestCpcb(rLat, rLon, cpcbState?.snapshot?.stations ?? devStations);
-    const body: StationResponse = { weather, air, official };
+    const weather = metar.live;
+    const body: StationResponse = { weather, air, official, nearestWeather: weather ? null : metar.latest };
     return json(200, body, {
       'cache-control': 'public, max-age=300',
       'netlify-cdn-cache-control': 'public, s-maxage=600, stale-while-revalidate=600',

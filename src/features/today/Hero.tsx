@@ -129,6 +129,9 @@ export function Hero({ a }: { a: Analysis }) {
   );
 }
 
+/** Airport reports abbreviate their names ("Kolkata/Bose Intl", "Durgapur/Kazi Nazrul Arpt"); spell them out. */
+const stationLabel = (name: string) => name.replace(/\bArpt\b/g, 'Airport').replace(/\bIntl\b/g, 'International');
+
 /** How fresh the screen is: updating, updated N minutes ago, or offline. */
 function LiveLine({ a }: { a: Analysis }) {
   const { updatedAt, isFetching } = useWeather();
@@ -145,7 +148,11 @@ function LiveLine({ a }: { a: Analysis }) {
   return (
     <p className={styles.live} data-state={state} role="status" aria-live="polite">
       {status}
-      {a.observation ? ` Live from ${a.observation.stationName} station, ${a.observation.distanceKm} km away.` : ''}
+      {a.observation
+        ? ` Live from ${stationLabel(a.observation.stationName)} station, ${a.observation.distanceKm} km away.`
+        : a.nearestStation
+          ? ` ${stationLabel(a.nearestStation.name)} station (${a.nearestStation.distanceKm} km) isn’t reporting right now, so this is the forecast.`
+          : ''}
     </p>
   );
 }

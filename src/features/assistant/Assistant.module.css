@@ -59,16 +59,15 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* Halcyon AI's robot: breathes gently, and nods along while it is thinking. */
 .orb {
   grid-area: orb;
+  display: block;
   width: 46px;
   height: 46px;
   flex: none;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 40%),
-    radial-gradient(circle at 60% 70%, color-mix(in oklab, var(--accent) 80%, #8f6bff), var(--accent) 55%, color-mix(in oklab, var(--accent) 40%, #1a2350));
-  box-shadow: 0 0 28px color-mix(in oklab, var(--accent) 45%, transparent);
+  object-fit: contain;
+  filter: drop-shadow(0 5px 12px rgb(46 150 235 / 0.3));
   animation: breathe 5s ease-in-out infinite;
 }
 
@@ -495,11 +494,9 @@
   0%,
   100% {
     transform: scale(1);
-    filter: brightness(1);
   }
   50% {
     transform: scale(1.04);
-    filter: brightness(1.08);
   }
 }
 

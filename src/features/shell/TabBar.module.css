@@ -88,17 +88,15 @@
 .orb {
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 50px;
-  margin-top: -26px;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  overflow: hidden;
   border-radius: 50%;
-  color: var(--accent-ink);
-  background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 42%),
-    radial-gradient(circle at 50% 60%, var(--accent), color-mix(in oklab, var(--accent) 70%, #6b4a2a));
+  background: radial-gradient(circle at 50% 28%, #2a4b8c, #0b1430 74%);
   box-shadow:
     0 0 0 4px var(--bar),
-    0 10px 26px color-mix(in oklab, var(--accent) 45%, transparent);
+    0 8px 22px rgb(38 128 226 / 0.35);
   transition: transform var(--dur-base) var(--ease-out);
 }
 
@@ -109,12 +107,15 @@
 .centre.active .orb {
   box-shadow:
     0 0 0 4px var(--bar),
-    0 0 0 6px color-mix(in oklab, var(--accent) 45%, transparent),
-    0 10px 26px color-mix(in oklab, var(--accent) 45%, transparent);
+    0 0 0 6px rgb(92 205 255 / 0.55),
+    0 8px 22px rgb(38 128 226 / 0.35);
 }
 
-.orb svg {
-  width: 22px;
-  height: 22px;
-  stroke-width: 1.9;
+/* The robot sits a little low so its shoulders tuck behind the button's edge. */
+.orb img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  transform: translateY(5px);
+  pointer-events: none;
 }

@@ -1,6 +1,7 @@
 import { CalendarDays, MapPin, SlidersHorizontal, Sparkles, SunMedium } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { useHaptics } from '@/hooks/useDevice.ts';
+import robot from '@/assets/halcyon-ai-96.png';
 import { useNav, type Tab } from '@/state/nav.ts';
 import styles from './TabBar.module.css';
 
@@ -37,7 +38,7 @@ export function TabBar() {
               >
                 {centre ? (
                   <span className={styles.orb}>
-                    <Icon aria-hidden="true" />
+                    <img src={robot} alt="" width={40} height={40} decoding="async" />
                   </span>
                 ) : (
                   <Icon aria-hidden="true" />

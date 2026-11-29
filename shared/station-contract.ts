@@ -23,6 +23,14 @@ export const stationWeatherSchema = object({
   conditions: optional(string({ max: 40 })),
 });
 
+/** The nearest airport weather station and the time of its latest report, sent when that report is too old to use. */
+export const weatherStationSchema = object({
+  id: string({ min: 1, max: 8 }),
+  name: string({ min: 1, max: 80 }),
+  distanceKm: number({ min: 0, max: 100 }),
+  observedAt: number({ min: 0 }),
+});
+
 export const stationAirSchema = object({
   name: string({ min: 1, max: 120 }),
   distanceKm: number({ min: 0, max: 100 }),
@@ -49,9 +57,12 @@ export const stationResponseSchema = object({
   weather: nullable(stationWeatherSchema),
   air: nullable(stationAirSchema),
   official: optional(nullable(officialAirSchema)),
+  /** Only when `weather` is null: the nearest station that has reported in the last 12 hours (many airports close at night). */
+  nearestWeather: optional(nullable(weatherStationSchema)),
 });
 
 export type StationWeather = Infer<typeof stationWeatherSchema>;
 export type StationAirReading = Infer<typeof stationAirSchema>;
+export type WeatherStationInfo = Infer<typeof weatherStationSchema>;
 export type OfficialAir = Infer<typeof officialAirSchema>;
 export type StationResponse = Infer<typeof stationResponseSchema>;

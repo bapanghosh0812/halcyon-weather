@@ -75,6 +75,8 @@ export interface Analysis {
   dominant: PollutantReading | null;
   /** Present when "now" comes from a nearby official weather station. */
   observation: Observation | null;
+  /** Without a live report: the nearest weather station and when it last reported (many airports close at night). */
+  nearestStation: { name: string; distanceKm: number; observedAt: number } | null;
 }
 
 /**
@@ -152,5 +154,6 @@ export function analyze(
     aqi,
     dominant: air ? dominantPollutant(air.pollutants) : null,
     observation,
+    nearestStation: observation || !station?.nearestWeather ? null : { name: station.nearestWeather.name, distanceKm: station.nearestWeather.distanceKm, observedAt: station.nearestWeather.observedAt },
   };
 }
