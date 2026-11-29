@@ -34,7 +34,7 @@
     <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
 
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" href="/pwa-64x64.png" type="image/png" sizes="64x64" />
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <link rel="stylesheet" href="/splash.css" />
     <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
@@ -51,7 +51,20 @@
             "alternateName": "Halcyon",
             "url": "%SITE_URL%/",
             "inLanguage": "en",
-            "publisher": { "@id": "%SITE_URL%/#author" }
+            "publisher": { "@id": "%SITE_URL%/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "%SITE_URL%/#organization",
+            "name": "Halcyon Weather",
+            "url": "%SITE_URL%/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "%SITE_URL%/pwa-512x512.png",
+              "width": 512,
+              "height": 512
+            },
+            "founder": { "@id": "%SITE_URL%/#author" }
           },
           {
             "@type": "WebApplication",

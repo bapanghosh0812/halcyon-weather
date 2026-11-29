@@ -85,42 +85,40 @@ const fact = (label: string, value: string, big = false) =>
   `<p style="margin:0;font-size:12px;color:${FAINT};">${escapeHtml(label)}</p>` +
   `<p style="margin:2px 0 12px;font-size:${big ? '18px' : '15px'};${big ? 'font-weight:600;letter-spacing:0.02em;' : ''}color:${INK};">${escapeHtml(value)}</p>`;
 
-/** The confirmation the reporter receives. */
+/**
+ * The confirmation the reporter receives. Written like a short personal note
+ * rather than a notice: no "if this wasn't you" warnings and a single link,
+ * which keeps it clear of the patterns spam filters associate with phishing.
+ */
 export function confirmationEmail(report: ReportRequest, ticket: string, site: string, logo = logoSource(site, false)): MailContent {
   const topic = REPORT_TOPIC_LABELS[report.topic];
   const name = displayName(report.name);
   const greeting = name ? `Hi ${name},` : 'Hello,';
-  const subject = `We've received your report (${ticket})`;
+  const subject = `Thanks for your report (${ticket})`;
+  const intro = 'thank you for telling us. Your report is with the Halcyon team, we read every one, and we will write back here if we need more detail.';
+  const addMore = 'Want to add something, such as a screenshot? Just reply to this email.';
   const body = `
-<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:600;color:${INK};">We've received your report</h1>
-<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${MUTED};">${escapeHtml(greeting)} thank you for taking the time to tell us. Your report is now with the Halcyon team.</p>
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:600;color:${INK};">Thanks for your report</h1>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${MUTED};">${escapeHtml(greeting)} ${intro}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f7fc;border-radius:14px;"><tr><td style="padding:16px 20px 4px;">
 ${fact('Reference', ticket, true)}${fact('Topic', topic)}
 </td></tr></table>
-<h2 style="margin:24px 0 8px;font-size:15px;color:${INK};">What happens next</h2>
-<ul style="margin:0 0 24px;padding-left:20px;font-size:14px;line-height:1.7;color:${MUTED};">
-<li>We read every report and use it to make Halcyon better.</li>
-<li>If we need more detail, we will reply to this email.</li>
-<li>Mention the reference above if you write to us about it.</li>
-</ul>
+<p style="margin:20px 0 24px;font-size:15px;line-height:1.6;color:${MUTED};">${addMore}</p>
 ${button(`${site}/`, 'Open Halcyon')}`;
-  const footer = `You are receiving this because a report was sent from Halcyon Weather with this address. If that was not you, you can safely ignore this email.<br><a href="${site}/" style="color:${FAINT};">${escapeHtml(site.replace(/^https?:\/\//, ''))}</a>`;
+  const footer = 'Halcyon Weather sent this one-time confirmation for a report sent from the app with this email address.';
   const text = [
-    "We've received your report",
+    'Thanks for your report',
     '',
-    `${greeting} thank you for taking the time to tell us. Your report is now with the Halcyon team.`,
+    `${greeting} ${intro}`,
     '',
     `Reference: ${ticket}`,
     `Topic: ${topic}`,
     '',
-    'What happens next',
-    '- We read every report and use it to make Halcyon better.',
-    '- If we need more detail, we will reply to this email.',
-    '- Mention the reference above if you write to us about it.',
+    addMore,
     '',
     `Open Halcyon: ${site}/`,
     '',
-    'You are receiving this because a report was sent from Halcyon Weather with this address. If that was not you, you can safely ignore this email.',
+    footer,
   ].join('\n');
   return { subject, text, html: shell(logo, subject, `Your report ${ticket} is with the Halcyon team.`, body, footer) };
 }

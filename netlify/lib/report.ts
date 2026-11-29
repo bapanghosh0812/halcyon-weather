@@ -47,7 +47,11 @@ export interface OutgoingMail extends MailContent {
   to: { name?: string; address: string };
   replyTo?: { name?: string; address: string };
   inlineImages?: InlineImage[];
+  headers?: Record<string, string>;
 }
+
+/** Marks the confirmation as an automatic reply (RFC 3834), so out-of-office responders never answer it. */
+export const AUTO_REPLY_HEADERS: Record<string, string> = { 'Auto-Submitted': 'auto-replied', 'X-Auto-Response-Suppress': 'All' };
 
 export interface Mailer {
   send(mail: OutgoingMail): Promise<boolean>;
@@ -74,6 +78,7 @@ export function smtpMailer(config: SmtpConfig): Mailer {
           from: { name: 'Halcyon Weather', address: config.user },
           to: mail.to,
           ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
+          ...(mail.headers ? { headers: mail.headers } : {}),
           subject: mail.subject,
           text: mail.text,
           html: mail.html,
@@ -190,7 +195,7 @@ export async function handleReportRequest(
         inlineImages,
       });
       if (!delivered) throw new GatewayError(502, 'upstream_error', 'Your report could not be sent right now. Please try again in a minute.');
-      confirmationSent = await connection.send({ ...confirmationEmail(report, ticket, site, logoSrc), to: reporter, inlineImages });
+      confirmationSent = await connection.send({ ...confirmationEmail(report, ticket, site, logoSrc), to: reporter, inlineImages, headers: AUTO_REPLY_HEADERS });
     } finally {
       connection.close();
     }

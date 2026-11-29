@@ -80,6 +80,19 @@ describe('report endpoint', () => {
     expect(confirmation?.subject).toContain(body.ticket);
     expect(confirmation?.html).toContain(`${ORIGIN}/logo-mark.png`);
     expect(confirmation?.html).toContain(`href="${ORIGIN}/"`);
+    expect(confirmation?.headers).toEqual({ 'Auto-Submitted': 'auto-replied', 'X-Auto-Response-Suppress': 'All' });
+    expect(team?.headers).toBeUndefined();
+  });
+
+  it('keeps the confirmation free of phishing-style wording', async () => {
+    const mailer = fakeMailer();
+    await run(request(valid), mailer);
+    const confirmation = mailer.sent[1];
+    for (const part of [confirmation?.html ?? '', confirmation?.text ?? '']) {
+      expect(part).not.toMatch(/if (that|this) (was|wasn.t) not you|ignore this email|verify|password|account/i);
+      expect(part).toContain('reply to this email');
+    }
+    expect((confirmation?.html.match(/<a /g) ?? []).length).toBe(1);
   });
 
   it('carries the logo inside both emails when it can be fetched', async () => {
