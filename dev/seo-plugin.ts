@@ -7,7 +7,7 @@ import { CITIES } from '../shared/cities.ts';
  * a custom domain is picked up automatically on the next deploy.
  */
 export function seoFiles(): Plugin {
-  const site = (process.env.SITE_URL || process.env.URL || 'https://halcyon-weather.netlify.app').replace(/\/$/, '');
+  const site = (process.env.SITE_URL || process.env.URL || 'https://halcyonweather.com').replace(/\/$/, '');
   const verification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 
   return {

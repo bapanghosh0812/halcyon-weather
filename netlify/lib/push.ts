@@ -35,7 +35,7 @@ export function vapidFrom(env: Env): Vapid | null {
   const publicKey = env.VAPID_PUBLIC_KEY?.trim();
   const privateKey = env.VAPID_PRIVATE_KEY?.trim();
   if (!publicKey || !privateKey) return null;
-  const site = env.SITE_URL || env.URL || 'https://halcyon-weather.netlify.app';
+  const site = env.SITE_URL || env.URL || 'https://halcyonweather.com';
   return { publicKey, privateKey, subject: env.VAPID_SUBJECT?.trim() || site };
 }
 

@@ -8,6 +8,8 @@
 [build.environment]
   NODE_VERSION = "24"
   NPM_FLAGS = "--no-audit --no-fund"
+  # Public address used for canonical links, the sitemap, robots.txt and share previews.
+  SITE_URL = "https://halcyonweather.com"
 
 [functions]
   directory = "netlify/functions"

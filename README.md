@@ -8,7 +8,7 @@
 
 An installable, offline-first weather app that turns hyper-local forecasts into plain-language decisions, anchors them to live station measurements, and pairs them with a built-in weather concierge and a security-first serverless backend.
 
-<a href="https://halcyon-weather.netlify.app"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="44" /></a>
+<a href="https://halcyonweather.com"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="44" /></a>
 
 <sub>Open it on your phone and tap <b>Install</b>: Halcyon lives on your home screen, updates itself and works offline.</sub>
 
@@ -64,14 +64,14 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 
 ## Live app
 
-<a href="https://halcyon-weather.netlify.app"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="40" /></a>
+<a href="https://halcyonweather.com"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="40" /></a>
 
 | Where | How |
 | --- | --- |
 | Android (Chrome, Edge, Samsung Internet) | Open the link, then tap **Install** on the banner or the welcome sheet. |
 | iPhone and iPad (Safari) | Open the link, tap **Share**, then **Add to Home Screen**. Alerts work once it is on the Home Screen. |
 | Windows, macOS, Linux (Chrome, Edge) | Open the link and choose **Install Halcyon** from the address bar. |
-| Weather pages for 205 cities | [halcyon-weather.netlify.app/weather](https://halcyon-weather.netlify.app/weather) |
+| Weather pages for 205 cities | [halcyonweather.com/weather](https://halcyonweather.com/weather) |
 
 ## Screenshots
 
@@ -648,7 +648,7 @@ Halcyon's advisories are interpretations of forecast data. For official warnings
 
 ## Live
 
-<a href="https://halcyon-weather.netlify.app"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="40" /></a>
+<a href="https://halcyonweather.com"><img src="https://img.shields.io/badge/LIVE%20APP-Open-f2c98b?style=for-the-badge&labelColor=0b1430" alt="LIVE APP: Open" height="40" /></a>
 
 ## License
 
