@@ -80,6 +80,7 @@ export const GLOSSARY: Record<MetricKey, GlossaryEntry> = {
     read: [
       'A 40% chance means rain falls in about 4 of 10 similar situations, not that it rains 40% of the hour.',
       'Amounts: under 1 mm is light, 1–4 mm moderate, above 7.6 mm per hour heavy.',
+      'Rain map, on the Rain tile: where the models expect rain within 120 km over the next 12 hours, hour by hour, with what nearby airports report right now.',
     ],
     why: 'Combining chance and amount tells you whether to carry an umbrella or change plans.',
     ask: 'Do I need an umbrella today?',
@@ -137,12 +138,13 @@ export const GLOSSARY: Record<MetricKey, GlossaryEntry> = {
   },
   activities: {
     title: 'Activity planner',
-    summary: 'Scores from 0 to 10 for popular plans over the next 18 hours, with the best time window for each.',
+    summary: 'Every hour of the next day and a half scored for your plans, with the best time today, tonight or tomorrow and the readings behind it.',
     read: [
-      'Each activity weighs what matters to it: wind for cycling, clouds and moonlight for stargazing, humidity for laundry.',
-      'A score of 8 or more is excellent, 6 good, 4 fair; anything lower is poor.',
+      'Each plan weighs what matters to it: dew point and air quality for running, wind for cycling, cloud and the moon’s position for stargazing, rain ahead and humidity for laundry.',
+      'Great means a score of 8 or more out of 10, Good 6, Fair 4; anything lower is Poor. The readings listed first are the ones holding a plan back.',
+      'Tap a plan for its hour-by-hour chart, and use Choose activities to pick which plans appear.',
     ],
-    why: 'It turns the forecast into a plan, so you know when, not just what.',
+    why: 'It turns the forecast into a plan, so you know when, not just what, and why.',
     ask: 'What is the best thing to do outdoors today?',
   },
   alerts: {

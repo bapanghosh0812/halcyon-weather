@@ -1,10 +1,11 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Map as MapIcon } from 'lucide-react';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { beaufort, compassName, compassPoint, dewPointComfort, feelsLikeReason, pressureMeaning, uvLevel, visibilityLevel } from '@/core/insights/comfort.ts';
 import { sum } from '@/core/weather/derive.ts';
 import { formatDuration } from '@/core/weather/time.ts';
 import { sunEvents } from '@/core/astro/sun.ts';
 import { convert, round, UNIT_LABELS } from '@/core/weather/units.ts';
+import { useNav } from '@/state/nav.ts';
 import { Panel } from '@/ui/Panel.tsx';
 import styles from './Instruments.module.css';
 
@@ -180,6 +181,7 @@ export function VisibilityTile({ a }: { a: Analysis }) {
 /* ---------------- Precipitation ---------------- */
 
 export function PrecipTile({ a }: { a: Analysis }) {
+  const openSheet = useNav((s) => s.openSheet);
   const next = sum(a.hours.map((h) => h.precipitation));
   const wettest = a.hours.reduce((x, y) => (y.precipProbability > x.precipProbability ? y : x), a.hours[0]!);
   return (
@@ -191,6 +193,11 @@ export function PrecipTile({ a }: { a: Analysis }) {
           ? `Highest chance ${Math.round(wettest.precipProbability)}% around ${a.fmt.hour(wettest.time)}.`
           : 'No meaningful rain expected.'}
       </p>
+      <button type="button" className={styles.mapLink} onClick={() => openSheet({ kind: 'rainmap' })}>
+        <MapIcon aria-hidden="true" />
+        <span>Rain map</span>
+        <ChevronRight aria-hidden="true" className={styles.mapChevron} />
+      </button>
     </Panel>
   );
 }

@@ -24,6 +24,7 @@ export const AI_LIMITS = {
   maxHours: 24,
   maxDays: 7,
   maxAlerts: 5,
+  maxPlans: 9,
 } as const;
 
 export const AI_TONES = ['concise', 'warm', 'poetic'] as const;
@@ -115,6 +116,10 @@ export const weatherContextSchema = object({
   hours: array(hourSchema, { max: AI_LIMITS.maxHours }),
   days: array(daySchema, { max: AI_LIMITS.maxDays }),
   alerts: array(label(140), { max: AI_LIMITS.maxAlerts }),
+  /** The app's own activity planner: each plan's best time and the readings then. */
+  plans: optional(array(label(220), { max: AI_LIMITS.maxPlans })),
+  /** The air quality forecast in one line. */
+  airOutlook: optional(label(240)),
 });
 
 export const aiMessageSchema = object({

@@ -133,7 +133,7 @@ section {
 }
 
 .temp small {
-  margin-left: 2px;
+  margin-inline-start: 2px;
   font-size: 22px;
   font-weight: 600;
   letter-spacing: 0;
@@ -200,7 +200,7 @@ th,
 td {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
 }
 
@@ -240,4 +240,212 @@ tr:last-child td {
   border-top: 1px solid var(--line);
   color: var(--ink-3);
   font-size: 13px;
+}
+
+/* What to wear, walk and run, air quality ahead. */
+.lead {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 14px;
+}
+
+.chips li::first-letter {
+  text-transform: uppercase;
+}
+
+.plan {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan li {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.plan strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.verdict {
+  font-weight: 700;
+}
+
+.v-great {
+  color: #1d7a46;
+}
+
+.v-good {
+  color: #1f6c8a;
+}
+
+.v-fair {
+  color: #9a6a0c;
+}
+
+.v-poor {
+  color: #b0322b;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+.dot.tone-calm {
+  background: #4fbf7f;
+}
+
+.dot.tone-fair {
+  background: #e3c23c;
+}
+
+.dot.tone-notable {
+  background: #f39a3c;
+}
+
+.dot.tone-high {
+  background: #e5534b;
+}
+
+.dot.tone-severe {
+  background: #8e2d55;
+}
+
+.aqi {
+  padding-inline-start: 12px;
+  border-inline-start: 4px solid var(--line);
+}
+
+.aqi.tone-calm {
+  border-color: #4fbf7f;
+}
+
+.aqi.tone-fair {
+  border-color: #e3c23c;
+}
+
+.aqi.tone-notable {
+  border-color: #f39a3c;
+}
+
+.aqi.tone-high {
+  border-color: #e5534b;
+}
+
+.aqi.tone-severe {
+  border-color: #8e2d55;
+}
+
+/* Hubs: countries and states. */
+.count {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.more {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+/* The offer to read the page in the visitor's own language (lang-hint.js). */
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff7e8;
+  box-shadow: inset 0 0 0 1px #f0d9ad;
+  font-weight: 600;
+}
+
+.hint button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hint button:focus-visible,
+.hint a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The same page in other languages. */
+.langs {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 18px 24px;
+}
+
+.langs h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+.langs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Long-form pages: privacy policy and about. */
+.prose {
+  max-width: 720px;
+}
+
+.prose p,
+.prose li {
+  color: var(--ink-2);
+}
+
+.prose ul {
+  padding-left: 20px;
+}
+
+.prose li + li {
+  margin-top: 6px;
+}
+
+.prose strong {
+  color: var(--ink);
 }

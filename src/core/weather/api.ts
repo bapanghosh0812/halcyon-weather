@@ -246,7 +246,7 @@ const AIR_CURRENT = [
   'ragweed_pollen',
 ] as const;
 
-const AIR_HOURLY = ['us_aqi', 'pm2_5', 'pm10', 'nitrogen_dioxide', 'sulphur_dioxide', 'ozone', 'carbon_monoxide'] as const;
+const AIR_HOURLY = ['us_aqi', 'european_aqi', 'pm2_5', 'pm10', 'nitrogen_dioxide', 'sulphur_dioxide', 'ozone', 'carbon_monoxide'] as const;
 
 const airSchema = object({
   current: optional(object(Object.fromEntries(AIR_CURRENT.map((key) => [key, maybeNumber])) as Record<string, typeof maybeNumber>)),
@@ -299,6 +299,7 @@ export async function fetchAirQuality(latitude: number, longitude: number, signa
     hourly: {
       time: times,
       usAqi: series('us_aqi'),
+      europeanAqi: series('european_aqi'),
       pm2_5: series('pm2_5'),
       pm10: series('pm10'),
       no2: series('nitrogen_dioxide'),

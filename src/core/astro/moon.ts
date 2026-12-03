@@ -1,4 +1,4 @@
-import { declination, rightAscension, sunCoords, toDays } from './sun.ts';
+import { declination, rightAscension, siderealTime, sunCoords, toDays } from './sun.ts';
 
 const RAD = Math.PI / 180;
 
@@ -63,4 +63,17 @@ export function nextPhase(fromUnixSeconds: number, target: 0 | 0.5): number {
     previous = current;
   }
   return fromUnixSeconds + 29.53 * 86_400;
+}
+
+/**
+ * Moon altitude above the horizon in degrees (negative below it), good to
+ * about a degree: enough to tell whether moonlight is washing out the sky.
+ */
+export function moonAltitude(unixSeconds: number, latitude: number, longitude: number): number {
+  const lw = RAD * -longitude;
+  const phi = RAD * latitude;
+  const d = toDays(unixSeconds * 1000);
+  const m = moonCoords(d);
+  const h = siderealTime(d, lw) - m.ra;
+  return Math.asin(Math.sin(phi) * Math.sin(m.dec) + Math.cos(phi) * Math.cos(m.dec) * Math.cos(h)) / RAD;
 }

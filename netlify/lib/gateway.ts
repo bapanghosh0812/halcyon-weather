@@ -3,6 +3,7 @@ import { safeParse } from '../../shared/schema.ts';
 import { GatewayError, SECURITY_HEADERS, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, SlidingWindowLimiter, type Env } from './guard.ts';
 import { buildInstructions, renderContext } from './prompt.ts';
+import { recordServerError } from './usage.ts';
 import { resolveProvider } from './providers/index.ts';
 
 const UPSTREAM_TIMEOUT_MS = 50_000;
@@ -109,6 +110,7 @@ export async function handleAiRequest(request: Request, { env, clientIp }: Gatew
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);
     console.error('[ai-gateway] unexpected failure', error instanceof Error ? error.name : 'unknown');
+    await recordServerError('ai', error);
     return errorResponse(new GatewayError(502, 'upstream_error', 'Halcyon AI is unavailable right now.'));
   }
 }

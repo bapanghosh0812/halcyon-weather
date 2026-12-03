@@ -2,6 +2,7 @@ import type { StationAirReading, StationResponse, StationWeather, WeatherStation
 import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearestCpcb, readCpcb, refreshCpcb, withBudget } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
+import { recordServerError } from './usage.ts';
 
 const METAR_URL = 'https://aviationweather.gov/api/data/metar';
 const WAQI_URL = 'https://api.waqi.info';
@@ -10,7 +11,7 @@ const MAX_WEATHER_AGE_S = 100 * 60;
 const MAX_AIR_KM = 25;
 const MAX_AIR_AGE_S = 3 * 3600;
 
-function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
   const dLat = (lat2 - lat1) * rad;
   const dLon = (lon2 - lon1) * rad;
@@ -18,7 +19,8 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): num
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-async function getJson(url: string, timeoutMs: number): Promise<unknown> {
+/** GET a JSON document; null when the service fails, answers with an error or takes longer than `timeoutMs`. */
+export async function getJson(url: string, timeoutMs: number): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -32,7 +34,7 @@ async function getJson(url: string, timeoutMs: number): Promise<unknown> {
   }
 }
 
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+export const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 interface MetarJson {
   icaoId?: unknown;
@@ -77,7 +79,8 @@ export async function metarReports(lat: number, lon: number, now = Date.now() / 
 
   let best: StationWeather | null = null;
   let latest: WeatherStationInfo | null = null;
-  for (const raw of data as MetarJson[]) {
+  for (const raw of data as (MetarJson | null)[]) {
+    if (!raw || typeof raw !== 'object') continue;
     const sLat = num(raw.lat);
     const sLon = num(raw.lon);
     const temp = num(raw.temp);
@@ -242,6 +245,7 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     });
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);
+    await recordServerError('station', error);
     return errorResponse(new GatewayError(502, 'upstream_error', 'Station data is unavailable right now.'));
   }
 }

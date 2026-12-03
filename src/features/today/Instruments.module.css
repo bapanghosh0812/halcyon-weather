@@ -274,3 +274,44 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
+
+/* Opens the rain map from the Rain tile. */
+.mapLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 2 * var(--s2));
+  margin: var(--s3) calc(-1 * var(--s2)) calc(-1 * var(--s1));
+  padding: 9px var(--s2);
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--rain) 12%, transparent);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 620;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.mapLink:hover {
+  background: color-mix(in srgb, var(--rain) 20%, transparent);
+}
+
+.mapLink:active {
+  background: color-mix(in srgb, var(--rain) 26%, transparent);
+}
+
+.mapLink svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--rain);
+  stroke-width: 1.9;
+}
+
+.mapLink span {
+  flex: 1;
+}
+
+.mapLink .mapChevron {
+  color: var(--text-3);
+}

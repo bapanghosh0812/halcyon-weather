@@ -1,12 +1,75 @@
 import type { Config } from '@netlify/functions';
 import { SITE_URL } from '../../shared/site.ts';
-import { handleCityRequest } from '../lib/cityPage.ts';
+import { handleWeatherPage } from '../lib/weatherPages/handler.ts';
 
 export default async (request: Request): Promise<Response> =>
-  handleCityRequest(request, process.env.SITE_URL || SITE_URL, { waqi: process.env.WAQI_TOKEN, cpcb: process.env.CPCB_API_KEY });
+  handleWeatherPage(request, process.env.SITE_URL || SITE_URL, { waqi: process.env.WAQI_TOKEN, cpcb: process.env.CPCB_API_KEY });
 
 export const config: Config = {
-  path: ['/weather', '/weather/*'],
+  // English at /weather, every other language under its own prefix (shared/langs.ts).
+  // Netlify reads this config without running it, so the list is written out.
+  path: [
+    '/weather',
+    '/weather/*',
+    '/hi/weather',
+    '/hi/weather/*',
+    '/bn/weather',
+    '/bn/weather/*',
+    '/ta/weather',
+    '/ta/weather/*',
+    '/te/weather',
+    '/te/weather/*',
+    '/mr/weather',
+    '/mr/weather/*',
+    '/gu/weather',
+    '/gu/weather/*',
+    '/kn/weather',
+    '/kn/weather/*',
+    '/ml/weather',
+    '/ml/weather/*',
+    '/pa/weather',
+    '/pa/weather/*',
+    '/or/weather',
+    '/or/weather/*',
+    '/es/weather',
+    '/es/weather/*',
+    '/pt/weather',
+    '/pt/weather/*',
+    '/fr/weather',
+    '/fr/weather/*',
+    '/de/weather',
+    '/de/weather/*',
+    '/it/weather',
+    '/it/weather/*',
+    '/nl/weather',
+    '/nl/weather/*',
+    '/pl/weather',
+    '/pl/weather/*',
+    '/ru/weather',
+    '/ru/weather/*',
+    '/uk/weather',
+    '/uk/weather/*',
+    '/tr/weather',
+    '/tr/weather/*',
+    '/ar/weather',
+    '/ar/weather/*',
+    '/fa/weather',
+    '/fa/weather/*',
+    '/ur/weather',
+    '/ur/weather/*',
+    '/id/weather',
+    '/id/weather/*',
+    '/vi/weather',
+    '/vi/weather/*',
+    '/th/weather',
+    '/th/weather/*',
+    '/zh/weather',
+    '/zh/weather/*',
+    '/ja/weather',
+    '/ja/weather/*',
+    '/ko/weather',
+    '/ko/weather/*',
+  ],
   method: ['GET'],
   // Generous enough for search-engine crawlers, which spread requests across many addresses.
   rateLimit: {

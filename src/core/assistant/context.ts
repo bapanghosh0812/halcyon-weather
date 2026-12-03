@@ -81,5 +81,18 @@ export function buildWeatherContext(a: Analysis): WeatherContext {
       windMax: w(d.windMax),
     })),
     alerts: a.alerts.slice(0, AI_LIMITS.maxAlerts).map((alert) => `${alert.title}: ${alert.detail}`.slice(0, 140)),
+    plans: a.activities.slice(0, AI_LIMITS.maxPlans).map((r) => `${r.name}: ${r.verdict}. ${r.reason}`.slice(0, 220)),
+    ...(airOutlook(a) ? { airOutlook: airOutlook(a) as string } : {}),
   };
+}
+
+/** "Cleanest 1 PM–4 PM, around 85. Worst around 9 PM, 160 (moderate). Daily worst: today 180, Thu 160." */
+function airOutlook(a: Analysis): string | null {
+  const f = a.aqiForecast;
+  if (!f) return null;
+  const parts: string[] = [];
+  if (f.cleanest) parts.push(`Cleanest ${a.fmt.hour(f.cleanest.start)}–${a.fmt.hour(f.cleanest.end)}, around ${f.cleanest.value}.`);
+  if (f.peak) parts.push(`Worst in the next 24 hours around ${a.fmt.hour(f.peak.time)}, ${f.peak.value} (${f.peak.label.toLowerCase()}).`);
+  if (f.days.length > 1) parts.push(`Daily worst: ${f.days.map((d, i) => `${i === 0 ? 'today' : a.clock.weekdayShort(d.time)} ${d.peak.value}`).join(', ')}.`);
+  return parts.length ? parts.join(' ').slice(0, 240) : null;
 }

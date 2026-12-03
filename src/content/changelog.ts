@@ -7,6 +7,27 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
+    version: '1.6.0',
+    date: '3 December 2026',
+    items: [
+      'Weather pages for every town and city of 5,000 people or more: 64,725 places in 245 countries, each with live weather, air quality and a 7-day forecast.',
+      'Pages in 30 languages. Every place has its page in English and in its own language (Bangla for West Bengal, Tamil for Tamil Nadu, Japanese for Japan…), and big cities in all 30.',
+      'Each city page now says what to wear, the best time for a walk or a run, and how the air will be over the next days.',
+      'Browse places by country and state, and a city page offers itself in your own language when it has one.',
+    ],
+  },
+  {
+    version: '1.5.0',
+    date: '3 December 2026',
+    items: [
+      'Rain map: live rain and storm reports from the airport weather stations around you, hour by hour for the next 12 hours.',
+      'Air quality for the next 24 hours as a chart, with the cleanest hours and the worst hour of each day.',
+      'What to wear now and later today, with the reasons: feels-like temperature, rain, wind, UV and air.',
+      'Activity planner: the best time today and tomorrow for a walk, a run, a ride, photos, stargazing, drying laundry and more. Choose the plans you want on Today.',
+      'Anonymous usage counts and crash reports help fix problems faster. No name, location or ID is sent, and you can turn it off in Settings.',
+    ],
+  },
+  {
     version: '1.4.1',
     date: '30 November 2026',
     items: [

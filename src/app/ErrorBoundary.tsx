@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportCrash } from '@/core/usage.ts';
 import { clearAllAppData } from '@/state/storage.ts';
 import styles from './ErrorBoundary.module.css';
 
@@ -16,6 +17,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     if (import.meta.env.DEV) console.error(error, info.componentStack);
+    reportCrash(error, 'render');
   }
 
   override render() {

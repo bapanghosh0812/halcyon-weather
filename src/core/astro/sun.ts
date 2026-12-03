@@ -33,7 +33,8 @@ export function sunCoords(d: number) {
   return { dec: declination(l, 0), ra: rightAscension(l, 0) };
 }
 
-const siderealTime = (d: number, lw: number) => RAD * (280.16 + 360.9856235 * d) - lw;
+/** Local sidereal time in radians; `lw` is the west longitude in radians. */
+export const siderealTime = (d: number, lw: number) => RAD * (280.16 + 360.9856235 * d) - lw;
 
 export { toDays };
 

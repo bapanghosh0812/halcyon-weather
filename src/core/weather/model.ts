@@ -111,6 +111,8 @@ export interface AirQuality {
   hourly: {
     time: number[];
     usAqi: (number | null)[];
+    /** European Air Quality Index, hour by hour (forecast for every location). */
+    europeanAqi?: (number | null)[];
     pm2_5: (number | null)[];
     pm10: (number | null)[];
     no2: (number | null)[];

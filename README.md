@@ -24,7 +24,7 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 ![PWA](https://img.shields.io/badge/PWA-installable-0b1430?logo=pwa&logoColor=f2c98b)
 ![Netlify](https://img.shields.io/badge/Netlify-Functions-0b1430?logo=netlify&logoColor=f2c98b)
 ![Web Push](https://img.shields.io/badge/Alerts-Web%20Push-0b1430?logo=googlechrome&logoColor=f2c98b)
-![Tests](https://img.shields.io/badge/tests-124%20passing-0b1430)
+![Tests](https://img.shields.io/badge/tests-208%20passing-0b1430)
 ![License](https://img.shields.io/badge/license-MIT-0b1430)
 
 </div>
@@ -58,7 +58,7 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 
 Most weather apps hand you numbers. Halcyon answers the question behind them: *what does this mean for my day?*
 
-It reads a 14-day hourly forecast, air quality and the sun's real position for any place on Earth, corrects the present moment with the nearest official weather and air-quality stations, then runs everything through an **insight engine** that writes a daily brief, flags risks, picks an outfit and scores eight everyday activities with their best time window. A **weather concierge** answers questions in natural language, on the device by default and through a cloud language model when one is configured.
+It reads a 14-day hourly forecast, air quality and the sun's real position for any place on Earth, corrects the present moment with the nearest official weather and air-quality stations, then runs everything through an **insight engine** that writes a daily brief, flags risks, picks an outfit and scores nine everyday activities with their best time window. A **weather concierge** answers questions in natural language, on the device by default and through a cloud language model when one is configured.
 
 The whole experience is a **Progressive Web App**: it installs to the home screen, opens full-screen like a native app, follows the Android back button, keeps working offline with the last forecast, and updates itself the moment a new version ships.
 
@@ -71,7 +71,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Android (Chrome, Edge, Samsung Internet) | Open the link, then tap **Install** on the banner or the welcome sheet. |
 | iPhone and iPad (Safari) | Open the link, tap **Share**, then **Add to Home Screen**. Alerts work once it is on the Home Screen. |
 | Windows, macOS, Linux (Chrome, Edge) | Open the link and choose **Install Halcyon** from the address bar. |
-| Weather pages for 335 cities | [halcyonweather.com/weather](https://halcyonweather.com/weather) |
+| Weather pages for 64,725 places in 30 languages | [halcyonweather.com/weather](https://halcyonweather.com/weather) |
 
 ## Screenshots
 
@@ -94,6 +94,8 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 - **48-hour trend chart** switchable between temperature (with feels-like), rain, wind (with gusts), UV and humidity.
 - **Instrument panel** drawn like watch complications: UV gauge with protection window, wind compass with Beaufort description, barometer with pressure trend, humidity with dew-point comfort, visibility, rainfall, feels-like explanation, a sun arc with golden and blue hours, and a true moon-phase disc.
 - **Air quality on your country's own scale.** India AQI (CPCB), European AQI or US AQI, chosen automatically from the location and adjustable in Settings. In India the headline is the **official 24-hour AQI published by the nearest Central Pollution Control Board monitor**, with the latest hourly reading beside it; elsewhere a measured station within 25 km comes first; the CAMS model is the clearly labelled fallback. Each pollutant is also compared with the WHO 24-hour guideline, with pollen where available.
+- **Air quality ahead.** A 24-hour chart on the local scale with the cleanest stretch of the day and the worst hour of each of the next days, from the CAMS model matched to the measured reading so the curve starts where the real air is.
+- **Rain map.** The 120 km around the place, with the models' rain forecast hour by hour for the next 12 hours, live present-weather reports from the nearby airport stations (rain, showers, drizzle, snow, hail and thunderstorms, with their intensity) and the biggest towns labelled. No borders are drawn, only towns and reports.
 - **Live, all the time.** Forecast, air quality and station readings refresh every 10 minutes while the app is open and the moment it returns to the foreground, pausing in the background to save battery. The hero shows "Updated 2 min ago" and pulses while new data arrives.
 - **Measured, not just modelled.** "Now" comes from the nearest airport weather station (METAR) when one has reported in the last 100 minutes; the model's error at that moment is carried into the next hours and faded out over six, the same nowcasting correction used by professional forecasters. Every reading says where it came from, and when the nearest airport isn't reporting (many close at night), Today still names it and says the reading is from the forecast.
 - **Advisories** for storms, heavy rain, heat, cold and frost, damaging gusts, very high UV, poor air and fog, ranked by severity.
@@ -111,14 +113,15 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 ### Planning tools
 
 - **Daily brief** composed from the data: now, the day's arc, rain timing and how tomorrow compares.
-- **What to wear** for the next 12 hours, based on feels-like temperature, rain, wind, UV and air quality.
-- **Activity planner** scoring running, cycling, hiking, photography, stargazing, beach, drying laundry and dining outdoors from 0 to 10, each with its best window and the main limiting factor.
+- **What to wear** now and through the rest of the day, part by part (this afternoon, tonight, tomorrow morning), each with the reasons behind it: feels-like range, rain timing, gusts, UV and air.
+- **Activity planner** scoring walking, running, cycling, hiking, photography, stargazing, drying laundry, dining outdoors and the beach hour by hour for the next day and a half, from the forecast, the sun's and the moon's positions and the air-quality forecast. Each plan shows its best time today, tonight or tomorrow with the readings behind it, and a sheet explains what it weighs; choose which plans appear on Today.
 
 ### Help at every step
 
 - A three-step **onboarding** that explains the app, asks for location with a clear privacy note and confirms units.
 - A **question-mark button on every card** opens a plain-language explainer with the current reading for that place.
 - A **help centre**, a **weather glossary**, rotating tips, empty states that say what to do next, and error states that explain what went wrong and how to recover.
+- **Problems found before they are reported.** Once a day the app counts that it was opened, with no name, location or ID, and crashes are reported with the version, the screen and the error, so they get fixed quickly; one switch in Settings turns both off. The owner gets a short morning email with yesterday's visitors, installs, alert devices, reports and crashes, after which the day's random salt is deleted so no visitor can be linked across days. The [privacy policy](https://halcyonweather.com/privacy) and an [about page](https://halcyonweather.com/about) say exactly what is kept.
 - **Report an issue** from the top of Halcyon AI (or the help centre). Choose a topic, describe what happened and add an email: the report reaches the Halcyon team's inbox at once, and the reporter receives a branded confirmation with a reference number and an **Open Halcyon** button. App details (version, place, device) are attached only while that switch is on.
 
 ### Native-app feel
@@ -142,9 +145,11 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 
 ### Found on search, rich when shared
 
-- **A real page for every major city.** `/weather/<city>` pages for 335 cities (246 in India, including 41 in West Bengal) are rendered on the server with live conditions, local AQI, a 12-hour table, the 7-day outlook, sunrise and sunset, answers to common questions and links to nearby cities. They load without JavaScript, so every crawler and link preview can read them, and open the full app on the same place with one tap.
+- **A real page for every town.** Every town and city of 5,000 people or more, 64,725 places in 245 countries, has a `/weather/<place>` page rendered on the server with live conditions corrected by the nearest station, local AQI and its forecast for the next days, what to wear, the best time for a walk or a run, a 12-hour table, the 7-day outlook, sunrise and sunset, answers to common questions and links to nearby places. They load without JavaScript, so every crawler and link preview can read them, and open the full app on the same place with one tap.
+- **In 30 languages, in each place's own.** Every place has its page in English and in the languages of its own state or country (Bangla for West Bengal, Tamil for Tamil Nadu, Japanese for Japan, French and Dutch for Brussels…); capitals and cities of half a million people have pages in all 30: Hindi, Bangla, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, Spanish, Portuguese, French, German, Italian, Dutch, Polish, Russian, Ukrainian, Turkish, Arabic, Persian, Urdu, Indonesian, Vietnamese, Thai, Chinese, Japanese and Korean. 138,410 pages in all, each with its place's real name in that language (from Wikidata and GeoNames, never machine-transliterated), written by hand per language (right to left for Arabic, Persian and Urdu) with `hreflang` links between them, and a one-line offer to switch when the visitor's browser prefers another language the page exists in.
+- **Browse by country and state.** `/weather` lists every country and the most-visited cities; each country page lists its states with their biggest towns, and each state page lists every place in it, in every language they exist in.
 - **Structured data** (WebSite with the site name, Organization with the logo, WebApplication, WebPage with Place, BreadcrumbList and FAQPage) so search engines understand the content, plus a 48 px icon and a 192 px PNG icon on every page, the sizes Google uses for the logo beside search results.
-- **Generated `sitemap.xml` and `robots.txt`**, canonical links and Search Console verification from an environment variable.
+- **Generated sitemaps and `robots.txt`**: a sitemap index at `/sitemap.xml` pointing to one file of country and state pages and to each language's city pages in files of 40,000 addresses, plus canonical links and Search Console verification from an environment variable.
 - **Link previews everywhere.** Open Graph and Twitter cards with a 1200 × 630 preview image, so a shared link shows a card in WhatsApp, Telegram, X, LinkedIn, Slack and iMessage instead of a bare URL.
 
 ### Alerts that respect your day
@@ -174,12 +179,12 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Typography | Bodoni Moda, Instrument Sans and Manrope (self-hosted) | Editorial headings, a clean interface face and light, highly legible numerals |
 | Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
 | Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
-| Backend | Netlify Functions (Node 24, streaming) and Scheduled Functions | AI gateway, live stations, city pages, alert subscriptions, and the 15-minute alert and CPCB refresh runs |
+| Backend | Netlify Functions (Node 24, streaming) and Scheduled Functions | AI gateway, live stations, rain reports, city pages in 30 languages, alert subscriptions, anonymous counts and crash reports, and the 15-minute alert and CPCB runs and the morning report |
 | CPCB relay | Supabase Edge Functions (Deno), invoked in Mumbai | Reaches data.gov.in, which accepts only Indian networks; the key stays secret |
 | Alerts | Web Push with VAPID (`web-push`), Netlify Blobs | Standard browser push on Android, desktop and iOS Home Screen apps; subscriptions in a key-value store, no database to run |
 | Email | Nodemailer over Google Workspace Gmail (SMTP with an app password) | Issue reports to the team and branded confirmations to the reporter, with no email vendor |
 | AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
-| Data | Open-Meteo forecast, air quality and geocoding; CPCB via data.gov.in; NOAA Aviation Weather Center (METAR); World Air Quality Index; BigDataCloud; OpenStreetMap Nominatim | High-resolution models corrected by official measurements |
+| Data | Open-Meteo forecast, air quality and geocoding; CPCB via data.gov.in; NOAA Aviation Weather Center (METAR); World Air Quality Index; BigDataCloud; OpenStreetMap Nominatim; GeoNames and Wikidata for the place catalogue | High-resolution models corrected by official measurements, and every place named in its own languages |
 | Quality | Vitest, ESLint, typescript-eslint, GitHub Actions | Tests, linting and CI on every push |
 
 ## Architecture
@@ -206,12 +211,15 @@ flowchart TB
     CDN["CDN with security headers<br/>netlify.toml"]
     Fn["AI gateway function<br/>netlify/functions/ai.mts"]
     St["Station function<br/>netlify/functions/station.mts"]
-    City["City pages function<br/>netlify/functions/city.mts"]
+    City["Weather pages in 30 languages<br/>netlify/functions/city.mts"]
+    Rain["Rain reports<br/>netlify/functions/rain.mts"]
     Notify["Alert subscriptions<br/>netlify/functions/notify.mts"]
     Alerts["Alert run, every 15 min<br/>netlify/functions/alerts.mts"]
     Refresh["CPCB refresh, every 15 min<br/>netlify/functions/cpcb-refresh.mts"]
     Report["Issue reports<br/>netlify/functions/report.mts"]
-    Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot, report limits")]
+    Usage["Anonymous counts and crashes<br/>netlify/functions/usage.mts"]
+    Daily["Morning report<br/>netlify/functions/daily-report.mts"]
+    Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot, page data,<br/>daily counts, report limits")]
   end
 
   Crawler["Search engines and link previews"]
@@ -236,12 +244,18 @@ flowchart TB
   Fn -->|server-side key| LLM
   St --> METAR
   St -->|server-side token| WAQI
-  Crawler -->|GET /weather/city| City
+  Crawler -->|GET /weather/place, /hi/weather/place …| City
   City --> OM
   City --> METAR
   City --> WAQI
   St -->|reads snapshot| Blobs
-  City -->|reads snapshot| Blobs
+  City -->|CPCB snapshot, cached page data| Blobs
+  Hooks -->|GET /api/rain, same origin| Rain
+  Rain --> METAR
+  Hooks -->|POST /api/pulse and /api/crash| Usage
+  Usage -->|daily hashed counts| Blobs
+  Daily -->|reads counts| Blobs
+  Daily -->|app password| Gmail
   Hooks -->|POST /api/notify, same origin| Notify
   Notify --> Blobs
   Alerts --> Blobs
@@ -261,13 +275,13 @@ flowchart TB
 
 | Layer | Responsibility | Depends on |
 | --- | --- | --- |
-| `shared/` | Runtime schema toolkit, the AI, station, alerts and report contracts, the city catalogue | Nothing |
+| `shared/` | Runtime schema toolkit, the AI, station, rain, alerts, usage and report contracts, the page languages and the place catalogue | Nothing |
 | `src/core/` | Fetching and validating data, units and time zones, astronomy, insight engine, on-device assistant, push subscription | `shared/` |
 | `src/state/` | Preferences, places, navigation, conversation | `shared/`, `src/core/` types |
 | `src/hooks/`, `src/app/` | Wiring: queries, analysis memo, device APIs, providers | Everything above |
 | `src/ui/` | Design-system primitives: buttons, controls, panels, sheets, toasts | Hooks |
 | `src/features/` | Screens and feature components | Everything above |
-| `netlify/` | AI gateway, station service, city pages, alerts service, issue reports, and the scheduled alert and CPCB runs | `shared/`, pure modules of `src/core/` |
+| `netlify/` | AI gateway, station and rain services, weather pages, alerts service, issue reports, anonymous counts, and the scheduled alert, CPCB and morning-report runs | `shared/`, pure modules of `src/core/` |
 
 ## How it works
 
@@ -384,7 +398,9 @@ sequenceDiagram
 
 ### 7. Search pages and link previews
 
-`/weather` and `/weather/<city>` are served by a Netlify Function that fetches the forecast, air quality and nearest stations in parallel, reads the CPCB snapshot for Indian cities, applies the same corrections as the app, and returns complete HTML with metadata and structured data. Responses are cached at the edge for 15 minutes with stale-while-revalidate, so crawlers and visitors get fast pages while the upstream services see at most a few requests per city per hour. Pages carry the same strict CSP as the app (no scripts at all), unknown cities return a `noindex` 404, and the build emits `sitemap.xml` and `robots.txt` with the site's real address.
+`/weather/…` in English and `/<lang>/weather/…` in 29 more languages are served by one Netlify Function. For a city it fetches the hourly forecast, air quality and nearest stations in parallel, reads the CPCB snapshot for Indian cities, and runs the app's own logic over them: the station correction, the local AQI scale and its forecast, the outfit planner and the walk and run scores. The data is kept in Netlify Blobs for half an hour per place, so a city's pages in every language share one set of upstream calls (and a failing upstream shows the last good data, with its own time, for up to six hours rather than an error). Each page is plain HTML written from that language's own templates, with dates, times, numbers, units, country and list formatting from the runtime's CLDR data and Latin digits throughout; English pages follow the country's units (°F and mph in the United States). Pages are cached at the edge for 15 minutes with a day of stale-while-revalidate, carry the same strict CSP as the app with one small first-party script (the language offer), give unknown places and languages a place has no page in a `noindex` 404, and answer other spellings of an address with a 301 to the one canonical form.
+
+The place catalogue (`shared/cities-data.js`, `shared/city-names-data.js`) is generated by `scripts/build-cities.mjs` from GeoNames' list of every town of 5,000 people or more, joined to Wikidata by GeoNames id (and, for towns GeoNames doesn't link, by English name in the same country within 10 km). Names come from Wikidata first, then GeoNames, cleaned of district words and asides; an item whose English name isn't the town's is not trusted, implausible district-sized populations are checked against Wikidata, and a page in a language with its own script exists only where the place has a real name in that script. Addresses in use never change: every rebuild keeps the slugs already published.
 
 ### 8. Alerts
 
@@ -431,18 +447,19 @@ Each sheet and each move away from Today pushes a history entry that records its
 | Threat | Mitigation |
 | --- | --- |
 | Leaked API keys | Keys exist only as server-side secrets: Netlify environment variables read by the functions, and the CPCB key also as a Supabase secret for the Mumbai relay. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
-| Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. |
+| Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. Weather pages escape every value and every translated text before it reaches HTML; their one script (the language offer) builds its element with `textContent`, reads only the page's own links and sends nothing anywhere. |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
 | Abuse of the CPCB relay | The Mumbai relay answers only requests carrying a token derived from the CPCB key (SHA-256, so the key never travels); anything else gets a 404. It returns only the public station rows, never caches, and its URL is kept in a server-side variable. |
 | Abuse of the alerts service | Same-origin check, 4 KB JSON ceiling, strict schema, edge rate limit (12 per minute per IP), and push endpoints restricted to the known browser push services so the server can never be pointed at an arbitrary URL. Subscriptions are keyed by a hash of the endpoint; VAPID private key held only server-side. |
 | Abuse of the report form | Same-origin check, 8 KB JSON ceiling, strict schema, edge rate limit (5 per minute per IP), a hidden honeypot field and a minimum fill time, and at most 3 reports per address and 300 in total per day. The confirmation never repeats the message and keeps the name only when it reads like a name, so the form cannot carry text to someone else. Every value is HTML-escaped, and the mailbox's app password is a server-side secret. |
-| Abuse of the station service and city pages | Edge rate limits (60 station and 120 page requests per minute per IP), coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, and validated, size-limited upstream responses. |
+| Abuse of the station and rain services and the weather pages | Edge rate limits (60 station, 60 rain and 120 page requests per minute per IP), coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, validated, size-limited upstream responses, and page data cached per place so repeated requests in any language never multiply upstream calls. |
+| Abuse of the usage and crash endpoints | Same-origin check, 512-byte and 2 KB ceilings, strict schemas with allow-listed values, an edge rate limit (30 per minute per IP), at most one count per visitor per day and capped crash storage, so the counters can't be flooded or used to store text. |
 | Abuse and runaway AI costs | Netlify edge rate limit (20 per minute per IP), an in-function limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
 | Cross-origin misuse | The gateway rejects requests without an `Origin` header or from any origin other than the site itself or explicitly allowed ones. |
 | Prompt injection | Rules are server-side and separated from data; data fields are typed and range-checked; only `user` and `assistant` roles are accepted; the model is told to treat data and messages as information, not instructions. |
 | Tampered storage or API data | All persisted state and third-party responses pass schema validation. Unknown keys are dropped (blocking prototype pollution); control, zero-width and bidi-override characters are stripped. |
 | Information leakage | Generic error messages; upstream details stay in the function; no source maps in production. |
-| Privacy | No accounts, analytics or cookies; coordinates rounded to about 100 m; nothing stored on a server unless alerts are turned on, and then only the push address, the alert place rounded to about 1 km and the alert choices, deleted when alerts are turned off; issue reports travel by email to the team's inbox and are not stored on the server (only daily counters keyed by a hash of the address); one-tap data erasure. |
+| Privacy | No accounts, cookies or third-party analytics; the daily count of opens carries no name, location or ID and is kept as a one-way hash whose daily salt is deleted after the morning report, and it can be switched off in Settings; coordinates rounded to about 100 m; nothing stored on a server unless alerts are turned on, and then only the push address, the alert place rounded to about 1 km and the alert choices, deleted when alerts are turned off; issue reports travel by email to the team's inbox and are not stored on the server (only daily counters keyed by a hash of the address); one-tap data erasure. |
 | Supply chain | Small dependency footprint, lockfile, `npm audit` in CI, overrides for vulnerable transitive build tools. |
 
 The full policy, including how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
@@ -470,7 +487,9 @@ The full policy, including how to report a vulnerability, is in [SECURITY.md](SE
 | Groq as the default provider | A free tier, no training on API data, and optional Zero Data Retention, with fast open models such as GPT-OSS 120B. |
 | Station correction instead of trusting one model | A model grid cell averages a whole neighbourhood; an official measurement a few kilometres away is closer to what people feel. Fading the correction over six hours keeps the model's skill for later hours. |
 | Local AQI scales | The same air is "Satisfactory 92" in India and "Unhealthy 154" in the US. Showing the national scale matches local news and health advice; the scale is switchable for travellers. |
-| Server-rendered city pages instead of rendering the whole app on the server | The app stays a fast, offline-first PWA; search engines and link previews get small, script-free HTML with real data. Each side does what it is best at. |
+| Server-rendered city pages instead of rendering the whole app on the server | The app stays a fast, offline-first PWA; search engines and link previews get small HTML with real data. Each side does what it is best at. |
+| Weather pages written per language instead of a translation widget | Text translated in the browser is invisible to search engines and needs a third-party script; pages written in each language are found by people searching in it, carry `hreflang` so each searcher gets their own language, and keep the CSP strict. Sentences keep the place name in its dictionary form, so languages that decline names (Russian, Polish, Turkish, Tamil, Malayalam…) still read correctly. |
+| Pages in each place's own languages, all 30 only for big cities | A page in a language exists only where people search in it and where the place has a real name in that script; 138,410 meaningful pages instead of two million thin ones. |
 | Official CPCB data first in India | The national network's 24-hour AQI is what newspapers, government bulletins and most search results show. One shared snapshot of the whole network, refreshed every 15 minutes, serves every request and alert. |
 | Web Push with a scheduled function and Netlify Blobs | Standard, free push on every major platform without a notification vendor, a database or an always-on server. |
 | Updates installed at launch or when the app is left | Users always run the latest version without an update ever interrupting what they are doing. |
@@ -520,7 +539,7 @@ Restart `npm run dev`; the development server runs the same gateway code that Ne
 | `npm run icons` | Regenerate every app icon from `brand/halcyon-icon-source.webp` |
 | `npm run vapid` | Create the key pair for push alerts |
 | `node scripts/generate-og.mjs` | Regenerate the 1200 × 630 link-preview image |
-| `node scripts/build-cities.mjs` | Rebuild the city catalogue behind the search pages |
+| `node scripts/build-cities.mjs --geonames <folder> [--wikidata]` | Rebuild the place catalogue behind the weather pages from the GeoNames dumps (`--wikidata` fetches missing names from Wikidata into a local cache first) |
 
 ## Deployment
 
@@ -572,11 +591,11 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 
 1. Deploy, then open [Google Search Console](https://search.google.com/search-console), add the site as a **URL prefix** property and choose **HTML tag**.
 2. Copy only the `content` value into `GOOGLE_SITE_VERIFICATION`, redeploy, and press **Verify**.
-3. Submit `https://<your-site>/sitemap.xml` under **Sitemaps**. Bing Webmaster Tools can import the property from Search Console.
+3. Submit `https://<your-site>/sitemap.xml` under **Sitemaps**: it is a sitemap index, so Search Console finds every page file through it. Bing Webmaster Tools can import the property and its sitemaps from Search Console.
 
 ## Quality
 
-- **124 unit tests** across thirteen suites: schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection, nearest-station selection and naming the nearest station when it is closed for the night, a short cache when the airport service or the CPCB snapshot could not be read); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the Mumbai relay route with its region header and token, misconfiguration messages, background refresh of a stale snapshot, the health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); the report service (team email first with Reply-To, the logo carried inside the email, a confirmation that never repeats the message and avoids phishing-style wording, auto-reply headers, name filtering, HTML escaping, honeypot and fill-time traps, the per-address daily limit, and failures that are reported rather than lost); release notes (every shipped version has its own, newest first) and the What's new trigger (after every update, once, with a separate record for the installed app); server status checks (a real "off" is shown, while offline, redirects and server errors are retried instead of being taken for "off"); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
+- **208 unit tests** across 22 suites: the weather pages in all 30 languages (every language has every text, uses only the placeholders the English text has and names the place in every title and question; pages render with live-shaped data without a leftover placeholder, right to left where needed, with canonical, `hreflang` and valid structured data; routing, canonical redirects, 404s and the no-cache 503; the function serves every language prefix; sitemaps list every page once in files the format allows); the rain-report reader and the map's town labels; the outfit planner, the activity planner and the air-quality forecast; anonymous counts and crash reports; moon phases; schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection, nearest-station selection and naming the nearest station when it is closed for the night, a short cache when the airport service or the CPCB snapshot could not be read); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the Mumbai relay route with its region header and token, misconfiguration messages, background refresh of a stale snapshot, the health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); the report service (team email first with Reply-To, the logo carried inside the email, a confirmation that never repeats the message and avoids phishing-style wording, auto-reply headers, name filtering, HTML escaping, honeypot and fill-time traps, the per-address daily limit, and failures that are reported rather than lost); release notes (every shipped version has its own, newest first) and the What's new trigger (after every update, once, with a separate record for the installed app); server status checks (a real "off" is shown, while offline, redirects and server errors are retried instead of being taken for "off"); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
@@ -589,11 +608,14 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │   ├── functions/
 │   │   ├── ai.mts                AI gateway entry: route, methods, edge rate limit
 │   │   ├── station.mts           Live station service: /api/station
-│   │   ├── city.mts              Search pages: /weather and /weather/<city>
+│   │   ├── city.mts              Weather pages: /weather/… and /<lang>/weather/… in 30 languages
+│   │   ├── rain.mts              Rain reports around a place: /api/rain
 │   │   ├── notify.mts            Alert subscriptions: /api/notify
 │   │   ├── report.mts            Issue reports: /api/report
+│   │   ├── usage.mts             Anonymous counts and crash reports: /api/pulse, /api/crash
 │   │   ├── alerts.mts            Scheduled alert run, every 15 minutes
-│   │   └── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
+│   │   ├── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
+│   │   └── daily-report.mts      Scheduled morning report to the owner
 │   └── lib/
 │       ├── station.ts            Nearest METAR report and air-quality monitor
 │       ├── cpcb-core.ts          CPCB parsing, AQI rules and the direct download used in development
@@ -603,7 +625,11 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │       ├── report.ts             Issue reports: validation, abuse limits and delivery
 │       ├── reportEmails.ts       The team email and the branded confirmation
 │       ├── blobs.ts              Netlify Blobs store with an in-memory fallback
-│       ├── cityPage.ts           City page data, rendering and structured data
+│       ├── rain.ts               METAR present-weather reader and the map's town labels
+│       ├── usage.ts              Daily hashed counts, crash storage and their limits
+│       ├── dailyReport.ts        The owner's morning summary email
+│       ├── weatherPages/         Weather pages: routes, data cache, content, rendering,
+│       │                         country and state pages, and i18n/ with the words of all 30 languages
 │       ├── gateway.ts            Request lifecycle and streaming
 │       ├── guard.ts              Origin, content type, body ceiling, sliding-window limiter
 │       ├── prompt.ts             Operating rules and weather-data rendering
@@ -615,7 +641,11 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │   ├── station-contract.ts       Station service contract
 │   ├── notify-contract.ts        Alerts contract
 │   ├── report-contract.ts        Issue report contract
-│   └── cities.ts                 City catalogue for search pages (generated)
+│   ├── rain-contract.ts          Rain service contract
+│   ├── usage-contract.ts         Anonymous counts and crash report contract
+│   ├── langs.ts                  The 30 page languages
+│   ├── cities.ts                 The place catalogue as typed objects
+│   └── cities-data.js, city-names-data.js   64,725 places and their names (generated)
 ├── src/
 │   ├── app/                      App shell, providers, update manager, error boundary, weather context
 │   ├── core/
@@ -634,11 +664,13 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │   ├── content/                  Glossary, help centre and tips
 │   └── styles/                   Design tokens and base styles
 ├── supabase/functions/cpcb-relay/ CPCB relay invoked in Mumbai (Supabase Edge Function, Deno)
-├── public/                       Icons, splash, share image, city-page stylesheet and push handler
-├── scripts/                      Icon, share-image and city-catalogue generators
+├── public/                       Icons, splash, share image, weather-page stylesheet and language offer,
+│                                 privacy and about pages, push handler
+├── scripts/                      Icon, share-image and place-catalogue generators
 ├── dev/
-│   ├── ai-gateway-dev.ts         Runs the AI gateway, station, alerts and report services inside the dev server
-│   └── seo-plugin.ts             Site address, Search Console tag, sitemap.xml and robots.txt
+│   ├── ai-gateway-dev.ts         Runs the AI gateway, the services and the weather pages inside the dev server
+│   ├── seo-plugin.ts             Site address, Search Console tag, sitemaps and robots.txt
+│   └── sitemaps.ts               The sitemap index and its files
 ├── docs/screenshots/             README imagery
 ├── netlify.toml                  Build, functions and security headers
 └── vite.config.ts                Build, PWA manifest, caching and test configuration
@@ -646,9 +678,8 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 
 ## Roadmap
 
-- Precipitation radar map
+- The whole app in Hindi, Bangla and more languages, not just the weather pages
 - Home-screen widgets through the Web App Manifest widgets proposal
-- Hourly air-quality forecast chart
 - Android app on Google Play as a Trusted Web Activity
 
 ## Data sources and attribution
@@ -660,7 +691,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 - Airport weather observations (METAR) from the [NOAA Aviation Weather Center](https://aviationweather.gov/).
 - Official India AQI from the Central Pollution Control Board's real-time dataset on [data.gov.in](https://data.gov.in/), under the Government Open Data License – India.
 - Measured air quality from the [World Air Quality Index project](https://waqi.info/) and the official networks it relays.
-- City catalogue derived from [GeoNames](https://www.geonames.org/) (CC BY 4.0).
+- Place catalogue derived from [GeoNames](https://www.geonames.org/) (CC BY 4.0), with place names in 30 languages from [Wikidata](https://www.wikidata.org/) (CC0) and GeoNames.
 
 Halcyon's advisories are interpretations of forecast data. For official warnings, always follow your national meteorological service.
 

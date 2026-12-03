@@ -27,10 +27,11 @@ describe('analysis', () => {
     const a = analyze(PLACE, makeForecast(), null, units, FIXTURE_NOW);
     expect(a.alerts).toHaveLength(0);
     expect(a.briefing.headline).toMatch(/^Sunny/);
-    expect(a.activities).toHaveLength(8);
+    expect(a.activities).toHaveLength(9);
     for (const activity of a.activities) {
       expect(activity.score).toBeGreaterThanOrEqual(0);
       expect(activity.score).toBeLessThanOrEqual(10);
+      expect(activity.reason.length).toBeGreaterThan(10);
     }
   });
 
@@ -80,6 +81,17 @@ describe('on-device assistant', () => {
     const answer = answerLocally('kal barish hogi kya?', a);
     expect(answer.text).toMatch(/tomorrow/i);
     expect(answer.text).toMatch(/80%/);
+  });
+
+  it('answers plans with the planner’s own time and readings, and shares them with the cloud', () => {
+    const a = analyze(PLACE, makeForecast(), null, units, FIXTURE_NOW);
+    const walk = a.activities.find((r) => r.id === 'walk')!;
+    expect(answerLocally('Can we go for a walk this evening?', a).text).toContain(walk.reason);
+    const run = a.activities.find((r) => r.id === 'run')!;
+    expect(answerLocally('Best time for a run?', a).text).toContain(run.reason);
+    const context = buildWeatherContext(a);
+    expect(context.plans).toHaveLength(9);
+    expect(context.plans![0]).toBe(`Walking: ${walk.verdict}. ${walk.reason}`);
   });
 
   it('grounds every answer in the data and offers follow-ups', () => {

@@ -1,11 +1,11 @@
 import type { Plugin } from 'vite';
-import { CITIES } from '../shared/cities.ts';
 import { SITE_URL } from '../shared/site.ts';
+import { sitemapFiles } from './sitemaps.ts';
 
 /**
- * Build-time SEO: absolute URLs in index.html, robots.txt and a sitemap that
- * lists every city page, all on the public address (SITE_URL, or Halcyon's own
- * address by default).
+ * Build-time SEO: absolute URLs in index.html, robots.txt and sitemaps that
+ * list every page in every language (see dev/sitemaps.ts), all on the public
+ * address (SITE_URL, or Halcyon's own address by default).
  */
 export function seoFiles(): Plugin {
   const site = (process.env.SITE_URL || SITE_URL).replace(/\/$/, '');
@@ -22,15 +22,7 @@ export function seoFiles(): Plugin {
     },
     generateBundle() {
       const today = new Date().toISOString().slice(0, 10);
-      const urls = [
-        { loc: `${site}/`, priority: '1.0', changefreq: 'daily' },
-        { loc: `${site}/weather`, priority: '0.9', changefreq: 'daily' },
-        ...CITIES.map((c) => ({ loc: `${site}/weather/${c.slug}`, priority: c.population > 1_000_000 ? '0.8' : '0.7', changefreq: 'hourly' })),
-      ];
-      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-        .map((u) => `  <url><loc>${u.loc}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`)
-        .join('\n')}\n</urlset>\n`;
-      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap });
+      for (const file of sitemapFiles(site, today)) this.emitFile({ type: 'asset', fileName: file.fileName, source: file.source });
       this.emitFile({
         type: 'asset',
         fileName: 'robots.txt',

@@ -1,6 +1,8 @@
 import { AnimatePresence } from 'motion/react';
 import { useNav, type Sheet } from '@/state/nav.ts';
 import { DaySheet } from '../forecast/DaySheet.tsx';
+import { RainMapSheet } from '../rainmap/RainMapSheet.tsx';
+import { ActivitiesPickerSheet, ActivitySheet } from '../today/ActivitySheet.tsx';
 import { ReportSheet } from './ReportSheet.tsx';
 import { GlossarySheet, HelpSheet, InstallSheet, MetricSheet, PrivacySheet, WhatsNewSheet } from './Sheets.tsx';
 
@@ -22,6 +24,12 @@ function renderSheet(sheet: Sheet, key: string, onClose: () => void) {
       return <WhatsNewSheet key={key} onClose={onClose} />;
     case 'report':
       return <ReportSheet key={key} onClose={onClose} />;
+    case 'activity':
+      return <ActivitySheet key={key} id={sheet.id} onClose={onClose} />;
+    case 'activities':
+      return <ActivitiesPickerSheet key={key} onClose={onClose} />;
+    case 'rainmap':
+      return <RainMapSheet key={key} onClose={onClose} />;
   }
 }
 

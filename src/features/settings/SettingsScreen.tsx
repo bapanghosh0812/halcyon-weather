@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Download, Gift, HelpCircle, LocateFixed, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, Download, FileText, Gift, HelpCircle, LocateFixed, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AI_LANGUAGE_LABELS, AI_LANGUAGES, type AiLanguage } from '@shared/ai-contract.ts';
 import { checkForUpdates, installUpdate, useUpdates } from '@/app/updates.ts';
@@ -443,6 +443,13 @@ export function SettingsScreen() {
 
       <Group title="Privacy & data">
         <LinkRow icon={<ShieldCheck />} label="Privacy & security" detail="What Halcyon stores and why" onClick={() => openSheet({ kind: 'privacy' })} />
+        <LinkRow icon={<FileText />} label="Privacy policy" detail="The full policy, on halcyonweather.com" onClick={() => window.open('/privacy', '_blank', 'noopener')} />
+        <Switch
+          label="Anonymous usage and crash reports"
+          description="Once a day Halcyon counts that it was opened, with no name, location or ID, and reports crashes so they get fixed."
+          checked={prefs.usageStats !== false}
+          onChange={prefs.setUsageStats}
+        />
         <div className={styles.dangerZone}>
           <ConfirmRow label="Clear conversation" confirmLabel="Tap again to clear the conversation" done="Conversation cleared" onConfirm={clearChat} />
           <ConfirmRow label="Remove all places" confirmLabel="Tap again to remove every place" done="Places removed" onConfirm={clearPlaces} />

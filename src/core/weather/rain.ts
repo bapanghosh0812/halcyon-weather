@@ -1,0 +1,327 @@
+import { RAIN_ENDPOINT, RAIN_VIEW_KM, rainResponseSchema, type RainKind, type RainReport, type RainResponse } from '@shared/rain-contract.ts';
+import { numberSeries, object, safeParse } from '@shared/schema.ts';
+import { getJson, RequestFailure } from '../lib/http.ts';
+
+const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+
+/** Points per side of the forecast grid: 9 × 9 = 81 places about 33 km apart. */
+export const GRID_SIZE = 9;
+const GRID_STEP_DEG = 0.3;
+/** The current hour and the twelve after it. */
+export const RAIN_STEPS = 13;
+/** Millimetres in an hour that count as rain in words; the map draws from 0.1 mm. */
+export const RAIN_MIN_MM = 0.2;
+
+const KM_PER_LAT = 110.57;
+const kmPerLon = (latitude: number) => 111.32 * Math.cos((latitude * Math.PI) / 180);
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+const wrapLon = (value: number) => ((((value + 180) % 360) + 360) % 360) - 180;
+
+export interface RainGrid {
+  /** Centre of the grid. */
+  latitude: number;
+  longitude: number;
+  /** Spacing between neighbouring points, in degrees. */
+  dLat: number;
+  dLon: number;
+  /** Start of each hour shown (unix seconds); its rain falls in the hour after. */
+  times: number[];
+  /** Millimetres of rain (or melted snow) per hour: [step][row * GRID_SIZE + col], row 0 in the south, col 0 in the west. */
+  rain: number[][];
+  /** WMO weather code per hour and point, −1 where missing. */
+  codes: number[][];
+}
+
+interface Point {
+  latitude: number;
+  longitude: number;
+}
+
+/** The grid around a place: centred to a tenth of a degree so neighbours share it, and square on the ground. */
+export function gridFor(latitude: number, longitude: number): Omit<RainGrid, 'times' | 'rain' | 'codes'> & { points: Point[] } {
+  const lat = Math.max(-85, Math.min(85, Math.round(latitude * 10) / 10));
+  const lon = Math.round(wrapLon(longitude) * 10) / 10;
+  const dLat = GRID_STEP_DEG;
+  const dLon = Math.min(1.5, GRID_STEP_DEG / Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  const half = (GRID_SIZE - 1) / 2;
+  const points: Point[] = [];
+  for (let row = 0; row < GRID_SIZE; row++) {
+    for (let col = 0; col < GRID_SIZE; col++) {
+      points.push({
+        latitude: round3(Math.max(-89.9, Math.min(89.9, lat + (row - half) * dLat))),
+        longitude: round3(wrapLon(lon + (col - half) * dLon)),
+      });
+    }
+  }
+  return { latitude: lat, longitude: lon, dLat, dLon, points };
+}
+
+const cellSchema = object({
+  hourly: object({
+    time: numberSeries({ max: 48 }),
+    precipitation: numberSeries({ max: 48 }),
+    weather_code: numberSeries({ max: 48 }),
+  }),
+});
+
+/**
+ * Forecast rain for the next 12 hours on a grid around a place (Open-Meteo,
+ * the same models as the rest of the app). Open-Meteo labels each hour's rain
+ * at the hour's end, so the rain falling from `times[k]` is read at `times[k] + 1 h`.
+ */
+export async function fetchRainGrid(latitude: number, longitude: number, now = Date.now() / 1000, signal?: AbortSignal): Promise<RainGrid> {
+  const grid = gridFor(latitude, longitude);
+  const params = new URLSearchParams({
+    latitude: grid.points.map((p) => p.latitude).join(','),
+    longitude: grid.points.map((p) => p.longitude).join(','),
+    hourly: 'precipitation,weather_code',
+    forecast_hours: String(RAIN_STEPS + 2),
+    timeformat: 'unixtime',
+  });
+  const json = await getJson(`${FORECAST_URL}?${params}`, { timeoutMs: 15_000, ...(signal ? { signal } : {}) });
+  const list: unknown[] = Array.isArray(json) ? json : [json];
+  const hour = Math.floor(now / 3600) * 3600;
+  const times = Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600);
+  const cells = GRID_SIZE * GRID_SIZE;
+  const rain = times.map(() => new Array<number>(cells).fill(0));
+  const codes = times.map(() => new Array<number>(cells).fill(-1));
+  let filled = 0;
+  for (let i = 0; i < cells; i++) {
+    const parsed = safeParse(cellSchema, list[i]);
+    if (!parsed.ok) continue;
+    const { time, precipitation, weather_code: code } = parsed.value.hourly;
+    times.forEach((start, k) => {
+      const at = time.indexOf(start + 3600);
+      const mm = at === -1 ? null : precipitation[at];
+      if (mm === null || mm === undefined) return;
+      (rain[k] as number[])[i] = Math.max(0, mm);
+      (codes[k] as number[])[i] = code[at] ?? -1;
+      filled++;
+    });
+  }
+  // Most of the grid must be there; a map with holes would show rain-free gaps that aren't real.
+  if (filled < cells * RAIN_STEPS * 0.9) throw new RequestFailure('invalid', 'The rain forecast came back incomplete.');
+  const { points: _points, ...frame } = grid;
+  return { ...frame, times, rain, codes };
+}
+
+/** Airport reports and town names around a place, via Halcyon's own backend; null when unavailable. */
+export async function fetchRainReports(latitude: number, longitude: number, signal?: AbortSignal): Promise<RainResponse | null> {
+  const snap = (value: number) => (Math.round(value * 4) / 4).toFixed(2);
+  const params = new URLSearchParams({ lat: snap(latitude), lon: snap(longitude) });
+  try {
+    const response = await fetch(`${RAIN_ENDPOINT}?${params}`, {
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok || !(response.headers.get('content-type') ?? '').includes('application/json')) return null;
+    const parsed = safeParse(rainResponseSchema, await response.json());
+    return parsed.ok ? parsed.value : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------------- Reading the grid ---------------- */
+
+/** Where a point lies from the place: kilometres east (x) and north (y). */
+export function project(place: Point, point: Point): { x: number; y: number } {
+  return { x: wrapLon(point.longitude - place.longitude) * kmPerLon(place.latitude), y: (point.latitude - place.latitude) * KM_PER_LAT };
+}
+
+export type FieldSampler = (values: readonly number[], x: number, y: number) => number | null;
+
+/** Bilinear reading of a grid field at `x` km east and `y` km north of the place; null outside the grid. */
+export function samplerFor(grid: Pick<RainGrid, 'latitude' | 'longitude' | 'dLat' | 'dLon'>, place: Point): FieldSampler {
+  const half = (GRID_SIZE - 1) / 2;
+  const perLon = kmPerLon(place.latitude);
+  const offsetLon = wrapLon(place.longitude - grid.longitude);
+  const offsetLat = place.latitude - grid.latitude;
+  return (values, x, y) => {
+    const fx = (x / perLon + offsetLon) / grid.dLon + half;
+    const fy = (y / KM_PER_LAT + offsetLat) / grid.dLat + half;
+    if (!(fx >= 0 && fy >= 0 && fx <= GRID_SIZE - 1 && fy <= GRID_SIZE - 1)) return null;
+    const c0 = Math.min(GRID_SIZE - 2, Math.floor(fx));
+    const r0 = Math.min(GRID_SIZE - 2, Math.floor(fy));
+    const tx = fx - c0;
+    const ty = fy - r0;
+    const v = (r: number, c: number) => values[r * GRID_SIZE + c] ?? 0;
+    return (v(r0, c0) * (1 - tx) + v(r0, c0 + 1) * tx) * (1 - ty) + (v(r0 + 1, c0) * (1 - tx) + v(r0 + 1, c0 + 1) * tx) * ty;
+  };
+}
+
+const SNOW_CODES = new Set([71, 73, 75, 77, 85, 86]);
+const THUNDER_CODES = new Set([95, 96, 99]);
+export const isSnowCode = (code: number) => SNOW_CODES.has(code);
+export const isThunderCode = (code: number) => THUNDER_CODES.has(code);
+
+/** 1 where the grid's weather is snow, 0 elsewhere: blended like rain, it tints snowy areas. */
+export const snowField = (codes: readonly number[]) => codes.map((c) => (SNOW_CODES.has(c) ? 1 : 0));
+
+export interface RainSpot {
+  /** Hour of the grid (0 = now). */
+  step: number;
+  distanceKm: number;
+  /** Degrees clockwise from north, from the place. */
+  bearing: number;
+}
+
+export interface RainOutlook {
+  /** Millimetres expected at the place itself in each hour shown. */
+  here: number[];
+  /** Hour (step) rain is first expected here, if within the next 12 hours. */
+  startsStep: number | null;
+  /** When it is raining here now: the first dry hour, if any. */
+  stopsStep: number | null;
+  /** The nearest rain at the first hour any appears within the map. */
+  nearest: RainSpot | null;
+  /** When there is rain nearby now but not here: whether it comes closer over the next three hours. */
+  trend: 'closer' | 'away' | 'steady' | null;
+  /** The nearest thunderstorm the models expect within the map, at the first hour one appears. */
+  thunder: RainSpot | null;
+  /** The heaviest hourly rain anywhere on the map in the next 12 hours, in millimetres. */
+  heaviest: number;
+}
+
+const bearingOf = (x: number, y: number) => ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360;
+
+/** What the grid says about the place and its surroundings, hour by hour. */
+export function readOutlook(grid: RainGrid, place: Point, viewKm = RAIN_VIEW_KM): RainOutlook {
+  const sample = samplerFor(grid, place);
+  const here = grid.rain.map((field) => Math.max(0, sample(field, 0, 0) ?? 0));
+  const wetNow = (here[0] ?? 0) >= RAIN_MIN_MM;
+  const firstWet = here.findIndex((mm) => mm >= RAIN_MIN_MM);
+  const stopsAt = wetNow ? here.findIndex((mm) => mm < RAIN_MIN_MM) : -1;
+
+  // Nearest rain at each hour, sampled every 4 km inside the circle the map shows.
+  const SPACING = 4;
+  const reach = Math.floor(viewKm / SPACING);
+  const nearestAt = (step: number): RainSpot | null => {
+    const field = grid.rain[step] as number[];
+    let best: RainSpot | null = null;
+    for (let j = -reach; j <= reach; j++) {
+      for (let i = -reach; i <= reach; i++) {
+        const x = i * SPACING;
+        const y = j * SPACING;
+        const d = Math.hypot(x, y);
+        if (d > viewKm || (best && d >= best.distanceKm)) continue;
+        if ((sample(field, x, y) ?? 0) >= RAIN_MIN_MM) best = { step, distanceKm: d, bearing: bearingOf(x, y) };
+      }
+    }
+    return best;
+  };
+  const perStep = grid.rain.map((_, step) => nearestAt(step));
+  const nearest = perStep.find((spot) => spot !== null) ?? null;
+
+  let trend: RainOutlook['trend'] = null;
+  const now = perStep[0];
+  if (!wetNow && now) {
+    const soon = perStep.slice(1, 4).filter((s): s is RainSpot => s !== null);
+    if (!soon.length) trend = 'away';
+    else {
+      const closest = Math.min(...soon.map((s) => s.distanceKm));
+      trend = closest < now.distanceKm - 10 ? 'closer' : closest > now.distanceKm + 10 ? 'away' : 'steady';
+    }
+  }
+
+  // Thunderstorms: grid points the models flag, inside the map.
+  let thunder: RainSpot | null = null;
+  const half = (GRID_SIZE - 1) / 2;
+  for (let step = 0; step < grid.codes.length; step++) {
+    const codes = grid.codes[step] as number[];
+    for (let index = 0; index < codes.length; index++) {
+      if (!THUNDER_CODES.has(codes[index] as number)) continue;
+      const row = Math.floor(index / GRID_SIZE);
+      const col = index % GRID_SIZE;
+      const { x, y } = project(place, { latitude: grid.latitude + (row - half) * grid.dLat, longitude: grid.longitude + (col - half) * grid.dLon });
+      const d = Math.hypot(x, y);
+      if (d <= viewKm && (!thunder || d < thunder.distanceKm)) thunder = { step, distanceKm: d, bearing: bearingOf(x, y) };
+    }
+    if (thunder) break;
+  }
+
+  let heaviest = 0;
+  for (const field of grid.rain) {
+    for (let j = -reach; j <= reach; j += 2) {
+      for (let i = -reach; i <= reach; i += 2) {
+        if (Math.hypot(i * SPACING, j * SPACING) > viewKm) continue;
+        heaviest = Math.max(heaviest, sample(field, i * SPACING, j * SPACING) ?? 0);
+      }
+    }
+  }
+
+  return {
+    here,
+    startsStep: wetNow ? 0 : firstWet === -1 ? null : firstWet,
+    stopsStep: stopsAt === -1 ? null : stopsAt,
+    nearest,
+    trend,
+    thunder,
+    heaviest,
+  };
+}
+
+/* ---------------- Words ---------------- */
+
+const DIRECTIONS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+export const directionName = (bearing: number) => DIRECTIONS[Math.round((((bearing % 360) + 360) % 360) / 45) % 8] as string;
+
+export interface RainWords {
+  /** Distance in metres, written in the user's units. */
+  distance: (metres: number) => string;
+  /** Clock hour, such as "4 PM". */
+  hour: (t: number) => string;
+}
+
+/** A distance rounded the way people say it: to 5 km (or 5 miles) past 20. */
+const roughly = (km: number, words: RainWords) => words.distance((km < 20 ? Math.max(1, Math.round(km)) : Math.round(km / 5) * 5) * 1000);
+
+/** The map's summary: a headline about the place and a line about what is around it. */
+export function outlookText(o: RainOutlook, times: readonly number[], words: RainWords, viewKm = RAIN_VIEW_KM): { headline: string; detail: string } {
+  const at = (step: number) => (step === 0 ? 'now' : `around ${words.hour(times[step] as number)}`);
+  const where = (spot: RainSpot) => `${roughly(spot.distanceKm, words)} to the ${directionName(spot.bearing)}`;
+  const storm = o.thunder ? ` Thunderstorms are possible ${where(o.thunder)} ${at(o.thunder.step)}.` : '';
+
+  if (o.startsStep === 0) {
+    const ends = o.stopsStep !== null ? `It should ease off ${at(o.stopsStep)}.` : 'It looks set to continue for the next 12 hours.';
+    return { headline: 'Rain is likely here now', detail: `${ends}${storm}` };
+  }
+  if (o.startsStep !== null) {
+    const now = o.nearest && o.nearest.step === 0 ? ` Right now the nearest rain is ${where(o.nearest)}.` : '';
+    return { headline: `Rain likely here from ${at(o.startsStep)}`, detail: `${now.trim()}${storm}`.trim() || 'Dry until then.' };
+  }
+  if (o.nearest) {
+    const move = o.trend === 'closer' ? ', moving closer' : o.trend === 'away' ? ', moving away' : '';
+    const line = o.nearest.step === 0 ? `The nearest rain is ${where(o.nearest)}${move}.` : `Rain may pass ${where(o.nearest)} ${at(o.nearest.step)}.`;
+    return { headline: 'No rain expected here in the next 12 hours', detail: `${line}${storm}` };
+  }
+  return {
+    headline: 'No rain expected nearby',
+    detail: `The models see no rain within ${words.distance(viewKm * 1000)} for the next 12 hours.${storm}`,
+  };
+}
+
+const KIND_TEXT: Record<RainKind, string> = {
+  thunder: 'Thunderstorm',
+  hail: 'Hail',
+  snow: 'Snow',
+  rain: 'Rain',
+  showers: 'Showers',
+  drizzle: 'Drizzle',
+  dry: 'No rain',
+};
+
+/** An airport's weather in words: "Light rain", "Showers nearby", "No rain, mist". */
+export function reportText(r: Pick<RainReport, 'kind' | 'intensity' | 'nearby' | 'code'>): string {
+  if (r.kind === 'dry') {
+    const code = r.code ?? '';
+    const extra = /FG/.test(code) ? 'fog' : /BR/.test(code) ? 'mist' : /HZ/.test(code) ? 'haze' : /FU/.test(code) ? 'smoke' : /DU|SA|SS|DS/.test(code) ? 'dust' : null;
+    return extra ? `No rain, ${extra}` : 'No rain';
+  }
+  const base = KIND_TEXT[r.kind];
+  if (r.nearby) return `${base} nearby`;
+  if (r.intensity === 'light') return `Light ${base.toLowerCase()}`;
+  if (r.intensity === 'heavy') return `Heavy ${base.toLowerCase()}`;
+  return base;
+}

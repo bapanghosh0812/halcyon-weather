@@ -300,76 +300,173 @@
   font-weight: 540;
 }
 
-/* Activities */
-.activities {
+/* What to wear, part by part */
+.wear {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--s2);
+  gap: var(--s4);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.activity {
+.wearPart + .wearPart {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--hairline);
+}
+
+.wearWhen {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-size: var(--fs-sm);
+}
+
+.wearWhen span {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.wearFacts {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.wearPart .chips {
+  margin-top: var(--s2);
+}
+
+.chipWhy {
   display: grid;
-  gap: 3px;
+  gap: 1px;
+  border-radius: var(--r-control);
+}
+
+.chipWhy small {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 450;
+}
+
+/* Activities */
+.plans {
+  display: grid;
+  margin: 0 calc(var(--s2) * -1);
+}
+
+.plans li + li::before {
+  display: block;
+  height: 1px;
+  margin: 0 var(--s2);
+  background: var(--hairline);
+  content: '';
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 16px;
+  gap: var(--s3);
+  align-items: center;
   width: 100%;
-  padding: var(--s3);
-  border-radius: 16px;
-  background: var(--fill);
-  box-shadow: inset 0 0 0 1px var(--hairline);
+  padding: var(--s3) var(--s2);
+  border-radius: var(--r-control);
   text-align: left;
   transition: background-color var(--dur-base);
 }
 
-.activity:active {
+.plan:hover {
+  background: var(--fill);
+}
+
+.plan:active {
   background: var(--fill-2);
 }
 
-.activityTop {
+.planIcon {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--verdict) 16%, transparent);
+  color: var(--verdict);
+}
+
+.planIcon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.7;
+}
+
+.planBody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.planTop {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 4px;
+  gap: var(--s2);
 }
 
-.activityIcon {
-  width: 20px;
-  height: 20px;
-  color: var(--text-2);
-  stroke-width: 1.6;
-}
-
-.activityName {
+.planName {
   font-size: var(--fs-sm);
   font-weight: 620;
 }
 
-.activityWhen {
-  color: var(--text-3);
+.verdict {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
   font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.verdict::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--verdict);
+  content: '';
+}
+
+.planWhen {
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.ring {
-  width: 34px;
-  height: 34px;
+.planWhy {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }
 
-.ringTrack {
-  fill: none;
-  stroke: var(--text-4);
-  stroke-width: 3;
+.planChevron {
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
 }
 
-.ringValue {
-  fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
+.planEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--s2);
+  padding: var(--s2) 0;
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 
-.ringText {
-  fill: var(--text);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 650;
+.planEdit svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* Tip */
@@ -408,4 +505,79 @@
 .tipClose svg {
   width: 16px;
   height: 16px;
+}
+
+/* Air quality forecast */
+.aqiFc {
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--hairline);
+}
+
+.aqiFcTitle {
+  margin-bottom: var(--s2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.aqiBars {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+.aqiAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.aqiFcSummary {
+  margin-top: var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.aqiDays {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aqiDay {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: var(--r-control);
+  background: var(--fill);
+}
+
+.aqiDayName {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.aqiDayValue {
+  font-family: var(--font-numeric);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.aqiDayLabel {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -61,11 +61,22 @@ const BANDS: Record<AqiScale, Band[]> = {
   ],
 };
 
-const SCALE_MAX: Record<AqiScale, number> = { in: 500, eu: 120, us: 300 };
+export const SCALE_MAX: Record<AqiScale, number> = { in: 500, eu: 120, us: 300 };
 
 export function bandFor(scale: AqiScale, value: number): Band {
   const bands = BANDS[scale];
   return bands.find((b) => value <= b.max) ?? (bands[bands.length - 1] as Band);
+}
+
+/** How far a reading sits through its band: 0 at the cleaner edge, 1 at the dirtier one. */
+export function bandPosition(scale: AqiScale, value: number): number {
+  const bands = BANDS[scale];
+  const index = bands.findIndex((b) => value <= b.max);
+  if (index === -1) return 1;
+  const low = index === 0 ? 0 : (bands[index - 1] as Band).max;
+  const band = bands[index] as Band;
+  const high = Number.isFinite(band.max) ? band.max : SCALE_MAX[scale];
+  return high > low ? Math.max(0, Math.min(1, (value - low) / (high - low))) : 0;
 }
 
 /** CSS gradient of the scale's bands, for gauges. */

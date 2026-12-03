@@ -29,6 +29,7 @@ export function buildInstructions(tone: AiTone, language: AiLanguage): string {
     '- If the data does not cover what was asked (for example more than 7 days ahead, or another city), say so plainly and offer what you can.',
     '- Use exactly the units that appear in the data.',
     '- Lead with the direct answer, then the one or two details that matter most.',
+    '- For outdoor plans, use the times and readings from Halcyon\'s activity planner when it is given, so your answer matches the app.',
     '- Format as plain text. Short paragraphs; use "- " bullets only for lists of three or more items; **bold** at most one key phrase. No headings, tables, links or emoji.',
     '- For dangerous conditions (storms, extreme heat or cold, very poor air), advise following the local meteorological service and authorities.',
     '- Health guidance stays general and never diagnoses; suggest a doctor when symptoms are mentioned.',
@@ -57,8 +58,12 @@ export function renderContext(context: WeatherContext): string {
   if (context.air) {
     lines.push(`Air quality: ${context.air.scale} ${context.air.index} (${context.air.category}), dominant pollutant ${context.air.dominant}, ${context.air.source}.`);
   }
+  if (context.airOutlook) lines.push(`Air quality forecast (same scale): ${context.airOutlook}`);
   if (context.alerts.length) {
     lines.push('', 'Active advisories:', ...context.alerts.map((a) => `- ${a}`));
+  }
+  if (context.plans?.length) {
+    lines.push('', "Halcyon's activity planner (best time in the next 36 hours, with the readings then):", ...context.plans.map((p) => `- ${p}`));
   }
   if (context.hours.length) {
     lines.push('', `Next hours (time | condition | temp ${u.temperature} | rain chance | wind ${u.wind} | UV):`);

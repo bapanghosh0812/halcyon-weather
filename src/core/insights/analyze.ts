@@ -16,10 +16,11 @@ import { scoreActivities, type ActivityResult } from './activities.ts';
 import { deriveAlerts, type WeatherAlert } from './alerts.ts';
 import { composeBriefing, type Briefing } from './briefing.ts';
 import type { StationResponse } from '@shared/station-contract.ts';
-import { resolveAqi, scaleForCountry, type AqiReading, type AqiScale } from './aqi.ts';
+import { bandPosition, resolveAqi, scaleForCountry, type AqiReading, type AqiScale } from './aqi.ts';
+import { forecastAqi, type AqiForecast } from './aqiForecast.ts';
 import { dominantPollutant, pressureTrend, uvWindow, type PollutantReading, type PressureTrend } from './comfort.ts';
 import { applyObservation, type Observation } from './observe.ts';
-import { outfitFor, type Outfit } from './outfit.ts';
+import { planOutfit, type AirHour, type Outfit } from './outfit.ts';
 
 export interface Formatters {
   temp: (celsius: number) => string;
@@ -72,6 +73,8 @@ export interface Analysis {
   uv: { start: number; end: number; peak: number } | null;
   /** Air quality on the local scale, from a nearby station when available. */
   aqi: AqiReading | null;
+  /** Air quality hour by hour for the next four days, on the same scale as `aqi`. */
+  aqiForecast: AqiForecast | null;
   dominant: PollutantReading | null;
   /** Present when "now" comes from a nearby official weather station. */
   observation: Observation | null;
@@ -109,13 +112,12 @@ export function analyze(
   const moon = moonState(now);
   const sun = sunEvents(today.time + 12 * 3600, lat, lon);
 
-  const aqiAt = (t: number): number | null => {
-    if (!air) return null;
-    const idx = air.hourly.time.findIndex((time) => time <= t && t < time + 3600);
-    return idx === -1 ? air.usAqi : (air.hourly.usAqi[idx] ?? air.usAqi);
-  };
-
   const dayEnd = forecast.daily.time[todayIndex + 1] ?? today.time + 86_400;
+  const aqiForecast = forecastAqi(air, scale, now, aqi, clock);
+  const airHourAt = (t: number): AirHour | null => {
+    const p = aqiForecast?.points.find((point) => point.time <= t && t < point.time + 3600);
+    return p ? { value: p.value, label: p.label, tone: p.tone, position: bandPosition(scale, p.value) } : null;
+  };
 
   return {
     now,
@@ -133,17 +135,8 @@ export function analyze(
     days,
     alerts: deriveAlerts(forecast, aqi, now, fmt),
     briefing: composeBriefing(forecast, now, fmt),
-    outfit: outfitFor(hours.slice(0, 12), aqi !== null && (aqi.tone === 'high' || aqi.tone === 'severe')),
-    activities: scoreActivities({
-      hours: hours.slice(0, 18),
-      latitude: lat,
-      longitude: lon,
-      moonIllumination: moon.illumination,
-      aqiAt,
-      localHour: clock.hourOfDay,
-      isLater: (t) => clock.dayKey(t) !== clock.dayKey(now),
-      fmt,
-    }),
+    outfit: planOutfit({ hours, fmt, clock, now, airAt: airHourAt }),
+    activities: scoreActivities({ hours: hours48, now, latitude: lat, longitude: lon, airAt: airHourAt, clock, fmt }),
     sun,
     sunAltitude: sunAltitude(now, lat, lon),
     sunAzimuth: sunAzimuth(now, lat, lon),
@@ -152,6 +145,7 @@ export function analyze(
     pressure: pressureTrend(forecast, hourIndexAt(forecast, now)),
     uv: uvWindow(forecast, today.time, dayEnd),
     aqi,
+    aqiForecast,
     dominant: air ? dominantPollutant(air.pollutants) : null,
     observation,
     nearestStation: observation || !station?.nearestWeather ? null : { name: station.nearestWeather.name, distanceKm: station.nearestWeather.distanceKm, observedAt: station.nearestWeather.observedAt },

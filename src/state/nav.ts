@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { ActivityId } from '@/core/insights/activities.ts';
 
 export type Tab = 'today' | 'forecast' | 'assistant' | 'places' | 'settings';
 export const TABS: Tab[] = ['today', 'forecast', 'assistant', 'places', 'settings'];
@@ -26,7 +27,10 @@ export type Sheet =
   | { kind: 'privacy' }
   | { kind: 'install' }
   | { kind: 'whatsnew' }
-  | { kind: 'report' };
+  | { kind: 'report' }
+  | { kind: 'activity'; id: ActivityId }
+  | { kind: 'activities' }
+  | { kind: 'rainmap' };
 
 interface NavState {
   tab: Tab;

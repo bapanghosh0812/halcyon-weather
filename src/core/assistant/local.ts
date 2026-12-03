@@ -1,4 +1,4 @@
-import type { ActivityId } from '../insights/activities.ts';
+import { spanTiming, type ActivityId } from '../insights/activities.ts';
 import type { Analysis } from '../insights/analyze.ts';
 import { beaufort, compassName, dewPointComfort, pressureMeaning, uvLevel, visibilityLevel } from '../insights/comfort.ts';
 import { outfitFor } from '../insights/outfit.ts';
@@ -113,6 +113,7 @@ function daytime(a: Analysis, hours: HourPoint[]): HourPoint[] {
 }
 
 const ACTIVITY_INTENT: Partial<Record<Intent, ActivityId>> = {
+  walk: 'walk',
   run: 'run',
   cycle: 'cycle',
   hike: 'hike',
@@ -153,15 +154,17 @@ function activity(a: Analysis, id: ActivityId): string {
   const result = a.activities.find((r) => r.id === id);
   if (!result) return 'I could not score that activity right now.';
   const extras: string[] = [];
-  const airLimited = result.reason.startsWith('Air quality');
-  if (id === 'run' || id === 'cycle' || id === 'hike') {
-    if (a.aqi && a.aqi.tone !== 'calm' && a.aqi.tone !== 'fair' && !airLimited) extras.push(`Air quality is ${a.aqi.label.toLowerCase()}, so keep the effort moderate.`);
-    if (a.today.uvMax >= 6) extras.push(`UV reaches ${Math.round(a.today.uvMax)} today; go early or late and wear SPF.`);
+  const airNamed = result.best?.facts.some((f) => f.text.startsWith('air ')) ?? false;
+  if (id === 'walk' || id === 'run' || id === 'cycle' || id === 'hike') {
+    if (a.aqi && a.aqi.tone !== 'calm' && a.aqi.tone !== 'fair') extras.push(airNamed ? 'Keep the effort moderate.' : `Air quality is ${a.aqi.label.toLowerCase()}, so keep the effort moderate.`);
+    if (a.today.uvMax >= 6 && !result.later) extras.push(`UV reaches ${Math.round(a.today.uvMax)} today; go early or late and wear SPF.`);
   }
   if (id === 'photo' && a.sun.goldenEveningStart && a.sun.sunset) {
     extras.push(`Evening golden hour runs ${a.fmt.time(a.sun.goldenEveningStart)}–${a.fmt.time(a.sun.sunset)}${a.sun.dusk ? `, with blue hour until about ${a.fmt.time(a.sun.dusk)}` : ''}.`);
   }
   if (id === 'stargaze') extras.push(`The moon is a ${a.moon.name.toLowerCase()} (${Math.round(a.moon.illumination * 100)}% lit).`);
+  const other = result.days.find((d) => d !== result.best && d.score >= 6 && d.score > (result.best?.score ?? 0));
+  if (other) extras.push(`${other.verdict} ${spanTiming(other, a.fmt.hour)} too.`);
   return `${result.verdict} for ${result.name.toLowerCase()} (${Math.round(result.score)}/10). ${result.reason}${extras.length ? ` ${extras.join(' ')}` : ''}`;
 }
 
@@ -180,26 +183,8 @@ function umbrellaTomorrow(a: Analysis): string {
 function outfitTomorrow(a: Analysis): string {
   const hours = daytime(a, tomorrowHours(a));
   if (!hours.length) return 'Tomorrow isn’t in the forecast yet.';
-  const outfit = outfitFor(hours, a.aqi !== null && (a.aqi.tone === 'high' || a.aqi.tone === 'severe'));
+  const outfit = outfitFor(hours, a.aqi !== null && (a.aqi.tone === 'high' || a.aqi.tone === 'severe'), a.fmt);
   return `Wardrobe for tomorrow: ${outfit.headline.charAt(0).toLowerCase()}${outfit.headline.slice(1)} ${outfit.items.length ? `Pack ${outfit.items.map((i) => i.label.toLowerCase()).join(', ')}.` : ''}`;
-}
-
-function walk(a: Analysis): string {
-  const evening = a.hours.filter((h) => {
-    const hour = a.clock.hourOfDay(h.time);
-    return hour >= 16 && hour <= 21;
-  });
-  const pool = (evening.length ? evening : a.hours).slice(0, 8);
-  const score = (h: HourPoint) => -h.precipProbability - Math.abs(h.feelsLike - 22) * 3 - Math.max(0, h.windSpeed - 25);
-  const best = pool.reduce((x, y) => (score(y) > score(x) ? y : x), pool[0] ?? a.hours[0]!);
-  const pleasant = best.precipProbability < 20 && best.feelsLike >= 12 && best.feelsLike <= 30;
-  const parts = [
-    `${pleasant ? 'A lovely' : 'A reasonable'} time for a stroll is around ${a.fmt.hour(best.time)}: ${conditionLabel(best.weatherCode, best.isDay).toLowerCase()}, feeling like ${a.fmt.temp(best.feelsLike)}${best.precipProbability >= 20 ? `, with a ${Math.round(best.precipProbability)}% chance of rain` : ''}.`,
-  ];
-  if (a.aqi && a.aqi.tone !== 'calm' && a.aqi.tone !== 'fair') parts.push(`Air quality is ${a.aqi.label.toLowerCase()} (${a.aqi.scaleName} ${a.aqi.value}), so keep it short and gentle, and skip it for anyone with asthma.`);
-  if (best.isDay && best.uvIndex >= 6) parts.push('Bring sunglasses and sunscreen.');
-  if (!best.isDay && best.feelsLike < 12) parts.push('Take a warm layer for after dark.');
-  return parts.join(' ');
 }
 
 function weekend(a: Analysis): string {
@@ -255,11 +240,15 @@ function travel(a: Analysis): string {
 }
 
 function bestTime(a: Analysis): string {
-  const run = a.activities.find((r) => r.id === 'run');
-  const dine = a.activities.find((r) => r.id === 'dine');
-  const pick = [run, dine].filter(Boolean).sort((x, y) => (y?.score ?? 0) - (x?.score ?? 0))[0];
-  if (!pick || !pick.best || pick.score < 4) return `The next 18 hours aren't great for being outside. ${pick?.reason ?? ''}`.trim();
-  return `The most comfortable stretch outdoors is ${a.fmt.hour(pick.best.start)}–${a.fmt.hour(pick.best.end)}. ${pick.reason}`;
+  const pick = a.activities
+    .filter((r) => r.id === 'walk' || r.id === 'run' || r.id === 'dine')
+    .sort((x, y) => y.score - x.score)[0];
+  if (!pick || !pick.best || pick.score < 4) return `The next day and a half isn’t great for being outside. ${pick?.reason ?? ''}`.trim();
+  const readings = pick.best.facts
+    .slice(0, 3)
+    .map((f) => f.text)
+    .join(', ');
+  return `The most comfortable time to be outside is ${spanTiming(pick.best, a.fmt.hour)}: ${readings}.`;
 }
 
 function nowAnswer(a: Analysis): string {
@@ -321,9 +310,6 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
         break;
       case 'umbrella':
         text = scope === 'tomorrow' ? umbrellaTomorrow(a) : umbrella(a);
-        break;
-      case 'walk':
-        text = walk(a);
         break;
       case 'outfit': {
         if (scope === 'tomorrow') {

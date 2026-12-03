@@ -7,6 +7,11 @@ import type { handleAiRequest as HandleAiRequest } from '../netlify/lib/gateway.
 import type { handleNotifyRequest as HandleNotifyRequest } from '../netlify/lib/push.ts';
 import type { handleReportRequest as HandleReportRequest } from '../netlify/lib/report.ts';
 import type { handleStationRequest as HandleStationRequest } from '../netlify/lib/station.ts';
+import type { handleRainRequest as HandleRainRequest } from '../netlify/lib/rain.ts';
+import type { handleWeatherPage as HandleWeatherPage } from '../netlify/lib/weatherPages/handler.ts';
+import type * as UsageModule from '../netlify/lib/usage.ts';
+import type * as DailyReportModule from '../netlify/lib/dailyReport.ts';
+import type * as BlobsModule from '../netlify/lib/blobs.ts';
 
 /**
  * Reads only the project's own .env files. Machine-wide environment
@@ -55,7 +60,7 @@ export function aiGatewayDev(): Plugin {
     name: 'halcyon:ai-gateway-dev',
     apply: 'serve',
     configureServer(server) {
-      const env = { ...readProjectEnv(server.config.root, server.config.mode), HALCYON_LOCAL_DEV: 'true' };
+      const env: Record<string, string> = { ...readProjectEnv(server.config.root, server.config.mode), HALCYON_LOCAL_DEV: 'true' };
 
       server.middlewares.use('/api/station', async (req, res) => {
         try {
@@ -67,6 +72,42 @@ export function aiGatewayDev(): Plugin {
           res.end(await response.text());
         } catch (error) {
           server.config.logger.error(`[station-dev] ${error instanceof Error ? error.message : String(error)}`);
+          res.statusCode = 500;
+          res.end();
+        }
+      });
+
+      // Weather pages (/weather…, /hi/weather…), rendered by the same module Netlify runs.
+      server.middlewares.use(async (req, res, next) => {
+        const path = (req.url ?? '').split('?')[0] ?? '';
+        if (!/^\/(?:[a-z]{2}\/)?weather(?:\/|$)/i.test(path)) {
+          next();
+          return;
+        }
+        try {
+          const { handleWeatherPage } = (await server.ssrLoadModule('/netlify/lib/weatherPages/handler.ts')) as { handleWeatherPage: typeof HandleWeatherPage };
+          const url = new URL(req.originalUrl ?? path, `http://${req.headers.host ?? 'localhost'}`);
+          const response = await handleWeatherPage(new Request(url), undefined, { waqi: env['WAQI_TOKEN'], cpcb: env['CPCB_API_KEY'] });
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(await response.text());
+        } catch (error) {
+          server.config.logger.error(`[weather-pages-dev] ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+          res.statusCode = 500;
+          res.end();
+        }
+      });
+
+      server.middlewares.use('/api/rain', async (req, res) => {
+        try {
+          const { handleRainRequest } = (await server.ssrLoadModule('/netlify/lib/rain.ts')) as { handleRainRequest: typeof HandleRainRequest };
+          const url = new URL(req.originalUrl ?? '/api/rain', `http://${req.headers.host ?? 'localhost'}`);
+          const response = await handleRainRequest(new Request(url, { method: req.method ?? 'GET' }));
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(await response.text());
+        } catch (error) {
+          server.config.logger.error(`[rain-dev] ${error instanceof Error ? error.message : String(error)}`);
           res.statusCode = 500;
           res.end();
         }
@@ -97,6 +138,47 @@ export function aiGatewayDev(): Plugin {
           res.end(await response.text());
         } catch (error) {
           server.config.logger.error(`[report-dev] ${error instanceof Error ? error.message : String(error)}`);
+          res.statusCode = 500;
+          res.end();
+        }
+      });
+
+      // Anonymous usage counts and crash reports, kept in memory while developing.
+      for (const route of ['/api/pulse', '/api/crash'] as const) {
+        server.middlewares.use(route, async (req, res) => {
+          try {
+            const usage = (await server.ssrLoadModule('/netlify/lib/usage.ts')) as typeof UsageModule;
+            const handle = route === '/api/crash' ? usage.handleCrash : usage.handlePulse;
+            const response = await handle(toFetchRequest(req, route), { env, ip: req.socket.remoteAddress ?? '' });
+            res.statusCode = response.status;
+            response.headers.forEach((value, key) => res.setHeader(key, value));
+            res.end(await response.text());
+          } catch (error) {
+            server.config.logger.error(`[usage-dev] ${error instanceof Error ? error.message : String(error)}`);
+            res.statusCode = 500;
+            res.end();
+          }
+        });
+      }
+
+      // Development only: preview the morning report email (GET), or send it (POST) when SMTP is set.
+      server.middlewares.use('/__dev/daily-report', async (req, res) => {
+        try {
+          const daily = (await server.ssrLoadModule('/netlify/lib/dailyReport.ts')) as typeof DailyReportModule;
+          const usage = (await server.ssrLoadModule('/netlify/lib/usage.ts')) as typeof UsageModule;
+          const now = Date.now();
+          if (req.method === 'POST') {
+            const result = await daily.runDailyReport({ env, now: now + 86_400_000 });
+            res.setHeader('content-type', 'application/json');
+            res.end(JSON.stringify({ emailed: result.emailed, summary: result.summary }));
+            return;
+          }
+          const { jsonStore } = (await server.ssrLoadModule('/netlify/lib/blobs.ts')) as typeof BlobsModule;
+          const summary = await daily.summariseDay(usage.istDay(now), jsonStore(usage.USAGE_STORE), { alertDevices: 0, reports: 0 });
+          res.setHeader('content-type', 'text/html; charset=utf-8');
+          res.end(daily.dailyEmail(summary, null, 'https://halcyonweather.com').html);
+        } catch (error) {
+          server.config.logger.error(`[daily-report-dev] ${error instanceof Error ? error.message : String(error)}`);
           res.statusCode = 500;
           res.end();
         }

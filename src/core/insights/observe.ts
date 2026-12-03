@@ -39,14 +39,14 @@ function codeFromMetar(conditions: string | undefined): number | null {
   return null;
 }
 
-function modelTemperatureAt(forecast: Forecast, t: number): number | null {
-  const { time, temperature } = forecast.hourly;
+function modelValueAt(forecast: Forecast, series: number[], t: number): number | null {
+  const { time } = forecast.hourly;
   for (let i = 0; i < time.length - 1; i++) {
     const t0 = time[i] ?? 0;
     const t1 = time[i + 1] ?? 0;
     if (t >= t0 && t <= t1) {
-      const v0 = temperature[i] ?? 0;
-      const v1 = temperature[i + 1] ?? 0;
+      const v0 = series[i] ?? 0;
+      const v1 = series[i + 1] ?? 0;
       return v0 + ((t - t0) / (t1 - t0 || 1)) * (v1 - v0);
     }
   }
@@ -61,7 +61,7 @@ function modelTemperatureAt(forecast: Forecast, t: number): number | null {
 export function applyObservation(forecast: Forecast, obs: StationWeather | null, now: number): { forecast: Forecast; observation: Observation | null } {
   if (!obs || now - obs.observedAt > MAX_AGE_S) return { forecast, observation: null };
 
-  const modelled = modelTemperatureAt(forecast, obs.observedAt) ?? forecast.current.temperature;
+  const modelled = modelValueAt(forecast, forecast.hourly.temperature, obs.observedAt) ?? forecast.current.temperature;
   const bias = Math.max(-6, Math.min(6, obs.temperature - modelled));
   const c = forecast.current;
   const temperature = obs.temperature;
@@ -70,13 +70,28 @@ export function applyObservation(forecast: Forecast, obs: StationWeather | null,
   const windSpeed = obs.windSpeed ?? c.windSpeed;
   const windGusts = Math.max(obs.windGusts ?? c.windGusts, windSpeed);
 
-  const hourly = { ...forecast.hourly, temperature: [...forecast.hourly.temperature], feelsLike: [...forecast.hourly.feelsLike] };
+  // Haze, mist or fog the model missed: carry the measured visibility forward the same way,
+  // as a ratio (visibility varies by orders of magnitude). Reports of 9 km or more mean
+  // "good visibility" (airports cap at 10 km), so they never pull the forecast down.
+  const modelVisibility = modelValueAt(forecast, forecast.hourly.visibility, obs.observedAt);
+  const visibilityRatio =
+    obs.visibility !== null && obs.visibility < 9000 && modelVisibility !== null && modelVisibility > obs.visibility
+      ? Math.max(0.02, obs.visibility / modelVisibility)
+      : 1;
+
+  const hourly = {
+    ...forecast.hourly,
+    temperature: [...forecast.hourly.temperature],
+    feelsLike: [...forecast.hourly.feelsLike],
+    visibility: [...forecast.hourly.visibility],
+  };
   hourly.time.forEach((t, i) => {
     const ahead = (t - now) / 3600;
     if (ahead < -1 || ahead > BLEND_HOURS) return;
     const weight = Math.max(0, 1 - Math.max(0, ahead) / BLEND_HOURS);
     hourly.temperature[i] = (hourly.temperature[i] ?? 0) + bias * weight;
     hourly.feelsLike[i] = (hourly.feelsLike[i] ?? 0) + bias * weight;
+    if (visibilityRatio < 1) hourly.visibility[i] = Math.round((hourly.visibility[i] ?? 0) * visibilityRatio ** weight);
   });
 
   const corrected: Forecast = {

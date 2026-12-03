@@ -4,6 +4,8 @@ import { getStore } from '@netlify/blobs';
 export interface JsonStore {
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown): Promise<void>;
+  /** Writes only when the key does not exist yet; true when this call created it. */
+  setIfNew(key: string, value: unknown): Promise<boolean>;
   delete(key: string): Promise<void>;
   list(prefix?: string): Promise<string[]>;
 }
@@ -18,6 +20,11 @@ function memoryStore(name: string): JsonStore {
     set: async (key, value) => {
       map.set(key, structuredClone(value));
     },
+    setIfNew: async (key, value) => {
+      if (map.has(key)) return false;
+      map.set(key, structuredClone(value));
+      return true;
+    },
     delete: async (key) => {
       map.delete(key);
     },
@@ -29,10 +36,10 @@ function memoryStore(name: string): JsonStore {
  * Opens a named store. Outside Netlify (local development, tests) Blobs has no
  * context, so an in-process store keeps everything working without setup.
  */
-export function jsonStore(name: string): JsonStore {
+export function jsonStore(name: string, { consistency = 'strong' }: { consistency?: 'strong' | 'eventual' } = {}): JsonStore {
   let store: ReturnType<typeof getStore>;
   try {
-    store = getStore({ name, consistency: 'strong' });
+    store = getStore({ name, consistency });
   } catch {
     return memoryStore(name);
   }
@@ -40,6 +47,10 @@ export function jsonStore(name: string): JsonStore {
     get: async <T>(key: string) => ((await store.get(key, { type: 'json' })) as T | null) ?? null,
     set: async (key, value) => {
       await store.setJSON(key, value);
+    },
+    setIfNew: async (key, value) => {
+      const result = await store.setJSON(key, value, { onlyIfNew: true });
+      return result.modified;
     },
     delete: async (key) => {
       await store.delete(key);

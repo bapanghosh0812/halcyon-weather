@@ -1,23 +1,8 @@
-import {
-  AlertTriangle,
-  Bike,
-  Camera,
-  CloudLightning,
-  Footprints,
-  Mountain,
-  Pause,
-  Sparkles,
-  Telescope,
-  UtensilsCrossed,
-  Volume2,
-  WashingMachine,
-  Waves,
-  X,
-} from 'lucide-react';
-import type { ComponentType, SVGProps } from 'react';
-import type { ActivityId } from '@/core/insights/activities.ts';
+import { AlertTriangle, ChevronRight, CloudLightning, Pause, SlidersHorizontal, Sparkles, Volume2, X } from 'lucide-react';
+import { factLine, type ActivityResult } from '@/core/insights/activities.ts';
 import type { WeatherAlert } from '@/core/insights/alerts.ts';
 import type { Analysis } from '@/core/insights/analyze.ts';
+import type { AqiForecast } from '@/core/insights/aqiForecast.ts';
 import { scaleGradient } from '@/core/insights/aqi.ts';
 import { pollutantReadings } from '@/core/insights/comfort.ts';
 import { relativeFromNow } from '@/core/weather/time.ts';
@@ -25,8 +10,9 @@ import { TIPS } from '@/content/help.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { useSpeaker } from '@/hooks/useSpeech.ts';
 import { useNav } from '@/state/nav.ts';
-import { usePrefs } from '@/state/prefs.ts';
+import { knownActivities, usePrefs } from '@/state/prefs.ts';
 import { Panel } from '@/ui/Panel.tsx';
+import { ACTIVITY_ICON, VERDICT_COLOR } from './activityUi.ts';
 import styles from './Insights.module.css';
 
 /* ---------------- Advisories ---------------- */
@@ -135,6 +121,7 @@ export function AirPanel({ a }: { a: Analysis }) {
       </div>
       <p className={styles.advice}>{aqi.advice}</p>
       <p className={aqi.source === 'model' ? styles.source : `${styles.source} ${styles.sourceLive}`}>{source}</p>
+      {a.aqiForecast ? <AqiForecastView forecast={a.aqiForecast} a={a} /> : null}
       {readings.length ? (
       <ul className={styles.pollutants} aria-label="Pollutants compared with WHO guidelines">
         {readings.map((r) => (
@@ -158,13 +145,89 @@ export function AirPanel({ a }: { a: Analysis }) {
   );
 }
 
+/** The next 24 hours as bars, the cleanest and worst hours, and each day's peak. */
+function AqiForecastView({ forecast, a }: { forecast: AqiForecast; a: Analysis }) {
+  const bars = forecast.points.slice(0, 24);
+  const top = Math.max(...bars.map((p) => p.value), 1);
+  const width = 100 / bars.length;
+  const peak = forecast.peak;
+  const cleanest = forecast.cleanest;
+  const summary = [
+    cleanest ? `Cleanest air ${a.fmt.hour(cleanest.start)}–${a.fmt.hour(cleanest.end)}, around ${cleanest.value}.` : null,
+    peak ? `Worst around ${a.fmt.hour(peak.time)}, ${peak.value} (${peak.label.toLowerCase()}).` : null,
+  ].filter(Boolean);
+  return (
+    <div className={styles.aqiFc}>
+      <p className={styles.aqiFcTitle}>Next 24 hours</p>
+      <svg
+        className={styles.aqiBars}
+        viewBox="0 0 100 40"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`Air quality for the next 24 hours, from ${bars[0]?.value} now. ${summary.join(' ')}`}
+      >
+        {bars.map((p, i) => {
+          const h = Math.max(3, (p.value / top) * 38);
+          return <rect key={p.time} x={i * width + width * 0.12} y={40 - h} width={width * 0.76} height={h} rx={0.8} fill={p.color} opacity={i === 0 ? 1 : 0.82} />;
+        })}
+      </svg>
+      <div className={styles.aqiAxis} aria-hidden="true">
+        {bars
+          .filter((_, i) => i % 6 === 0)
+          .map((p, i) => (
+            <span key={p.time}>{i === 0 ? 'Now' : a.fmt.hour(p.time)}</span>
+          ))}
+      </div>
+      {summary.length ? <p className={styles.aqiFcSummary}>{summary.join(' ')}</p> : null}
+      {forecast.days.length > 1 ? (
+        <ul className={styles.aqiDays} aria-label="Worst air each day">
+          {forecast.days.map((d, i) => (
+            <li key={d.key} className={styles.aqiDay}>
+              <span className={styles.aqiDayName}>{i === 0 ? 'Today' : a.clock.weekdayShort(d.time)}</span>
+              <span className={styles.aqiDayValue} style={{ color: d.peak.color }}>
+                {d.peak.value}
+              </span>
+              <span className={styles.aqiDayLabel}>{d.peak.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className={styles.footnote}>
+        {forecast.adjusted
+          ? 'Forecast from the CAMS atmospheric model, matched to the measured reading above.'
+          : 'Forecast from the CAMS atmospheric model.'}
+      </p>
+    </div>
+  );
+}
+
 /* ---------------- Outfit ---------------- */
 
 export function OutfitPanel({ a }: { a: Analysis }) {
+  const segments = a.outfit.segments ?? [];
   return (
     <Panel title="What to wear" help="outfit" ask="What should I wear today?">
       <p className={styles.outfitHead}>{a.outfit.headline}</p>
-      {a.outfit.items.length ? (
+      {segments.length ? (
+        <ol className={styles.wear}>
+          {segments.map((segment) => (
+            <li key={segment.key} className={styles.wearPart}>
+              <p className={styles.wearWhen}>
+                <strong>{segment.label}</strong> <span>{`${a.fmt.hour(segment.start)}–${a.fmt.hour(segment.end)}`}</span>
+              </p>
+              <p className={styles.wearFacts}>{segment.facts.join(', ')}</p>
+              <ul className={styles.chips}>
+                {segment.items.map((item) => (
+                  <li key={item.id} className={item.why ? `${styles.chip} ${styles.chipWhy}` : styles.chip}>
+                    <span>{item.label}</span>
+                    {item.why ? <small>{item.why}</small> : null}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      ) : a.outfit.items.length ? (
         <ul className={styles.chips}>
           {a.outfit.items.map((item) => (
             <li key={item.id} className={styles.chip}>
@@ -179,75 +242,61 @@ export function OutfitPanel({ a }: { a: Analysis }) {
 
 /* ---------------- Activities ---------------- */
 
-const ACTIVITY_ICON: Record<ActivityId, ComponentType<SVGProps<SVGSVGElement>>> = {
-  run: Footprints,
-  cycle: Bike,
-  hike: Mountain,
-  photo: Camera,
-  stargaze: Telescope,
-  beach: Waves,
-  laundry: WashingMachine,
-  dine: UtensilsCrossed,
-};
-
-const ACTIVITY_PROMPT: Record<ActivityId, string> = {
-  run: 'When is the best time for a run today?',
-  cycle: 'Is it a good day for cycling?',
-  hike: 'Is it a good day for a hike?',
-  photo: 'When is the best light for photography today?',
-  stargaze: 'Is tonight good for stargazing?',
-  beach: 'Is it a good beach day?',
-  laundry: 'Is it a good day to dry laundry outside?',
-  dine: 'Is it nice enough to eat outdoors this evening?',
-};
-
-function ScoreRing({ score }: { score: number }) {
-  const r = 15;
-  const c = 2 * Math.PI * r;
-  const tone = score >= 8 ? 'var(--good)' : score >= 6 ? 'var(--accent-text)' : score >= 4 ? 'var(--fair)' : 'var(--danger)';
-  return (
-    <svg viewBox="0 0 40 40" className={styles.ring} aria-hidden="true">
-      <circle cx="20" cy="20" r={r} className={styles.ringTrack} />
-      <circle cx="20" cy="20" r={r} className={styles.ringValue} style={{ stroke: tone, strokeDasharray: `${(score / 10) * c} ${c}` }} transform="rotate(-90 20 20)" />
-      <text x="20" y="24" textAnchor="middle" className={styles.ringText}>
-        {Math.round(score)}
-      </text>
-    </svg>
-  );
-}
-
 export function ActivitiesPanel({ a }: { a: Analysis }) {
-  const ask = useNav((s) => s.ask);
+  const openSheet = useNav((s) => s.openSheet);
+  const stored = usePrefs((s) => s.activities);
   const haptic = useHaptics();
+  const plans = knownActivities(stored)
+    .map((id) => a.activities.find((r) => r.id === id))
+    .filter((r): r is ActivityResult => Boolean(r));
+
   return (
     <Panel title="Activity planner" help="activities" ask="What is the best thing to do outdoors today?">
-      <ul className={styles.activities}>
-        {a.activities.map((activity) => {
-          const Icon = ACTIVITY_ICON[activity.id];
+      <ul className={styles.plans}>
+        {plans.map((plan) => {
+          const Icon = ACTIVITY_ICON[plan.id];
+          const tone = { ['--verdict' as string]: VERDICT_COLOR[plan.verdict] };
           return (
-            <li key={activity.id}>
+            <li key={plan.id}>
               <button
                 type="button"
-                className={styles.activity}
+                className={styles.plan}
                 onClick={() => {
                   haptic('tap');
-                  ask(ACTIVITY_PROMPT[activity.id]);
+                  openSheet({ kind: 'activity', id: plan.id });
                 }}
-                aria-label={`${activity.name}: ${activity.verdict}, ${activity.score} out of 10. ${activity.reason}`}
+                aria-label={`${plan.name}: ${plan.verdict}. ${plan.reason}`}
               >
-                <span className={styles.activityTop}>
-                  <Icon aria-hidden="true" className={styles.activityIcon} />
-                  <ScoreRing score={activity.score} />
+                <span className={styles.planIcon} style={tone}>
+                  <Icon aria-hidden="true" />
                 </span>
-                <span className={styles.activityName}>{activity.name}</span>
-                <span className={styles.activityWhen}>
-                  {activity.best && activity.score >= 4 ? `${activity.later ? 'Tomorrow ' : ''}${a.fmt.hour(activity.best.start)}–${a.fmt.hour(activity.best.end)}` : activity.verdict}
+                <span className={styles.planBody}>
+                  <span className={styles.planTop}>
+                    <span className={styles.planName}>{plan.name}</span>
+                    <span className={styles.verdict} style={tone}>
+                      {plan.verdict}
+                    </span>
+                  </span>
+                  <span className={styles.planWhen}>{plan.headline}</span>
+                  {plan.best ? <span className={styles.planWhy}>{factLine(plan.best.facts)}</span> : null}
                 </span>
+                <ChevronRight aria-hidden="true" className={styles.planChevron} />
               </button>
             </li>
           );
         })}
       </ul>
+      <button
+        type="button"
+        className={styles.planEdit}
+        onClick={() => {
+          haptic('tap');
+          openSheet({ kind: 'activities' });
+        }}
+      >
+        <SlidersHorizontal aria-hidden="true" />
+        Choose activities
+      </button>
     </Panel>
   );
 }

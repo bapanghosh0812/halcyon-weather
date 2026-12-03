@@ -8,6 +8,7 @@ import { jsonStore, type JsonStore } from './blobs.ts';
 import { nearestCpcb, readCpcb, withBudget, type CpcbStation } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
+import { recordServerError } from './usage.ts';
 
 /**
  * Opt-in weather alerts over Web Push.
@@ -133,6 +134,7 @@ export async function handleNotifyRequest(request: Request, { env, store = jsonS
     return json(200, { ok: true });
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);
+    await recordServerError('notify', error);
     return errorResponse(new GatewayError(502, 'upstream_error', 'Alerts are unavailable right now.'));
   }
 }

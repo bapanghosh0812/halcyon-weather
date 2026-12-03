@@ -9,6 +9,17 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
 import { AppProviders } from './app/providers.tsx';
+import { configureUsage, installCrashReporter, startUsage } from './core/usage.ts';
+import { useNav } from './state/nav.ts';
+import { usePrefs } from './state/prefs.ts';
+
+configureUsage({
+  enabled: () => usePrefs.getState().usageStats !== false,
+  alertsOn: () => usePrefs.getState().alerts.enabled && typeof Notification !== 'undefined' && Notification.permission === 'granted',
+  screen: () => useNav.getState().tab,
+});
+installCrashReporter();
+startUsage();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element missing');

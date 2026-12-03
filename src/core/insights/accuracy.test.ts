@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { metarReports, nearestMetar, nearestWaqi } from '../../../netlify/lib/station.ts';
 import type { AirQuality } from '../weather/model.ts';
-import { indiaAqi, indiaSubIndex, resolveAqi, scaleForCountry, usIndexToConcentration } from './aqi.ts';
+import { bandPosition, indiaAqi, indiaSubIndex, resolveAqi, scaleForCountry, usIndexToConcentration } from './aqi.ts';
 import { apparentTemperature, applyObservation, humidityFrom } from './observe.ts';
 import { FIXTURE_NOW, makeForecast } from '@/test/fixtures.ts';
 
@@ -35,6 +35,14 @@ describe('regional air-quality index', () => {
     expect(reading).toMatchObject({ label: 'Satisfactory', source: 'model', scaleName: 'India AQI (CPCB)' });
   });
 
+  it('places a reading inside its band', () => {
+    expect(bandPosition('in', 150)).toBeCloseTo(0.5);
+    expect(bandPosition('in', 101)).toBeCloseTo(0.01);
+    expect(bandPosition('us', 25)).toBeCloseTo(0.5);
+    expect(bandPosition('in', 450)).toBeCloseTo(0.5);
+    expect(bandPosition('eu', 400)).toBe(1);
+  });
+
   it('prefers a nearby monitoring station and converts it to the local scale', () => {
     expect(usIndexToConcentration('pm25', 154)).toBeCloseTo(61.3, 1);
     expect(usIndexToConcentration('pm25', 164)).toBeCloseTo(80.7, 1);
@@ -58,6 +66,17 @@ describe('station correction', () => {
     expect(later).toBeGreaterThan(0);
     expect(later).toBeLessThan(observation!.bias);
     expect(beyond).toBe(0);
+    // The 3.5 km haze measured now carries into the next hours, fading back to the model's 12 km.
+    expect(corrected.hourly.visibility[37]).toBeLessThan(4500);
+    expect(corrected.hourly.visibility[37 + 3]).toBeGreaterThan(4500);
+    expect(corrected.hourly.visibility[37 + 3]).toBeLessThan(9000);
+    expect(corrected.hourly.visibility[37 + 8]).toBe(12_000);
+  });
+
+  it('never lowers the forecast visibility for a capped "10 km or more" report', () => {
+    const obs = { id: 'VECC', name: 'x', distanceKm: 8, observedAt: FIXTURE_NOW - 900, temperature: 30, dewPoint: null, windSpeed: null, windDirection: null, windGusts: null, visibility: 9999, pressure: null };
+    const { forecast } = applyObservation(makeForecast(), obs, FIXTURE_NOW);
+    expect(forecast.hourly.visibility[37]).toBe(12_000);
   });
 
   it('ignores stale measurements', () => {

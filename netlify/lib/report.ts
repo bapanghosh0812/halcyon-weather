@@ -7,6 +7,7 @@ import { jsonStore, type JsonStore } from './blobs.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
 import { LOGO_CID, confirmationEmail, displayName, logoSource, teamEmail, type MailContent } from './reportEmails.ts';
+import { recordServerError } from './usage.ts';
 
 /**
  * /api/report: issue reports from the app, delivered by email through the
@@ -109,7 +110,7 @@ export function makeTicket(now: number): string {
   return `HAL-${stamp}-${code}`;
 }
 
-const siteUrl = (env: Env) => (env.SITE_URL || SITE_URL).replace(/\/$/, '');
+export const siteUrl = (env: Env) => (env.SITE_URL || SITE_URL).replace(/\/$/, '');
 
 let cachedLogo: Uint8Array | undefined;
 
@@ -118,7 +119,7 @@ let cachedLogo: Uint8Array | undefined;
  * attached to each email, so it shows in every client, including those that
  * block remote images. Without it the emails simply link to the site's copy.
  */
-async function siteLogo(site: string): Promise<Uint8Array | null> {
+export async function siteLogo(site: string): Promise<Uint8Array | null> {
   if (cachedLogo) return cachedLogo;
   try {
     const response = await fetch(`${site}/logo-mark.png`, { signal: AbortSignal.timeout(3000) });
@@ -205,6 +206,7 @@ export async function handleReportRequest(
     return json(200, { ok: true, ticket, confirmationSent } satisfies ReportResponse);
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);
+    await recordServerError('report', error);
     return errorResponse(new GatewayError(502, 'upstream_error', 'Your report could not be sent right now. Please try again in a minute.'));
   }
 }

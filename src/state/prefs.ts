@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { AI_LANGUAGES, AI_TONES, type AiLanguage, type AiTone } from '@shared/ai-contract.ts';
 import { array, boolean, literal, nullable, number, object, optional, string } from '@shared/schema.ts';
+import { ACTIVITY_IDS, DEFAULT_ACTIVITIES, type ActivityId } from '@/core/insights/activities.ts';
 import { defaultUnits, type UnitPrefs } from '@/core/weather/units.ts';
 import { validatedStorage } from './storage.ts';
 
@@ -53,6 +54,10 @@ interface PrefsData {
   installDismissedAt: number | null;
   /** When the install banner on Today was last hidden. */
   installBannerHiddenAt: number | null;
+  /** Anonymous daily usage count and crash reports. */
+  usageStats: boolean;
+  /** Plans shown in the activity planner, in the user's chosen set. */
+  activities: ActivityId[];
 }
 
 interface PrefsActions {
@@ -75,6 +80,8 @@ interface PrefsActions {
   markTipSeen: (id: string) => void;
   dismissInstall: () => void;
   hideInstallBanner: () => void;
+  setUsageStats: (enabled: boolean) => void;
+  setActivity: (id: ActivityId, shown: boolean) => void;
   reset: () => void;
 }
 
@@ -97,6 +104,8 @@ const defaults = (): PrefsData => ({
   seenTips: [],
   installDismissedAt: null,
   installBannerHiddenAt: null,
+  usageStats: true,
+  activities: [...DEFAULT_ACTIVITIES],
 });
 
 const prefsSchema = object({
@@ -130,6 +139,10 @@ const prefsSchema = object({
   seenTips: array(string({ max: 40 }), { max: 50 }),
   installDismissedAt: optional(nullable(number({ min: 0 }))),
   installBannerHiddenAt: optional(nullable(number({ min: 0 }))),
+  usageStats: optional(boolean),
+  // Stored as plain strings and filtered on use, so an activity added or retired
+  // in a later release can never invalidate (and reset) everything else.
+  activities: optional(array(string({ max: 24 }), { max: 24 })),
 });
 
 export const usePrefs = create<PrefsData & PrefsActions>()(
@@ -155,6 +168,13 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       restartOnboarding: () => set({ onboarded: false }),
       dismissInstall: () => set({ installDismissedAt: Date.now() }),
       hideInstallBanner: () => set({ installBannerHiddenAt: Date.now() }),
+      setUsageStats: (usageStats) => set({ usageStats }),
+      setActivity: (id, shown) =>
+        set((s) => {
+          const current = knownActivities(s.activities);
+          const next = shown ? ACTIVITY_IDS.filter((x) => x === id || current.includes(x)) : current.filter((x) => x !== id);
+          return next.length ? { activities: next } : s;
+        }),
       markTipSeen: (id) => set((s) => (s.seenTips.includes(id) ? s : { seenTips: [...s.seenTips, id].slice(-50) })),
       reset: () => set(defaults()),
     }),
@@ -162,7 +182,7 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       name: 'halcyon.prefs',
       version: 1,
       storage: validatedStorage(prefsSchema),
-      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, alertsOfferedAt, alertsOptedOut, onboarded, seenTips, installDismissedAt, installBannerHiddenAt }) => ({
+      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, alertsOfferedAt, alertsOptedOut, onboarded, seenTips, installDismissedAt, installBannerHiddenAt, usageStats, activities }) => ({
         units,
         unitsCustomized,
         theme,
@@ -181,7 +201,15 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
         seenTips,
         installDismissedAt,
         installBannerHiddenAt,
+        usageStats,
+        activities,
       }),
     },
   ),
 );
+
+/** The chosen plans that this version knows, in the planner's order; the defaults if none are left. */
+export function knownActivities(stored: readonly string[] | undefined): ActivityId[] {
+  const known = ACTIVITY_IDS.filter((id) => stored?.includes(id));
+  return known.length ? known : [...DEFAULT_ACTIVITIES];
+}

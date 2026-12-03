@@ -50,7 +50,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/weather/],
+        // Server-rendered and static pages load from the network, never as the app shell.
+        navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/privacy/, /^\/about/, /^\/sitemaps?/],
         cleanupOutdatedCaches: true,
         // Push alerts: shows notifications and opens the app when one is tapped.
         importScripts: ['push-sw.js'],

@@ -43,7 +43,8 @@ export function displayName(name: string | undefined): string | undefined {
 export const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string);
 
-function shell(logo: string, title: string, preheader: string, body: string, footer: string): string {
+/** The shared email layout: navy header with the logo, white card, footer. */
+export function shell(logo: string, title: string, preheader: string, body: string, footer: string): string {
   return `<!doctype html>
 <html lang="en">
 <head>

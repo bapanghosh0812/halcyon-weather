@@ -69,7 +69,10 @@ function readingFor(metric: MetricKey, a: Analysis): string[] {
     case 'outfit':
       return [a.outfit.headline, a.outfit.items.map((i) => i.label).join(', ')];
     case 'activities':
-      return [...a.activities].sort((x, y) => y.score - x.score).slice(0, 3).map((r) => `${r.name}: ${r.verdict.toLowerCase()} (${r.score}/10). ${r.reason}`);
+      return [...a.activities]
+        .sort((x, y) => y.score - x.score)
+        .slice(0, 3)
+        .map((r) => `${r.name}: ${r.verdict.toLowerCase()}. ${r.reason}`);
     case 'alerts':
       return a.alerts.length ? a.alerts.map((alert) => `${alert.title}. ${alert.detail}`) : ['No advisories for the next 24 hours.'];
   }
@@ -176,7 +179,7 @@ export function PrivacySheet({ onClose }: SheetProps) {
     <Sheet onClose={onClose} title="Privacy & security" subtitle="Built to know as little about you as possible">
       <ul className={styles.facts}>
         <li>
-          <strong>No account, no tracking.</strong> Halcyon has no sign-in, no analytics and no advertising identifiers.
+          <strong>No account, no tracking.</strong> Halcyon has no sign-in, no cookies and no advertising or tracking identifiers.
         </li>
         <li>
           <strong>Your data stays on this device.</strong> Places, settings and conversations are stored in this browser only, and you can erase them at any time.
@@ -189,6 +192,9 @@ export function PrivacySheet({ onClose }: SheetProps) {
         </li>
         <li>
           <strong>Reports go by email.</strong> When you report an issue, your message, your email and, if you leave them attached, the app details are emailed to the Halcyon team. They are not stored on Halcyon’s server.
+        </li>
+        <li>
+          <strong>Anonymous counts.</strong> Once a day Halcyon counts that it was opened, with coarse facts such as the type of device and the country, through a one-way hash that is forgotten the next day. Crash reports are cleaned of anything personal. Switch both off in Settings, under Privacy &amp; data.
         </li>
         <li>
           <strong>AI keys never reach the browser.</strong> Cloud AI runs through a server function that holds the provider key, validates every request, limits its size and rate-limits each visitor.
