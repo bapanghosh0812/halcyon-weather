@@ -184,7 +184,8 @@ describe('shared snapshot and the Mumbai relay', () => {
     expect(first.headers.get('x-halcyon-cpcb')).toBe('waiting for the first refresh');
     // Without the official reading the answer is incomplete, so the CDN keeps it only for a minute.
     expect(first.headers.get('netlify-cdn-cache-control')).toBe('public, s-maxage=60');
-    expect(background).toHaveLength(1);
+    // Two background jobs for a spot in India: the CPCB snapshot and the official-warnings index.
+    expect(background).toHaveLength(2);
     await Promise.all(background);
 
     resetCpcbCache();
@@ -193,7 +194,8 @@ describe('shared snapshot and the Mumbai relay', () => {
     expect(body.official).toMatchObject({ name: 'Victoria, Kolkata (WBPCB)', aqi: 110 });
     expect(response.headers.get('x-halcyon-cpcb')).toMatch(/^ok: 1 stations/);
     expect(response.headers.get('netlify-cdn-cache-control')).toBe('public, s-maxage=600, stale-while-revalidate=600');
-    expect(background).toHaveLength(1);
+    // Both are fresh now, so nothing new starts.
+    expect(background).toHaveLength(2);
 
     const off = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env: {} });
     expect(off.headers.get('x-halcyon-cpcb')).toBe('off: CPCB_API_KEY is not set');

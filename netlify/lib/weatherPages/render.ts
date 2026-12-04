@@ -19,7 +19,7 @@ export function condKey(code: number, isDay: boolean): CondKey {
 
 export const condition = (t: PageDict, code: number, isDay: boolean) => t.conditions[condKey(code, isDay)];
 
-const aqiLabel = (t: PageDict, label: string) => t.aqi[label as AqiLabel] ?? label;
+export const aqiLabel = (t: PageDict, label: string) => t.aqi[label as AqiLabel] ?? label;
 
 const PARTS: Record<string, PartKey> = {
   now: 'now',
@@ -39,7 +39,7 @@ export const joinPlace = (lang: Lang, parts: string[]) => parts.filter(Boolean).
 
 /* ---------------- Links into the app ---------------- */
 
-export function appLink(city: City, install = false): string {
+export function appLink(city: City, install = false, lang: Lang = 'en'): string {
   const params = new URLSearchParams({
     lat: String(city.latitude),
     lon: String(city.longitude),
@@ -49,10 +49,20 @@ export function appLink(city: City, install = false): string {
     cc: city.countryCode,
   });
   if (install) params.set('install', '1');
+  if (lang !== 'en') params.set('lang', lang);
   return `/?${params}`;
 }
 
 /** Every language a city has a page in, English first. */
+/** The air quality page of a city. */
+/** Towns this size and bigger have air quality pages in search results; smaller places' pages are for visitors only. */
+export const AQI_PAGE_MIN_POPULATION = 100_000;
+export const aqiIndexed = (city: City) => city.population >= AQI_PAGE_MIN_POPULATION;
+export const aqiPath = (city: City, lang: Lang) => `${lang === 'en' ? '' : `/${lang}`}/aqi/${city.slug}`;
+
+/** Every language a city has an air quality page in, English first. */
+export const aqiAlternates = (city: City): Alternate[] => (['en', ...city.langs] as Lang[]).map((lang) => ({ lang, path: aqiPath(city, lang) }));
+
 export const cityAlternates = (city: City): Alternate[] => (['en', ...city.langs] as Lang[]).map((lang) => ({ lang, path: cityPath(city, lang) }));
 
 /* ---------------- Pieces ---------------- */
@@ -147,6 +157,7 @@ ${
     : ''
 }
 ${cleanest ? `<p>${esc(fill(t.airCleanest, { when: when(ctx, cleanest.start, cleanest.end, false), value: fmt.number(cleanest.value) }))}</p>` : ''}
+<p><a href="${esc(aqiPath(ctx.city, lang))}">${esc(fill(t.aqiH1, { city: name }))} ›</a></p>
 </section>`;
 }
 
@@ -248,7 +259,7 @@ export function renderCityPage(city: City, lang: Lang, c: PageContent, fmt: Page
     <p class="source">${esc(station ? fill(t.fromStation, { station: station.name, distance: fmt.distance(station.distanceKm) }) : t.fromModel)}</p>
   </div>
 </section>
-<section class="get"><p><strong>${esc(fill(t.pitchLead, { city: name }))}</strong> ${esc(fill(t.pitch, { city: name }))}</p><p class="open"><a class="cta big" href="${esc(appLink(city, true))}">${esc(t.install)}</a> <a class="ghost" href="${esc(appLink(city))}">${esc(t.openApp)}</a></p></section>
+<section class="get"><p><strong>${esc(fill(t.pitchLead, { city: name }))}</strong> ${esc(fill(t.pitch, { city: name }))}</p><p class="open"><a class="cta big" href="${esc(appLink(city, true, lang))}">${esc(t.install)}</a> <a class="ghost" href="${esc(appLink(city, false, lang))}">${esc(t.openApp)}</a></p></section>
 ${airSection(ctx)}
 ${wearSection(ctx)}
 ${planSection(ctx)}
@@ -309,7 +320,92 @@ ${nearby.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nea
 export function renderUnavailable(city: City, lang: Lang, site: string): string {
   const t = dictFor(lang);
   const name = cityName(city, lang);
-  const open = `<a href="${esc(appLink(city))}">${esc(fill(t.openCity, { city: name }))}</a>`;
+  const open = `<a href="${esc(appLink(city, false, lang))}">${esc(fill(t.openCity, { city: name }))}</a>`;
   const body = `<h1>${esc(fill(t.h1, { city: name }))}</h1><p class="sub">${fillHtml(t.unavailable, { city: name }, { open })}</p>`;
   return shell({ site, lang, path: cityPath(city, lang), title: `${fill(t.cityWeather, { city: name })} | Halcyon`, description: fill(t.cityWeather, { city: name }), body, ld: [], index: false });
+}
+
+/* ---------------- The air quality page ---------------- */
+
+/** WHO 2021 24-hour guidelines in µg/m³ (ozone: 8-hour). */
+const POLLUTANTS: { key: keyof NonNullable<PageContent['pollutants']>; name: string; who: number }[] = [
+  { key: 'pm2_5', name: 'PM2.5', who: 15 },
+  { key: 'pm10', name: 'PM10', who: 45 },
+  { key: 'nitrogenDioxide', name: 'NO₂', who: 25 },
+  { key: 'sulphurDioxide', name: 'SO₂', who: 40 },
+  { key: 'ozone', name: 'O₃', who: 100 },
+  { key: 'carbonMonoxide', name: 'CO', who: 4000 },
+];
+
+export function renderAqiPage(city: City, lang: Lang, c: PageContent, fmt: PageFormat, site: string): string {
+  const t = dictFor(lang);
+  const name = cityName(city, lang);
+  const ctx: Ctx = { city, lang, t, fmt, c, name };
+  const country = countryByCode(city.countryCode);
+  const countryLabel = countryName(city.countryCode, lang);
+  const regionLabel = city.regionIndex >= 0 ? regionName(city.regionIndex, lang) : '';
+  const place = joinPlace(lang, [regionLabel, countryLabel]);
+  const path = aqiPath(city, lang);
+  const aqi = c.aqi;
+  const label = aqi ? aqiLabel(t, aqi.label) : '';
+  const title = aqi ? fill(t.aqiTitle, { city: name, value: fmt.number(aqi.value), label }) : `${fill(t.aqiH1, { city: name })} | Halcyon`;
+  const description = aqi ? fill(t.aqiDescription, { city: name, place, value: fmt.number(aqi.value), label }) : fill(t.aAirNone, { city: name });
+
+  const crumbs: [string, string][] = [
+    [t.home, '/'],
+    [t.byCity, indexPath(lang)],
+    ...(country ? [[countryLabel, countryPath(country, lang)] as [string, string]] : []),
+    [fill(t.cityWeather, { city: name }), cityPath(city, lang)],
+  ];
+  const hourly = (c.aqiAhead?.points ?? []).slice(0, 24);
+  const pollutants = c.pollutants ? POLLUTANTS.filter((p) => typeof c.pollutants?.[p.key] === 'number') : [];
+  const airAnswer = aqi
+    ? fill(t.aAir, { city: name, label, value: fmt.number(aqi.value), scale: t.scales[aqi.scale], advice: lang === 'en' ? aqi.advice : t.advice[aqi.tone] })
+    : fill(t.aAirNone, { city: name });
+
+  const body = `
+<nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${esc(href)}">${esc(text)}</a> <span>›</span> `).join('')}${esc(fill(t.aqiH1, { city: name }))}</nav>
+<h1>${esc(fill(t.aqiH1, { city: name }))}</h1>
+<p class="sub">${esc(fill(t.updated, { place, time: fmt.full(c.fetchedAt) }))}</p>
+${aqi ? airSection(ctx).replace(/<p><a href="[^"]*\/aqi\/[^"]*">[^<]*<\/a><\/p>\n/, '') : `<p>${esc(fill(t.aAirNone, { city: name }))}</p>`}
+${
+  hourly.length
+    ? `<section aria-labelledby="aqi-hourly"><h2 id="aqi-hourly">${esc(t.aqiHourly)}</h2><div class="table"><table><thead><tr><th>${esc(t.thTime)}</th><th>AQI</th></tr></thead><tbody>${hourly
+        .map((p) => `<tr><td>${esc(fmt.hour(p.time))}</td><td><span class="dot tone-${p.tone}"></span>${esc(fmt.number(p.value))} ${esc(aqiLabel(t, p.label))}</td></tr>`)
+        .join('')}</tbody></table></div></section>`
+    : ''
+}
+${
+  pollutants.length
+    ? `<section aria-labelledby="pollutants"><h2 id="pollutants">${esc(t.pollutantsTitle)}</h2><div class="table"><table><thead><tr><th>${esc(t.thPollutant)}</th><th>${esc(t.thLevel)} (µg/m³)</th><th>${esc(t.thGuide)}</th></tr></thead><tbody>${pollutants
+        .map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(fmt.number(c.pollutants?.[p.key] ?? 0))}</td><td>${esc(fmt.number(p.who))}</td></tr>`)
+        .join('')}</tbody></table></div><p class="source">${esc(t.airModel)}</p></section>`
+    : ''
+}
+<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2><h3>${esc(fill(t.qAir, { city: name }))}</h3><p>${esc(airAnswer)}</p></section>
+<section class="get"><p><a class="cta big" href="${esc(appLink(city, true, lang))}">${esc(t.install)}</a> <a class="ghost" href="${esc(cityPath(city, lang))}">${esc(fill(t.cityWeather, { city: name }))}</a></p></section>`;
+
+  const url = `${site}${path}`;
+  const ld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title,
+      description,
+      url,
+      dateModified: new Date(c.fetchedAt * 1000).toISOString(),
+      inLanguage: LANG_INFO[lang].tag,
+      isPartOf: { '@type': 'WebSite', name: 'Halcyon Weather', url: site },
+      about: { '@type': 'Place', name, geo: { '@type': 'GeoCoordinates', latitude: city.latitude, longitude: city.longitude } },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [...crumbs, [fill(t.aqiH1, { city: name }), path] as [string, string]].map(([text, href], i) => ({ '@type': 'ListItem', position: i + 1, name: text, item: `${site}${href}` })),
+    },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: fill(t.qAir, { city: name }), acceptedAnswer: { '@type': 'Answer', text: airAnswer } }] },
+  ];
+  // Without a reading the page has nothing of its own, so it stays out of search results until it does;
+  // so do small places, whose page would only repeat the air section of their weather page.
+  return shell({ site, lang, path, title, description, body, ld, alternates: aqiAlternates(city), index: aqi !== null && aqiIndexed(city) });
 }

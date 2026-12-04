@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Send } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { EMAIL_PATTERN, REPORT_MESSAGE, REPORT_TOPIC_LABELS, REPORT_TOPICS, type ReportContext, type ReportTopic } from '@shared/report-contract.ts';
+import { EMAIL_PATTERN, REPORT_MESSAGE, REPORT_TOPICS, type ReportContext, type ReportTopic } from '@shared/report-contract.ts';
 import { STATUS_QUERY } from '@/core/lib/serverStatus.ts';
 import { deviceSummary, fetchReportStatus, ReportError, sendReport } from '@/core/report.ts';
 import { isStandalone, useHaptics, useOnline } from '@/hooks/useDevice.ts';
@@ -10,6 +10,8 @@ import { Button } from '@/ui/Button.tsx';
 import { Switch } from '@/ui/Controls.tsx';
 import { Sheet } from '@/ui/Sheet.tsx';
 import styles from './ReportSheet.module.css';
+import { fill, shortList } from '@/i18n/active.ts';
+import { useLang, useT } from '@/i18n/react.ts';
 
 interface Sent {
   ticket: string;
@@ -36,6 +38,8 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
   const [sent, setSent] = useState<Sent | null>(null);
   const openedAt = useRef(0);
   const [device] = useState(deviceSummary);
+  const w = useT().report;
+  const lang = useLang();
 
   useEffect(() => {
     openedAt.current = Date.now();
@@ -50,7 +54,8 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
     screen: 'Halcyon AI',
     ...(placeLabel ? { place: placeLabel.slice(0, 120) } : {}),
     ...(device ? { device } : {}),
-    language: (typeof navigator !== 'undefined' ? navigator.language : '').slice(0, 20),
+    // The app's language first, then the device's, so the team can reply in it.
+    language: `${lang}${typeof navigator !== 'undefined' ? ` / ${navigator.language}` : ''}`.slice(0, 20),
     online,
     installed: isStandalone(),
   };
@@ -73,7 +78,7 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
       setSent({ ticket: result.ticket, email: email.trim(), confirmationSent: result.confirmationSent });
     } catch (e) {
       haptic('warning');
-      setError(e instanceof ReportError ? e.message : 'Your report could not be sent right now. Please try again in a minute.');
+      setError(e instanceof ReportError ? e.message : w.failed);
     } finally {
       setSending(false);
     }
@@ -81,18 +86,14 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
 
   if (sent) {
     return (
-      <Sheet onClose={onClose} title="Report sent" footer={<Button variant="primary" block onClick={onClose}>Done</Button>}>
+      <Sheet onClose={onClose} title={w.sentTitle} footer={<Button variant="primary" block onClick={onClose}>{w.done}</Button>}>
         <div className={styles.done} role="status">
           <CheckCircle2 aria-hidden="true" className={styles.doneIcon} />
-          <p className={styles.doneTitle}>Thank you, it’s with our team</p>
+          <p className={styles.doneTitle}>{w.thanks}</p>
           <p className={styles.reference}>
-            Reference <strong>{sent.ticket}</strong>
+            {w.reference} <strong>{sent.ticket}</strong>
           </p>
-          <p className={styles.muted}>
-            {sent.confirmationSent
-              ? `A confirmation is on its way to ${sent.email}. If we need more detail, we’ll reply there.`
-              : `Your report reached us, but the confirmation email to ${sent.email} could not be sent. Please check the address; we’ll still read your report.`}
-          </p>
+          <p className={styles.muted}>{fill(sent.confirmationSent ? w.confirmation : w.noConfirmation, { email: sent.email })}</p>
         </div>
       </Sheet>
     );
@@ -104,11 +105,11 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       onClose={onClose}
-      title="Report an issue"
-      subtitle="Tell us what went wrong or what could be better. We reply by email."
+      title={w.title}
+      subtitle={w.subtitle}
       footer={
         <Button variant="primary" block icon={<Send />} onClick={() => void submit()} disabled={!ready}>
-          {sending ? 'Sending…' : 'Send report'}
+          {sending ? w.sending : w.send}
         </Button>
       }
     >
@@ -120,8 +121,8 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
         }}
       >
         <fieldset className={styles.fieldset}>
-          <legend className={styles.label}>What is it about?</legend>
-          <div className={styles.topics} role="radiogroup" aria-label="Topic">
+          <legend className={styles.label}>{w.about}</legend>
+          <div className={styles.topics} role="radiogroup" aria-label={w.topic}>
             {REPORT_TOPICS.map((t) => (
               <button
                 key={t}
@@ -134,33 +135,33 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
                   setTopic(t);
                 }}
               >
-                {REPORT_TOPIC_LABELS[t]}
+                {w.topics[t]}
               </button>
             ))}
           </div>
         </fieldset>
 
         <label className={styles.label} htmlFor={ids.message}>
-          What happened?
+          {w.happened}
         </label>
         <textarea
           id={ids.message}
           className={styles.textarea}
           value={message}
           onChange={(event) => setMessage(event.target.value.slice(0, REPORT_MESSAGE.max))}
-          placeholder="What did you see, and what did you expect instead?"
+          placeholder={w.placeholder}
           rows={5}
           maxLength={REPORT_MESSAGE.max}
           required
         />
         <p className={styles.counter} aria-live="polite">
-          {trimmed.length < REPORT_MESSAGE.min ? `At least ${REPORT_MESSAGE.min} characters` : `${REPORT_MESSAGE.max - message.length} characters left`}
+          {trimmed.length < REPORT_MESSAGE.min ? fill(w.atLeast, { n: REPORT_MESSAGE.min }) : fill(w.left, { n: REPORT_MESSAGE.max - message.length })}
         </p>
 
         <div className={styles.row}>
           <div>
             <label className={styles.label} htmlFor={ids.email}>
-              Your email
+              {w.email}
             </label>
             <input
               id={ids.email}
@@ -177,15 +178,15 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
           </div>
           <div>
             <label className={styles.label} htmlFor={ids.name}>
-              Name <span className={styles.optional}>(optional)</span>
+              {w.name} <span className={styles.optional}>{w.optional}</span>
             </label>
             <input id={ids.name} className={styles.input} type="text" autoComplete="name" value={name} onChange={(event) => setName(event.target.value.slice(0, 80))} />
           </div>
         </div>
 
         <Switch
-          label="Attach app details"
-          description={`Helps us fix it faster: version ${__APP_VERSION__}${placeLabel ? `, ${placeLabel}` : ''}${device ? `, ${device}` : ''}.`}
+          label={w.attach}
+          description={fill(w.attachHint, { details: shortList([fill(w.versionDetail, { version: __APP_VERSION__ }), ...(placeLabel ? [placeLabel] : []), ...(device ? [device] : [])]) })}
           checked={attach}
           onChange={setAttach}
         />
@@ -201,10 +202,10 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
             {error}
           </p>
         ) : null}
-        {!online ? <p className={styles.error}>You’re offline. Connect to the internet to send a report.</p> : null}
-        {unavailable ? <p className={styles.error}>Reporting isn’t available right now. Please try again later.</p> : null}
-        {online && unreachable ? <p className={styles.error}>Can’t reach Halcyon’s server right now. It keeps trying, so you can finish writing.</p> : null}
-        <p className={styles.fine}>We use your email only to reply about this report.</p>
+        {!online ? <p className={styles.error}>{w.offline}</p> : null}
+        {unavailable ? <p className={styles.error}>{w.unavailable}</p> : null}
+        {online && unreachable ? <p className={styles.error}>{w.unreachable}</p> : null}
+        <p className={styles.fine}>{w.fine}</p>
       </form>
     </Sheet>
   );

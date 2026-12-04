@@ -1,3 +1,4 @@
+import { num, t } from '../../i18n/active.ts';
 export type TemperatureUnit = 'c' | 'f';
 export type WindUnit = 'kmh' | 'mph' | 'ms' | 'kn';
 export type PrecipUnit = 'mm' | 'in';
@@ -85,22 +86,29 @@ export function fmtTempDelta(celsius: number, unit: TemperatureUnit): string {
   return `${round(Math.abs(convert.temperatureDelta(celsius, unit)))}°`;
 }
 
+/** A unit's symbol in the active language ("km/h", or "км/ч" in Russian). */
+export function unitLabel(unit: WindUnit | PrecipUnit | PressureUnit | DistanceUnit): string {
+  return t().units[unit];
+}
+
+const amount = (value: number, decimals: number, unit: WindUnit | PrecipUnit | PressureUnit | DistanceUnit) => `${num(round(value, decimals), decimals)} ${unitLabel(unit)}`;
+
 export function fmtWind(kmh: number, unit: WindUnit): string {
-  return `${round(convert.wind(kmh, unit), unit === 'ms' ? 1 : 0)} ${UNIT_LABELS.wind[unit]}`;
+  return amount(convert.wind(kmh, unit), unit === 'ms' ? 1 : 0, unit);
 }
 
 export function fmtPrecip(mm: number, unit: PrecipUnit): string {
-  if (mm <= 0) return `0 ${UNIT_LABELS.precipitation[unit]}`;
+  if (mm <= 0) return amount(0, 0, unit);
   const value = convert.precipitation(mm, unit);
   const decimals = unit === 'in' ? 2 : value < 10 ? 1 : 0;
-  return `${round(value, decimals)} ${UNIT_LABELS.precipitation[unit]}`;
+  return amount(value, decimals, unit);
 }
 
 export function fmtPressure(hpa: number, unit: PressureUnit): string {
-  return `${round(convert.pressure(hpa, unit), unit === 'inhg' ? 2 : 0)} ${UNIT_LABELS.pressure[unit]}`;
+  return amount(convert.pressure(hpa, unit), unit === 'inhg' ? 2 : 0, unit);
 }
 
 export function fmtDistance(metres: number, unit: DistanceUnit): string {
   const value = convert.distance(metres, unit);
-  return `${round(value, value < 10 ? 1 : 0)} ${UNIT_LABELS.distance[unit]}`;
+  return amount(value, value < 10 ? 1 : 0, unit);
 }

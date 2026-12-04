@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { isStandalone } from '@/hooks/useDevice.ts';
 import { toast } from '@/ui/toast-store.ts';
 import { currentFiles, isFirstLaunchAfterUpdate, noteUpdateInstalling } from './versionNotes.ts';
+import { t } from '@/i18n/active.ts';
 
 /**
  * Keeps every installed copy of Halcyon on the latest version.
@@ -195,7 +196,7 @@ export function startUpdates(onAnnounce: () => void): void {
     immediate: true,
     onNeedRefresh: onNewVersion,
     onOfflineReady() {
-      toast('Halcyon is ready to work offline', 'success');
+      toast(t().install.offlineReady, 'success');
     },
     onRegisteredSW(_url, reg) {
       registration = reg;

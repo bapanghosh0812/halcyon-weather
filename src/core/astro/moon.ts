@@ -1,3 +1,5 @@
+import type { Dict } from '../../i18n/en.ts';
+import { t } from '../../i18n/active.ts';
 import { declination, rightAscension, siderealTime, sunCoords, toDays } from './sun.ts';
 
 const RAD = Math.PI / 180;
@@ -21,16 +23,18 @@ export interface MoonState {
   waxing: boolean;
 }
 
-const PHASE_NAMES: [number, string][] = [
-  [0.0339, 'New moon'],
-  [0.216, 'Waxing crescent'],
-  [0.284, 'First quarter'],
-  [0.466, 'Waxing gibbous'],
-  [0.534, 'Full moon'],
-  [0.716, 'Waning gibbous'],
-  [0.784, 'Last quarter'],
-  [0.966, 'Waning crescent'],
-  [1.01, 'New moon'],
+type PhaseKey = keyof Dict['moon'];
+
+const PHASE_NAMES: [number, PhaseKey][] = [
+  [0.0339, 'new'],
+  [0.216, 'waxingCrescent'],
+  [0.284, 'firstQuarter'],
+  [0.466, 'waxingGibbous'],
+  [0.534, 'full'],
+  [0.716, 'waningGibbous'],
+  [0.784, 'lastQuarter'],
+  [0.966, 'waningCrescent'],
+  [1.01, 'new'],
 ];
 
 export function moonState(unixSeconds: number): MoonState {
@@ -48,7 +52,7 @@ export function moonState(unixSeconds: number): MoonState {
 
   const illumination = (1 + Math.cos(inc)) / 2;
   const phase = 0.5 + (0.5 * inc * (angle < 0 ? -1 : 1)) / Math.PI;
-  const name = PHASE_NAMES.find(([limit]) => phase < limit)?.[1] ?? 'New moon';
+  const name = t().moon[PHASE_NAMES.find(([limit]) => phase < limit)?.[1] ?? 'new'];
   return { phase, illumination, name, waxing: phase < 0.5 };
 }
 

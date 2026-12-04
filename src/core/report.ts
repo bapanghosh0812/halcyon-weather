@@ -1,11 +1,12 @@
 import { REPORT_ENDPOINT, reportResponseSchema, reportStatusSchema, type ReportRequest, type ReportResponse } from '@shared/report-contract.ts';
 import { safeParse } from '@shared/schema.ts';
 import { readStatus, StatusUnavailable } from '@/core/lib/serverStatus.ts';
+import { activeLang, t } from '@/i18n/active.ts';
 
 /** Whether this deployment can deliver reports by email. Throws StatusUnavailable when the server can't be reached. */
 export async function fetchReportStatus(signal?: AbortSignal): Promise<boolean> {
   const parsed = safeParse(reportStatusSchema, await readStatus(REPORT_ENDPOINT, signal));
-  if (!parsed.ok) throw new StatusUnavailable('The report status was not understood.');
+  if (!parsed.ok) throw new StatusUnavailable(t().report.statusUnknown);
   return parsed.value.enabled;
 }
 
@@ -21,15 +22,16 @@ export async function sendReport(report: ReportRequest): Promise<ReportResponse>
       body: JSON.stringify(report),
     });
   } catch {
-    throw new ReportError('You seem to be offline. Connect to the internet and try again.');
+    throw new ReportError(t().report.offlineError);
   }
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const message = (data as { error?: { message?: unknown } } | null)?.error?.message;
-    throw new ReportError(typeof message === 'string' ? message : 'Your report could not be sent right now. Please try again in a minute.');
+    // The server explains in English; other languages get the general message.
+    throw new ReportError(typeof message === 'string' && activeLang() === 'en' ? message : t().report.failed);
   }
   const parsed = safeParse(reportResponseSchema, data);
-  if (!parsed.ok) throw new ReportError('Your report could not be sent right now. Please try again in a minute.');
+  if (!parsed.ok) throw new ReportError(t().report.failed);
   return parsed.value;
 }
 

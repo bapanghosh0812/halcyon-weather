@@ -1,5 +1,7 @@
 .hero {
   display: grid;
+  /* One column that never grows past the screen, however large the reader's text is. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2);
   padding: var(--s1) 2px var(--s4);
   touch-action: pan-y;
@@ -77,6 +79,7 @@
 
 .reading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--s3);
@@ -88,7 +91,8 @@
   align-items: flex-start;
   font-family: var(--font-numeric);
   font-weight: 250;
-  font-size: var(--fs-hero);
+  /* Large text still scales the number, but never wider than the screen. */
+  font-size: min(var(--fs-hero), 30vw);
   line-height: 0.9;
   letter-spacing: -0.06em;
   text-shadow: var(--hero-shadow);

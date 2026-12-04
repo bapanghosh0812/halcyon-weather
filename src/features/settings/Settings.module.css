@@ -19,6 +19,7 @@
 
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2);
   margin-top: var(--s2);
 }
@@ -39,6 +40,7 @@
 
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding: var(--s1) var(--s4);
   border-radius: var(--r-panel);
   background: var(--glass);

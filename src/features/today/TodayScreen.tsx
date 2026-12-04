@@ -5,33 +5,40 @@ import { Screen } from '../shell/Screen.tsx';
 import { Hero } from './Hero.tsx';
 import { AlertsReminder } from './AlertsReminder.tsx';
 import { InstallBanner } from './InstallBanner.tsx';
+import { LanguageOffer } from './LanguageOffer.tsx';
 import { HourlyStrip } from './HourlyPanel.tsx';
 import { ActivitiesPanel, AirPanel, AlertStrip, BriefPanel, OutfitPanel, TipCard } from './Insights.tsx';
+import { OfficialWarnings } from './OfficialWarnings.tsx';
 import { FeelsTile, HumidityTile, MoonTile, PrecipTile, PressureTile, SunPanel, UvTile, VisibilityTile, WindTile } from './Instruments.tsx';
 import styles from './TodayScreen.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 export function TodayScreen() {
   const { analysis: a, isLoading, error, refetch, updatedAt, hasPlace } = useWeather();
+  const w = useT();
 
   if (!hasPlace) {
     return (
-      <Screen label="Today">
+      <Screen label={w.tabs.today}>
         <NoPlaceState />
       </Screen>
     );
   }
   if (!a) {
     return (
-      <Screen label="Today" onRefresh={refetch}>
+      <Screen label={w.tabs.today} onRefresh={refetch}>
         {isLoading || !error ? <TodaySkeleton /> : <LoadErrorState message={describeFailure(error)} onRetry={() => void refetch()} />}
       </Screen>
     );
   }
 
   return (
-    <Screen label={`Today in ${a.place.name}`} onRefresh={refetch}>
+    <Screen label={fill(w.hero.todayIn, { place: a.place.name })} onRefresh={refetch}>
       <Hero a={a} />
+      <OfficialWarnings a={a} />
       <AlertStrip alerts={a.alerts} />
+      <LanguageOffer />
       <AlertsReminder />
       <InstallBanner />
       <BriefPanel a={a} />

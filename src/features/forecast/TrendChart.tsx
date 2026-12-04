@@ -1,9 +1,11 @@
 import { useId, useMemo, useState } from 'react';
 import type { Analysis } from '@/core/insights/analyze.ts';
-import { convert, round, UNIT_LABELS } from '@/core/weather/units.ts';
+import { convert, round, unitLabel } from '@/core/weather/units.ts';
 import { Segmented } from '@/ui/Controls.tsx';
 import { Panel } from '@/ui/Panel.tsx';
 import styles from './Forecast.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 type Metric = 'temp' | 'rain' | 'wind' | 'uv' | 'humidity';
 
@@ -16,6 +18,8 @@ export function TrendChart({ a }: { a: Analysis }) {
   const gid = `trend-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const hours = a.hours48;
   const u = a.units;
+  const words = useT();
+  const w = words.outlook;
 
   const { values, secondary, unit, bars, max, min } = useMemo(() => {
     switch (metric) {
@@ -24,7 +28,7 @@ export function TrendChart({ a }: { a: Analysis }) {
       case 'wind': {
         const v = hours.map((h) => round(convert.wind(h.windSpeed, u.wind), 1));
         const g = hours.map((h) => round(convert.wind(h.windGusts, u.wind), 1));
-        return { values: v, secondary: g, unit: UNIT_LABELS.wind[u.wind], bars: false, min: 0, max: Math.max(10, ...g) * 1.1 };
+        return { values: v, secondary: g, unit: unitLabel(u.wind), bars: false, min: 0, max: Math.max(10, ...g) * 1.1 };
       }
       case 'uv':
         return { values: hours.map((h) => h.uvIndex), secondary: null, unit: 'UV', bars: true, min: 0, max: Math.max(6, ...hours.map((h) => h.uvIndex)) };
@@ -51,37 +55,32 @@ export function TrendChart({ a }: { a: Analysis }) {
   const midnights = hours.map((h, i) => ({ i, h })).filter(({ h }, i) => i > 0 && a.clock.hourOfDay(h.time) === 0);
   const ticks = hours.map((h, i) => ({ i, h })).filter(({ i }) => i % 6 === 0);
 
+  const peakTime = a.fmt.hour(hours[peakIndex]?.time ?? a.now);
   const summary =
     metric === 'temp'
-      ? `Peaks at ${a.fmt.temp(hours[peakIndex]?.temperature ?? 0)} around ${a.fmt.hour(hours[peakIndex]?.time ?? a.now)}.`
+      ? fill(w.peaksAt, { temp: a.fmt.temp(hours[peakIndex]?.temperature ?? 0), time: peakTime })
       : metric === 'rain'
         ? (values[peakIndex] ?? 0) >= 20
-          ? `Highest chance ${Math.round(values[peakIndex] ?? 0)}% around ${a.fmt.hour(hours[peakIndex]?.time ?? a.now)}.`
-          : 'Mostly dry for the next two days.'
+          ? fill(w.rainHighest, { percent: Math.round(values[peakIndex] ?? 0), time: peakTime })
+          : w.mostlyDry
         : metric === 'wind'
-          ? `Strongest around ${a.fmt.hour(hours[peakIndex]?.time ?? a.now)}, gusts to ${a.fmt.wind(hours[peakIndex]?.windGusts ?? 0)}.`
+          ? fill(w.windStrongest, { time: peakTime, wind: a.fmt.wind(hours[peakIndex]?.windGusts ?? 0) })
           : metric === 'uv'
-            ? `UV peaks at ${Math.round(values[peakIndex] ?? 0)} around ${a.fmt.hour(hours[peakIndex]?.time ?? a.now)}.`
-            : `Humidity ranges ${Math.round(Math.min(...values))}–${Math.round(Math.max(...values))}%.`;
+            ? fill(w.uvPeaks, { uv: Math.round(values[peakIndex] ?? 0), time: peakTime })
+            : fill(w.humidityRange, { min: Math.round(Math.min(...values)), max: Math.round(Math.max(...values)) });
 
   return (
-    <Panel title="Next 48 hours" help={metric === 'uv' ? 'uv' : metric === 'wind' ? 'wind' : metric === 'humidity' ? 'humidity' : metric === 'rain' ? 'precipitation' : 'feels'}>
+    <Panel title={w.next48} help={metric === 'uv' ? 'uv' : metric === 'wind' ? 'wind' : metric === 'humidity' ? 'humidity' : metric === 'rain' ? 'precipitation' : 'feels'}>
       <Segmented<Metric>
-        label="Chart metric"
+        label={w.metric}
         value={metric}
         onChange={setMetric}
-        options={[
-          { value: 'temp', label: 'Temp' },
-          { value: 'rain', label: 'Rain' },
-          { value: 'wind', label: 'Wind' },
-          { value: 'uv', label: 'UV' },
-          { value: 'humidity', label: 'Humid' },
-        ]}
+        options={(['temp', 'rain', 'wind', 'uv', 'humidity'] as const).map((value) => ({ value, label: w.metrics[value] }))}
       />
       <p className={styles.chartSummary} aria-live="polite">
         {summary}
       </p>
-      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img" aria-label={summary}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img" aria-label={summary} style={{ direction: 'ltr' }}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" style={{ stopColor: metric === 'rain' ? 'var(--rain)' : 'var(--accent-text)', stopOpacity: 0.35 }} />
@@ -134,14 +133,14 @@ export function TrendChart({ a }: { a: Analysis }) {
         <circle cx={x(0)} cy={H - PAD.bottom} r={2.5} className={styles.nowDot} />
         {ticks.map(({ i, h }) => (
           <text key={h.time} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : 'middle'} className={styles.axis}>
-            {i === 0 ? 'Now' : a.fmt.hour(h.time)}
+            {i === 0 ? words.common.now : a.fmt.hour(h.time)}
           </text>
         ))}
       </svg>
       {secondary ? (
         <p className={styles.legend}>
-          <span className={styles.legendPrimary} /> {metric === 'temp' ? 'Temperature' : 'Wind'}
-          <span className={styles.legendSecondary} /> {metric === 'temp' ? 'Feels like' : 'Gusts'}
+          <span className={styles.legendPrimary} /> {metric === 'temp' ? w.temperature : w.wind}
+          <span className={styles.legendSecondary} /> {metric === 'temp' ? w.feelsLike : w.gusts}
         </p>
       ) : null}
     </Panel>

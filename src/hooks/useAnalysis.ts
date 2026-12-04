@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { analyze, type Analysis } from '@/core/insights/analyze.ts';
 import { selectActivePlace, usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
+import { useLang } from '@/i18n/react.ts';
 import { useNow } from './useNow.ts';
 import { useAirQuality, useForecast, useStation } from './useWeather.ts';
 
@@ -24,6 +25,8 @@ export function useWeatherState(): WeatherState {
   const air = useAirQuality(place);
   const station = useStation(place);
   const aqiScale = usePrefs((s) => s.aqiScale);
+  // Every sentence in the analysis is written in the app's language, so a switch rewrites them.
+  const lang = useLang();
 
   const analysis = useMemo(() => {
     if (!place || !forecast.data) return null;
@@ -32,7 +35,9 @@ export function useWeatherState(): WeatherState {
     } catch {
       return null;
     }
-  }, [place, forecast.data, air.data, units, now, station.data, aqiScale]);
+    // `lang` changes the words, which the analysis reads through t().
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place, forecast.data, air.data, units, now, station.data, aqiScale, lang]);
 
   return {
     analysis,

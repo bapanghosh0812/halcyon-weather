@@ -6,6 +6,8 @@ import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { toast } from '@/ui/toast-store.ts';
 import styles from './InstallBanner.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 /**
  * Appears (at most once an hour) when the browser will not show its own
@@ -18,6 +20,7 @@ export function AlertsReminder() {
   const status = useNotifyStatus();
   const setTab = useNav((s) => s.setTab);
   const haptic = useHaptics();
+  const w = useT();
 
   if (!visible || enabled) return null;
   const blocked = notificationPermission() === 'denied';
@@ -32,25 +35,25 @@ export function AlertsReminder() {
     const result = await turnOnAlerts(status.data?.publicKey, { all: true });
     if (result.ok) {
       setVisible(false);
-      toast(`Alerts are on for ${result.placeName}. Change them any time in Settings.`, 'success');
+      toast(fill(w.reminder.on, { place: result.placeName }), 'success');
     } else {
       toast(result.message, 'warning');
     }
   };
 
   return (
-    <aside className={styles.banner} aria-label="Turn on alerts">
+    <aside className={styles.banner} aria-label={w.reminder.label}>
       <span className={styles.bell} aria-hidden="true">
         <Bell />
       </span>
       <div className={styles.text}>
-        <p className={styles.title}>Notifications are off</p>
-        <p className={styles.body}>Turn them on to hear about rain and bad air before it happens.</p>
+        <p className={styles.title}>{w.reminder.title}</p>
+        <p className={styles.body}>{w.reminder.body}</p>
       </div>
       <button type="button" className={styles.install} onClick={() => void onTurnOn()}>
-        {blocked ? 'How to' : 'Turn on'}
+        {blocked ? w.reminder.howTo : w.reminder.turnOn}
       </button>
-      <button type="button" className={styles.close} onClick={() => setVisible(false)} aria-label="Hide for now">
+      <button type="button" className={styles.close} onClick={() => setVisible(false)} aria-label={w.common.hideForNow}>
         <X aria-hidden="true" />
       </button>
     </aside>

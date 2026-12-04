@@ -1,3 +1,4 @@
+import { capitalise, fill, inSentence, t } from '../../i18n/active.ts';
 import { codeInfo, conditionKind, conditionLabel, skyGroup, type SkyGroup } from '../weather/codes.ts';
 import { dayAt, dayIndexAt, upcomingHours, type HourPoint } from '../weather/derive.ts';
 import type { Forecast } from '../weather/model.ts';
@@ -16,17 +17,18 @@ export interface Briefing {
   sentences: string[];
 }
 
-const WET_WORDS: Record<string, string> = {
+const WET_WORDS = {
   drizzle: 'drizzle',
   rain: 'rain',
-  'heavy-rain': 'heavy rain',
-  storm: 'thunderstorms',
+  'heavy-rain': 'heavyRain',
+  storm: 'storm',
   snow: 'snow',
-  sleet: 'freezing rain',
-};
+  sleet: 'sleet',
+} as const;
 
 function precipWord(code: number): string {
-  return WET_WORDS[conditionKind(code)] ?? 'showers';
+  const key = WET_WORDS[conditionKind(code) as keyof typeof WET_WORDS] ?? 'showers';
+  return t().briefing.wet[key];
 }
 
 const isPrecip = (group: SkyGroup) => group === 'wet' || group === 'storm' || group === 'snow';
@@ -37,23 +39,23 @@ const likelyWet = (h: HourPoint) => isPrecip(skyGroup(h.weatherCode)) && (h.prec
 export function headline(forecast: Forecast, now: number, fmt: BriefingFormat): string {
   const hours = upcomingHours(forecast, now, 13);
   const current = forecast.current;
+  const b = t().briefing;
   const label = conditionLabel(current.weatherCode, current.isDay);
   const first = hours[0];
-  if (!first) return `${label}.`;
+  if (!first) return fill(b.condOnly, { cond: label });
 
   const nowWet = isPrecip(skyGroup(current.weatherCode)) || likelyWet(first);
   if (nowWet) {
     const ends = hours.findIndex((h, i) => i > 0 && !likelyWet(h) && !isPrecip(skyGroup(h.weatherCode)));
     const word = precipWord(isPrecip(skyGroup(current.weatherCode)) ? current.weatherCode : first.weatherCode);
-    const capital = word.charAt(0).toUpperCase() + word.slice(1);
-    if (ends === -1) return `${capital} continuing for the next several hours.`;
-    return `${capital} easing around ${fmt.hour(hours[ends]?.time ?? now)}.`;
+    if (ends === -1) return capitalise(fill(b.wetContinuing, { wet: word }));
+    return capitalise(fill(b.wetEasing, { wet: word, time: fmt.hour(hours[ends]?.time ?? now) }));
   }
 
   const wetIndex = hours.findIndex((h, i) => i > 0 && likelyWet(h));
   if (wetIndex !== -1) {
     const wetHour = hours[wetIndex] as HourPoint;
-    return `${label} until ${fmt.hour(wetHour.time)}, then ${precipWord(wetHour.weatherCode)} likely.`;
+    return fill(b.dryUntilWet, { cond: label, time: fmt.hour(wetHour.time), wet: precipWord(wetHour.weatherCode) });
   }
 
   const startGroup = skyGroup(current.weatherCode);
@@ -61,22 +63,24 @@ export function headline(forecast: Forecast, now: number, fmt: BriefingFormat): 
   if (change !== -1) {
     const next = hours[change] as HourPoint;
     const nextGroup = skyGroup(next.weatherCode);
-    if (startGroup === 'dry-clear' && nextGroup === 'dry-cloudy') return `${label}, with clouds building after ${fmt.hour(next.time)}.`;
-    if (startGroup === 'dry-cloudy' && nextGroup === 'dry-clear') return `${label}, clearing around ${fmt.hour(next.time)}.`;
-    if (nextGroup === 'fog') return `${label}, turning foggy around ${fmt.hour(next.time)}.`;
-    if (startGroup === 'fog') return `Fog lifting around ${fmt.hour(next.time)}.`;
+    const vars = { cond: label, time: fmt.hour(next.time) };
+    if (startGroup === 'dry-clear' && nextGroup === 'dry-cloudy') return fill(b.cloudsBuilding, vars);
+    if (startGroup === 'dry-cloudy' && nextGroup === 'dry-clear') return fill(b.clearing, vars);
+    if (nextGroup === 'fog') return fill(b.turningFoggy, vars);
+    if (startGroup === 'fog') return fill(b.fogLifting, vars);
   }
 
   const lastHour = hours[hours.length - 1] as HourPoint;
   const nightAhead = hours.some((h) => !h.isDay);
-  if (current.isDay && nightAhead) return `${label} for the rest of the day.`;
-  if (!current.isDay && lastHour.isDay) return `${label} through the night.`;
-  return `${label} for the next 12 hours.`;
+  if (current.isDay && nightAhead) return fill(b.restOfDay, { cond: label });
+  if (!current.isDay && lastHour.isDay) return fill(b.throughNight, { cond: label });
+  return fill(b.next12, { cond: label });
 }
 
 export function composeBriefing(forecast: Forecast, now: number, fmt: BriefingFormat): Briefing {
   const c = forecast.current;
-  const label = conditionLabel(c.weatherCode, c.isDay).toLowerCase();
+  const b = t().briefing;
+  const label = inSentence(conditionLabel(c.weatherCode, c.isDay));
   const todayIndex = dayIndexAt(forecast, now);
   const today = dayAt(forecast, todayIndex);
   const tomorrow = forecast.daily.time[todayIndex + 1] !== undefined ? dayAt(forecast, todayIndex + 1) : null;
@@ -87,38 +91,38 @@ export function composeBriefing(forecast: Forecast, now: number, fmt: BriefingFo
   const feelsGap = Math.abs(c.feelsLike - c.temperature) >= 2;
   sentences.push(
     feelsGap
-      ? `It's ${fmt.temp(c.temperature)} and ${label}, though it feels like ${fmt.temp(c.feelsLike)}. ${feelsLikeReason(c.temperature, c.feelsLike, c.humidity, c.windSpeed)}`
-      : `It's ${fmt.temp(c.temperature)} and ${label} right now.`,
+      ? fill(b.nowFeels, { temp: fmt.temp(c.temperature), cond: label, feels: fmt.temp(c.feelsLike), reason: feelsLikeReason(c.temperature, c.feelsLike, c.humidity, c.windSpeed) })
+      : fill(b.now, { temp: fmt.temp(c.temperature), cond: label }),
   );
 
   const peak = hours.reduce<HourPoint | null>((best, h) => (!best || h.temperature > best.temperature ? h : best), null);
   const low = hours.reduce<HourPoint | null>((best, h) => (!best || h.temperature < best.temperature ? h : best), null);
   if (peak && peak.temperature - c.temperature >= 1.5 && peak.isDay) {
-    sentences.push(`Expect a high of ${fmt.temp(peak.temperature)} around ${fmt.hour(peak.time)}.`);
+    sentences.push(fill(b.highAround, { temp: fmt.temp(peak.temperature), time: fmt.hour(peak.time) }));
   } else if (low && c.temperature - low.temperature >= 2) {
-    sentences.push(`Cooling to ${fmt.temp(low.temperature)} by ${fmt.hour(low.time)}.`);
+    sentences.push(fill(b.coolingTo, { temp: fmt.temp(low.temperature), time: fmt.hour(low.time) }));
   }
 
   const wettest = hours.reduce<HourPoint | null>((best, h) => (!best || h.precipProbability > best.precipProbability ? h : best), null);
   if (wettest && wettest.precipProbability >= 30) {
-    sentences.push(`Rain chances peak at ${Math.round(wettest.precipProbability)}% around ${fmt.hour(wettest.time)}.`);
+    sentences.push(fill(b.rainPeak, { percent: Math.round(wettest.precipProbability), time: fmt.hour(wettest.time) }));
   } else {
-    sentences.push('No meaningful rain expected over the next 12 hours.');
+    sentences.push(b.noRain);
   }
 
   if (tomorrow) {
     const delta = tomorrow.tempMax - today.tempMax;
-    const tomorrowLabel = conditionLabel(tomorrow.weatherCode, true).toLowerCase();
+    const tomorrowLabel = inSentence(conditionLabel(tomorrow.weatherCode, true));
     if (Math.abs(delta) >= 2.5) {
-      sentences.push(`Tomorrow turns ${delta > 0 ? 'warmer' : 'cooler'}, ${fmt.tempDelta(delta)} ${delta > 0 ? 'above' : 'below'} today, and ${tomorrowLabel}.`);
+      sentences.push(fill(delta > 0 ? b.tomorrowWarmer : b.tomorrowCooler, { delta: fmt.tempDelta(delta), cond: tomorrowLabel }));
     } else if (codeInfo(tomorrow.weatherCode).severity >= 1 || tomorrow.precipProbMax >= 50) {
-      sentences.push(`Tomorrow looks ${tomorrowLabel}, with a ${Math.round(tomorrow.precipProbMax)}% chance of rain.`);
+      sentences.push(fill(b.tomorrowRain, { cond: tomorrowLabel, percent: Math.round(tomorrow.precipProbMax) }));
     } else {
-      sentences.push(`Tomorrow looks similar: ${tomorrowLabel}, up to ${fmt.temp(tomorrow.tempMax)}.`);
+      sentences.push(fill(b.tomorrowSame, { cond: tomorrowLabel, temp: fmt.temp(tomorrow.tempMax) }));
     }
   } else if (yesterday) {
     const delta = today.tempMax - yesterday.tempMax;
-    if (Math.abs(delta) >= 2) sentences.push(`Today runs ${fmt.tempDelta(delta)} ${delta > 0 ? 'warmer' : 'cooler'} than yesterday.`);
+    if (Math.abs(delta) >= 2) sentences.push(fill(delta > 0 ? b.todayWarmer : b.todayCooler, { delta: fmt.tempDelta(delta) }));
   }
 
   return { headline: headline(forecast, now, fmt), sentences };

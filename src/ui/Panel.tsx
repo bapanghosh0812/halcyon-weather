@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { useNav, type MetricKey } from '@/state/nav.ts';
 import styles from './Panel.module.css';
+import { fill, inSentence } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 interface PanelProps {
   title: string;
@@ -22,6 +24,7 @@ export function Panel({ title, help, ask, aside, children, className, as: Tag = 
   const openSheet = useNav((s) => s.openSheet);
   const askAssistant = useNav((s) => s.ask);
   const haptic = useHaptics();
+  const w = useT().common;
 
   return (
     <Tag className={[styles.panel, span === 1 ? styles.half : '', className ?? ''].join(' ')} aria-label={title} data-shimmer="">
@@ -39,8 +42,8 @@ export function Panel({ title, help, ask, aside, children, className, as: Tag = 
             <button
               type="button"
               className={styles.action}
-              aria-label={`Ask Halcyon: ${ask}`}
-              title="Ask Halcyon"
+              aria-label={fill(w.askAbout, { question: ask })}
+              title={w.askHalcyon}
               onClick={() => {
                 haptic('tap');
                 askAssistant(ask);
@@ -53,8 +56,8 @@ export function Panel({ title, help, ask, aside, children, className, as: Tag = 
             <button
               type="button"
               className={styles.action}
-              aria-label={`What does ${title.toLowerCase()} mean?`}
-              title="Explain"
+              aria-label={fill(w.whatMeans, { title: inSentence(title) })}
+              title={w.explain}
               onClick={() => {
                 haptic('tap');
                 openSheet({ kind: 'metric', metric: help });

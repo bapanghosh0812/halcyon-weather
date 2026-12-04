@@ -5,9 +5,10 @@ import { useWeather } from '@/app/WeatherProvider.tsx';
 import { CloudAiError, fetchAiStatus, streamCloudAnswer, trimHistory } from '@/core/assistant/cloud.ts';
 import { STATUS_QUERY } from '@/core/lib/serverStatus.ts';
 import { buildWeatherContext } from '@/core/assistant/context.ts';
-import { answerLocally } from '@/core/assistant/local.ts';
+import { answerAboutApp, answerLocally } from '@/core/assistant/local.ts';
 import { newId, useChat } from '@/state/chat.ts';
-import { usePrefs } from '@/state/prefs.ts';
+import { replyLanguage, usePrefs } from '@/state/prefs.ts';
+import { activeLang, t } from '@/i18n/active.ts';
 import { useOnline, useReducedMotion } from './useDevice.ts';
 
 export type AssistantMode = 'cloud' | 'device';
@@ -34,9 +35,10 @@ const wait = (ms: number, signal: AbortSignal) =>
   });
 
 function fallbackNote(error: unknown): string {
-  if (error instanceof CloudAiError && error.code === 'rate_limited') return 'Cloud AI is busy, so on-device intelligence answered.';
-  if (error instanceof CloudAiError && error.code === 'not_configured') return 'Cloud AI is not set up here, so on-device intelligence answered.';
-  return 'Cloud AI was unreachable, so on-device intelligence answered.';
+  const w = t().assistant;
+  if (error instanceof CloudAiError && error.code === 'rate_limited') return w.cloudBusy;
+  if (error instanceof CloudAiError && error.code === 'not_configured') return w.cloudMissing;
+  return w.cloudDown;
 }
 
 export function useAssistant() {
@@ -64,10 +66,13 @@ export function useAssistant() {
       const replyId = newId();
 
       if (!analysis) {
+        // Questions about using the app need no forecast.
+        const about = answerAboutApp(question);
         append({
           id: replyId,
           role: 'assistant',
-          content: 'Choose a location first, from Places or with your current location, and I will read the sky for you.',
+          content: about?.text ?? t().assistant.noPlace,
+          ...(about ? { followUps: about.followUps } : {}),
           status: 'done',
           source: 'device',
           createdAt: Date.now(),
@@ -96,18 +101,21 @@ export function useAssistant() {
           status: 'done',
           source: 'device',
           followUps: local.followUps,
-          note: note ?? (ai.language !== 'en' ? 'On-device answers are in English. Cloud AI replies in your chosen language.' : undefined),
+          note: note ?? (mode === 'cloud' || replyLanguage(ai, activeLang()) === activeLang() ? undefined : t().assistant.deviceLanguage),
         });
       };
 
+      // How-to questions about the app get Halcyon's own exact steps, never a guess.
+      const aboutApp = answerAboutApp(question) !== null;
+
       try {
-        if (mode === 'cloud') {
+        if (mode === 'cloud' && !aboutApp) {
           const conversation = trimHistory([
             ...history.filter((m) => m.status === 'done' && m.content).map((m) => ({ role: m.role, content: m.content })),
             { role: 'user' as const, content: question },
           ]);
           const final = await streamCloudAnswer(
-            { messages: conversation, context: buildWeatherContext(analysis), prefs: { tone: ai.tone, language: ai.language } },
+            { messages: conversation, context: buildWeatherContext(analysis), prefs: { tone: ai.tone, language: replyLanguage(ai, activeLang()) } },
             (text) => update(replyId, { content: text }),
             controller.signal,
           );
@@ -119,7 +127,7 @@ export function useAssistant() {
       } catch (error) {
         if (controller.signal.aborted) {
           const current = useChat.getState().messages.find((m) => m.id === replyId);
-          update(replyId, { status: 'done', content: current?.content || 'Stopped.', note: 'Stopped.' });
+          update(replyId, { status: 'done', content: current?.content || t().assistant.stopped, note: t().assistant.stopped });
         } else {
           try {
             await revealLocally(fallbackNote(error));
@@ -132,7 +140,7 @@ export function useAssistant() {
         setBusy(false);
       }
     },
-    [ai.language, ai.tone, analysis, append, mode, reduced, update],
+    [ai, analysis, append, mode, reduced, update],
   );
 
   const stop = useCallback(() => controllerRef.current?.abort(), []);

@@ -40,10 +40,58 @@ async function fetchPage(key: string, page: number): Promise<Page> {
 
 const cell = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? value : null);
 
+// ---- SACHET (NDMA's official CAP alerts), also hosted by NIC in India ----
+// Body {"sachet": ["/cap_public_website/…", …]}: only these public alert paths
+// are fetched, at most 80 per call, and polygon files are thinned to 240
+// points per ring so the answer stays small.
+const SACHET = 'https://sachet.ndma.gov.in';
+const SACHET_PATH = /^\/cap_public_website\/(rss\/rss_india\.xml|FetchXMLFile\?identifier=\d{6,24}|FetchPolygonXMLFile\?identifier=\d{6,24})$/;
+
+function thinPolygons(xml: string): string {
+  return xml.replace(/<polygon>([\s\S]*?)<\/polygon>/g, (_whole, body: string) => {
+    const pairs = body.trim().split(/\s+/);
+    if (pairs.length <= 240) return `<polygon>${pairs.join(' ')}</polygon>`;
+    const step = pairs.length / 240;
+    const kept = Array.from({ length: 240 }, (_, i) => pairs[Math.floor(i * step)]);
+    kept.push(pairs[0]);
+    return `<polygon>${kept.join(' ')}</polygon>`;
+  });
+}
+
+async function sachetTexts(paths: string[]): Promise<Record<string, string | null>> {
+  const out: Record<string, string | null> = {};
+  const queue = paths.filter((p) => SACHET_PATH.test(p)).slice(0, 80);
+  const worker = async () => {
+    for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+      try {
+        const response = await fetch(`${SACHET}${path}`, { headers: { accept: 'application/xml, text/xml, text/html' }, signal: AbortSignal.timeout(20_000) });
+        const text = response.ok ? await response.text() : null;
+        out[path] = text === null ? null : path.includes('Polygon') ? thinPolygons(text) : text.slice(0, 400_000);
+      } catch {
+        out[path] = null;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  return out;
+}
+
 Deno.serve(async (request: Request) => {
   const key = (Deno.env.get('CPCB_API_KEY') ?? '').trim();
   if (request.method !== 'POST' || !key || request.headers.get('x-halcyon-relay') !== (await relayToken(key))) {
     return new Response('Not found', { status: 404 });
+  }
+
+  if ((request.headers.get('content-type') ?? '').includes('application/json')) {
+    try {
+      const body = (await request.json()) as { sachet?: unknown };
+      if (Array.isArray(body.sachet)) {
+        const paths = body.sachet.filter((p): p is string => typeof p === 'string');
+        return Response.json({ ok: true, texts: await sachetTexts(paths) }, { headers: { 'cache-control': 'no-store' } });
+      }
+    } catch {
+      return Response.json({ ok: false, problem: 'bad request' }, { status: 400, headers: { 'cache-control': 'no-store' } });
+    }
   }
 
   const started = Date.now();

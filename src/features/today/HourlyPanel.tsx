@@ -6,6 +6,8 @@ import type { HourPoint } from '@/core/weather/derive.ts';
 import { Panel } from '@/ui/Panel.tsx';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import styles from './HourlyPanel.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 const COL = 58;
 const CHART_H = 56;
@@ -31,7 +33,9 @@ function smoothPath(points: [number, number][]): string {
   return d;
 }
 
-export function HourlyStrip({ a, hours, title = 'Next 24 hours', showSun = true }: { a: Analysis; hours: HourPoint[]; title?: string; showSun?: boolean }) {
+export function HourlyStrip({ a, hours, title: titleProp, showSun = true }: { a: Analysis; hours: HourPoint[]; title?: string; showSun?: boolean }) {
+  const w = useT();
+  const title = titleProp ?? w.hourly.title;
   const gradientId = `hourly-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const items = useMemo<Item[]>(() => {
     const list: Item[] = hours.map((hour) => ({ type: 'hour', hour, temp: hour.temperature }));
@@ -66,9 +70,9 @@ export function HourlyStrip({ a, hours, title = 'Next 24 hours', showSun = true 
   const area = path ? `${path} L${width - COL / 2},${CHART_H} L${COL / 2},${CHART_H} Z` : '';
 
   return (
-    <Panel title={title} help="precipitation" ask="When is the best time to head out today?">
+    <Panel title={title} help="precipitation" ask={w.hourly.ask}>
       <div className={styles.scroller} role="list" aria-label={title}>
-        <div className={styles.track} style={{ width }}>
+        <div className={styles.track} style={{ width }} dir="ltr">
           <svg className={styles.chart} width={width} height={CHART_H} viewBox={`0 0 ${width} ${CHART_H}`} aria-hidden="true">
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -84,17 +88,17 @@ export function HourlyStrip({ a, hours, title = 'Next 24 hours', showSun = true 
           </svg>
           {items.map((item) =>
             item.type === 'hour' ? (
-              <div key={item.hour.time} className={styles.col} role="listitem" aria-label={`${isNow(item.hour.time) ? 'Now' : a.fmt.hour(item.hour.time)}: ${a.fmt.temp(item.hour.temperature)}, ${Math.round(item.hour.precipProbability)}% chance of rain`}>
+              <div key={item.hour.time} className={styles.col} role="listitem" aria-label={fill(w.hourly.hourLabel, { time: isNow(item.hour.time) ? w.common.now : a.fmt.hour(item.hour.time), temp: a.fmt.temp(item.hour.temperature), percent: Math.round(item.hour.precipProbability) })}>
                 <span className={styles.temp}>{a.fmt.temp(item.hour.temperature)}</span>
                 <span className={styles.spacer} />
                 <WeatherIcon icon={iconFor(item.hour.weatherCode, item.hour.isDay)} size={30} />
                 <span className={item.hour.precipProbability >= 20 ? styles.rain : styles.rainQuiet}>
                   {item.hour.precipProbability >= 10 ? `${Math.round(item.hour.precipProbability / 5) * 5}%` : ''}
                 </span>
-                <span className={isNow(item.hour.time) ? `${styles.time} ${styles.now}` : styles.time}>{isNow(item.hour.time) ? 'Now' : a.fmt.hour(item.hour.time)}</span>
+                <span className={isNow(item.hour.time) ? `${styles.time} ${styles.now}` : styles.time}>{isNow(item.hour.time) ? w.common.now : a.fmt.hour(item.hour.time)}</span>
               </div>
             ) : (
-              <div key={`sun-${item.time}`} className={`${styles.col} ${styles.sunCol}`} role="listitem" aria-label={`${item.rise ? 'Sunrise' : 'Sunset'} at ${a.fmt.time(item.time)}`}>
+              <div key={`sun-${item.time}`} className={`${styles.col} ${styles.sunCol}`} role="listitem" aria-label={fill(item.rise ? w.hourly.sunrise : w.hourly.sunset, { time: a.fmt.time(item.time) })}>
                 <span className={styles.temp} />
                 <span className={styles.spacer} />
                 {item.rise ? <Sunrise className={styles.sunIcon} aria-hidden="true" /> : <Sunset className={styles.sunIcon} aria-hidden="true" />}

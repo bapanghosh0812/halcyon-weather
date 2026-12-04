@@ -1,3 +1,4 @@
+import { fill, inSentence, t } from '../../i18n/active.ts';
 import { isSnow, isStorm } from '../weather/codes.ts';
 import { dayIndexAt, upcomingHours, sum } from '../weather/derive.ts';
 import type { Forecast } from '../weather/model.ts';
@@ -32,6 +33,7 @@ export interface AlertFormat {
 
 export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: number, fmt: AlertFormat): WeatherAlert[] {
   const hourLabel = fmt.hour;
+  const w = t().alerts;
   const hours = upcomingHours(forecast, now, 24);
   const alerts: WeatherAlert[] = [];
   if (hours.length === 0) return alerts;
@@ -42,8 +44,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'storm',
       topic: 'storm',
       level: 'warning',
-      title: 'Thunderstorms expected',
-      detail: `From around ${hourLabel(storm.time)}. Head indoors when you hear thunder and avoid open ground.`,
+      title: w.stormTitle,
+      detail: fill(w.stormDetail, { time: hourLabel(storm.time) }),
       from: storm.time,
     });
   }
@@ -55,8 +57,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'rain',
       topic: 'rain',
       level: rainTotal >= 50 ? 'warning' : 'watch',
-      title: rainTotal >= 50 ? 'Very heavy rain' : 'Heavy rain',
-      detail: `${fmt.precip(rainTotal)} expected over 24 hours${downpour ? `, heaviest around ${hourLabel(downpour.time)}` : ''}. Watch for waterlogging.`,
+      title: rainTotal >= 50 ? w.rainTitleSevere : w.rainTitle,
+      detail: downpour ? fill(w.rainDetailPeak, { amount: fmt.precip(rainTotal), time: hourLabel(downpour.time) }) : fill(w.rainDetail, { amount: fmt.precip(rainTotal) }),
       ...(downpour ? { from: downpour.time } : {}),
     });
   }
@@ -67,8 +69,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'snow',
       topic: 'snow',
       level: hours.filter((h) => isSnow(h.weatherCode)).length >= 6 ? 'watch' : 'advisory',
-      title: 'Snow on the way',
-      detail: `Starting around ${hourLabel(snowHour.time)}. Roads and paths may turn slippery.`,
+      title: w.snowTitle,
+      detail: fill(w.snowDetail, { time: hourLabel(snowHour.time) }),
       from: snowHour.time,
     });
   }
@@ -79,8 +81,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'heat',
       topic: 'heat',
       level: hottest.feelsLike >= 41 ? 'warning' : 'watch',
-      title: hottest.feelsLike >= 41 ? 'Dangerous heat' : 'Heat stress risk',
-      detail: `Feels like ${fmt.temp(hottest.feelsLike)} around ${hourLabel(hottest.time)}. Drink water often and rest in the shade.`,
+      title: hottest.feelsLike >= 41 ? w.heatTitleSevere : w.heatTitle,
+      detail: fill(w.heatDetail, { temp: fmt.temp(hottest.feelsLike), time: hourLabel(hottest.time) }),
       from: hottest.time,
     });
   }
@@ -91,8 +93,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'cold',
       topic: 'cold',
       level: 'warning',
-      title: 'Severe cold',
-      detail: `Wind chill near ${fmt.temp(coldest.feelsLike)}. Cover exposed skin; frostbite is possible.`,
+      title: w.coldTitle,
+      detail: fill(w.coldDetail, { temp: fmt.temp(coldest.feelsLike) }),
       from: coldest.time,
     });
   } else if (Math.min(...hours.map((h) => h.temperature)) <= 0) {
@@ -101,8 +103,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'frost',
       topic: 'cold',
       level: 'advisory',
-      title: 'Frost likely',
-      detail: `Below freezing from around ${frost ? hourLabel(frost.time) : 'tonight'}. Expect icy patches.`,
+      title: w.frostTitle,
+      detail: frost ? fill(w.frostDetail, { time: hourLabel(frost.time) }) : w.frostDetailTonight,
       ...(frost ? { from: frost.time } : {}),
     });
   }
@@ -113,8 +115,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'wind',
       topic: 'wind',
       level: gustiest.windGusts >= 75 ? 'warning' : 'watch',
-      title: gustiest.windGusts >= 75 ? 'Damaging gusts' : 'Strong gusts',
-      detail: `Gusts up to ${fmt.wind(gustiest.windGusts)} around ${hourLabel(gustiest.time)}. Secure loose objects.`,
+      title: gustiest.windGusts >= 75 ? w.windTitleSevere : w.windTitle,
+      detail: fill(w.windDetail, { wind: fmt.wind(gustiest.windGusts), time: hourLabel(gustiest.time) }),
       from: gustiest.time,
     });
   }
@@ -127,8 +129,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'uv',
       topic: 'uv',
       level: 'advisory',
-      title: uvMax >= 11 ? 'Extreme UV' : 'Very high UV',
-      detail: `UV peaks at ${Math.round(uvMax)} today. Use SPF 30+ and seek shade at midday.`,
+      title: uvMax >= 11 ? w.uvTitleSevere : w.uvTitle,
+      detail: fill(w.uvDetail, { uv: Math.round(uvMax) }),
     });
   }
 
@@ -137,8 +139,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'air',
       topic: 'air',
       level: aqi.tone === 'notable' ? 'watch' : 'warning',
-      title: `Air quality: ${aqi.label.toLowerCase()}`,
-      detail: `${aqi.scaleName} ${aqi.value}. ${aqi.advice}`,
+      title: fill(w.airTitle, { label: inSentence(aqi.label) }),
+      detail: fill(w.airDetail, { scale: aqi.scaleName, value: aqi.value, advice: aqi.advice }),
     });
   }
 
@@ -148,8 +150,8 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
       id: 'fog',
       topic: 'fog',
       level: 'advisory',
-      title: 'Low visibility',
-      detail: `Fog around ${hourLabel(foggy.time)}. Drive slowly with dipped headlights.`,
+      title: w.fogTitle,
+      detail: fill(w.fogDetail, { time: hourLabel(foggy.time) }),
       from: foggy.time,
     });
   }

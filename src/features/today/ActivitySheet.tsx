@@ -1,9 +1,9 @@
 import { Sparkles } from 'lucide-react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import {
-  ACTIVITY_BASIS,
   ACTIVITY_IDS,
-  ACTIVITY_NAMES,
+  activityBasis,
+  activityName,
   factLine,
   verdictFor,
   type ActivityId,
@@ -16,8 +16,10 @@ import { knownActivities, usePrefs } from '@/state/prefs.ts';
 import { Button } from '@/ui/Button.tsx';
 import { Switch } from '@/ui/Controls.tsx';
 import { Sheet } from '@/ui/Sheet.tsx';
-import { ACTIVITY_ICON, ACTIVITY_PROMPT, VERDICT_COLOR, capitalize } from './activityUi.ts';
+import { ACTIVITY_ICON, VERDICT_COLOR, activityPrompt, capitalize, verdictLabel } from './activityUi.ts';
 import styles from './ActivitySheet.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 interface SheetProps {
   onClose: () => void;
@@ -32,20 +34,22 @@ export function ActivitySheet({ id, onClose }: SheetProps & { id: ActivityId }) 
   const openSheet = useNav((s) => s.openSheet);
   const plan = a?.activities.find((r) => r.id === id) ?? null;
   const Icon = ACTIVITY_ICON[id];
+  const w = useT().planner;
+  const question = activityPrompt(id);
 
   return (
     <Sheet
       onClose={onClose}
-      title={ACTIVITY_NAMES[id]}
-      subtitle={a ? `${a.place.name}, the next day and a half` : undefined}
+      title={activityName(id)}
+      subtitle={a ? fill(w.subtitle, { place: a.place.name }) : undefined}
       footer={
-        <Button variant="primary" block icon={<Sparkles />} onClick={() => ask(ACTIVITY_PROMPT[id])}>
-          Ask Halcyon: {ACTIVITY_PROMPT[id]}
+        <Button variant="primary" block icon={<Sparkles />} onClick={() => ask(question)}>
+          {fill(w.ask, { question })}
         </Button>
       }
     >
       {!a || !plan ? (
-        <p className={styles.body}>The planner needs a forecast. Check your connection and try again.</p>
+        <p className={styles.body}>{w.needsForecast}</p>
       ) : (
         <>
           <div className={styles.hero} style={tone(plan.verdict)}>
@@ -53,12 +57,12 @@ export function ActivitySheet({ id, onClose }: SheetProps & { id: ActivityId }) 
               <Icon aria-hidden="true" />
             </span>
             <div>
-              <p className={styles.heroVerdict}>{plan.verdict}</p>
+              <p className={styles.heroVerdict}>{verdictLabel(plan.verdict)}</p>
               <p className={styles.heroWhen}>{plan.headline}</p>
             </div>
           </div>
           {plan.best && plan.best.facts.length ? (
-            <ul className={styles.facts} aria-label="Conditions then">
+            <ul className={styles.facts} aria-label={w.conditions}>
               {plan.best.facts.map((fact) => (
                 <li key={fact.text} className={styles[fact.effect]}>
                   {capitalize(fact.text)}
@@ -69,14 +73,14 @@ export function ActivitySheet({ id, onClose }: SheetProps & { id: ActivityId }) 
           <PlanChart plan={plan} a={a} />
           {plan.days.length ? (
             <>
-              <h3 className={styles.h3}>Best time each day</h3>
+              <h3 className={styles.h3}>{w.bestEachDay}</h3>
               <ul className={styles.days}>
                 {plan.days.map((day) => (
                   <li key={`${day.day}-${day.start}`} className={styles.day}>
                     <span className={styles.dayName}>{day.day}</span>
-                    <span className={styles.dayTime}>{day.startsNow ? `Now–${a.fmt.hour(day.end)}` : `${a.fmt.hour(day.start)}–${a.fmt.hour(day.end)}`}</span>
+                    <span className={styles.dayTime}>{day.startsNow ? fill(w.nowUntil, { time: a.fmt.hour(day.end) }) : `${a.fmt.hour(day.start)}–${a.fmt.hour(day.end)}`}</span>
                     <span className={styles.dayVerdict} style={tone(day.verdict)}>
-                      {day.verdict}
+                      {verdictLabel(day.verdict)}
                     </span>
                     <span className={styles.dayWhy}>{factLine(day.facts)}</span>
                   </li>
@@ -84,14 +88,11 @@ export function ActivitySheet({ id, onClose }: SheetProps & { id: ActivityId }) 
               </ul>
             </>
           ) : null}
-          <h3 className={styles.h3}>What it weighs</h3>
-          <p className={styles.body}>{ACTIVITY_BASIS[id]}</p>
-          <p className={styles.note}>
-            Every hour gets a score out of 10: Great from 8, Good from 6, Fair from 4, Poor below that. It comes from the hourly forecast, the
-            positions of the sun and moon, and the air quality forecast for {a.place.name}.
-          </p>
+          <h3 className={styles.h3}>{w.weighs}</h3>
+          <p className={styles.body}>{activityBasis(id)}</p>
+          <p className={styles.note}>{fill(w.scoring, { place: a.place.name })}</p>
           <button type="button" className={styles.link} onClick={() => openSheet({ kind: 'activities' })}>
-            Choose activities
+            {w.choose}
           </button>
         </>
       )}
@@ -102,16 +103,18 @@ export function ActivitySheet({ id, onClose }: SheetProps & { id: ActivityId }) 
 /** Every hour ahead as a bar, coloured by its verdict, with the recommended time marked. */
 function PlanChart({ plan, a }: { plan: ActivityResult; a: Analysis }) {
   const bars = plan.hours;
+  const words = useT();
   if (bars.length < 6) return null;
   const width = 100 / bars.length;
   const best = plan.best;
   const first = best ? bars.findIndex((h) => h.time === best.start) : -1;
   const last = best ? bars.findIndex((h) => h.time === best.end - 3600) : -1;
   const ticks = bars.filter((_, i) => i % 6 === 0);
+  const w = words.planner;
 
   return (
-    <figure className={styles.chart}>
-      <svg className={styles.bars} viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label={`Hour by hour for the next ${bars.length} hours. ${plan.reason}`}>
+    <figure className={styles.chart} dir="ltr">
+      <svg className={styles.bars} viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label={fill(w.chartLabel, { count: bars.length, reason: plan.reason })}>
         {first >= 0 && last >= first ? (
           <>
             <rect className={styles.band} x={first * width} y={4} width={(last - first + 1) * width} height={42} />
@@ -136,16 +139,16 @@ function PlanChart({ plan, a }: { plan: ActivityResult; a: Analysis }) {
       </svg>
       <div className={styles.axis} aria-hidden="true">
         {ticks.map((h, i) => (
-          <span key={h.time}>{i === 0 ? 'Now' : a.fmt.hour(h.time)}</span>
+          <span key={h.time}>{i === 0 ? words.common.now : a.fmt.hour(h.time)}</span>
         ))}
       </div>
       <figcaption className={styles.legend}>
         {(['Great', 'Good', 'Fair', 'Poor'] as const).map((v) => (
           <span key={v} style={tone(v)}>
-            {v}
+            {verdictLabel(v)}
           </span>
         ))}
-        <span className={styles.legendOff}>Not suited</span>
+        <span className={styles.legendOff}>{w.notSuited}</span>
       </figcaption>
     </figure>
   );
@@ -156,15 +159,16 @@ export function ActivitiesPickerSheet({ onClose }: SheetProps) {
   const stored = usePrefs((s) => s.activities);
   const setActivity = usePrefs((s) => s.setActivity);
   const chosen = knownActivities(stored);
+  const w = useT().planner;
 
   return (
-    <Sheet onClose={onClose} title="Choose activities" subtitle="Pick the plans to show on Today.">
+    <Sheet onClose={onClose} title={w.choose} subtitle={w.chooseHint}>
       <div className={styles.picker}>
         {ACTIVITY_IDS.map((id) => (
           <Switch
             key={id}
-            label={ACTIVITY_NAMES[id]}
-            description={ACTIVITY_BASIS[id]}
+            label={activityName(id)}
+            description={activityBasis(id)}
             checked={chosen.includes(id)}
             onChange={(on) => setActivity(id, on)}
             disabled={chosen.length === 1 && chosen.includes(id)}

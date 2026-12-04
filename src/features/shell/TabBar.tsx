@@ -4,24 +4,27 @@ import { useHaptics } from '@/hooks/useDevice.ts';
 import robot from '@/assets/halcyon-ai-96.png';
 import { useNav, type Tab } from '@/state/nav.ts';
 import styles from './TabBar.module.css';
+import { useT } from '@/i18n/react.ts';
 
-const ITEMS: { id: Tab; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
-  { id: 'today', label: 'Today', Icon: SunMedium },
-  { id: 'forecast', label: 'Outlook', Icon: CalendarDays },
-  { id: 'assistant', label: 'Ask', Icon: Sparkles },
-  { id: 'places', label: 'Places', Icon: MapPin },
-  { id: 'settings', label: 'Settings', Icon: SlidersHorizontal },
+const ITEMS: { id: Tab; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  { id: 'today', Icon: SunMedium },
+  { id: 'forecast', Icon: CalendarDays },
+  { id: 'assistant', Icon: Sparkles },
+  { id: 'places', Icon: MapPin },
+  { id: 'settings', Icon: SlidersHorizontal },
 ];
 
 export function TabBar() {
   const tab = useNav((s) => s.tab);
   const setTab = useNav((s) => s.setTab);
   const haptic = useHaptics();
+  const w = useT().tabs;
 
   return (
-    <nav className={styles.bar} aria-label="Main">
+    <nav className={styles.bar} aria-label={w.main}>
       <ul className={styles.list}>
-        {ITEMS.map(({ id, label, Icon }) => {
+        {ITEMS.map(({ id, Icon }) => {
+          const label = w[id];
           const active = tab === id;
           const centre = id === 'assistant';
           return (
@@ -30,7 +33,7 @@ export function TabBar() {
                 type="button"
                 className={[styles.button, active ? styles.active : '', centre ? styles.centre : ''].join(' ')}
                 aria-current={active ? 'page' : undefined}
-                aria-label={centre ? 'Ask Halcyon AI' : label}
+                aria-label={centre ? w.askAi : label}
                 onClick={() => {
                   haptic(centre ? 'select' : 'tap');
                   setTab(id);

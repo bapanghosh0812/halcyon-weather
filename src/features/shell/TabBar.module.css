@@ -27,6 +27,7 @@
 .item {
   display: flex;
   justify-content: center;
+  min-width: 0;
   height: 100%;
 }
 
@@ -49,9 +50,14 @@
 }
 
 .label {
-  font-size: 0.6875rem;
+  /* Grows with the reader's text size up to a point, so five names still fit the bar; each tab keeps its full name for screen readers. */
+  max-width: 100%;
+  overflow: hidden;
+  font-size: min(0.6875rem, 15px);
   font-weight: 560;
   letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .active {

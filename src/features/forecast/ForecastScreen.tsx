@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
-import { answerLocally } from '@/core/assistant/local.ts';
+import { weekOutlook } from '@/core/assistant/local.ts';
 import { describeFailure } from '@/core/lib/http.ts';
 import { iconFor } from '@/core/weather/codes.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
@@ -12,22 +12,26 @@ import { FreshnessNote, LoadErrorState, NoPlaceState, OutlookSkeleton } from '..
 import { tempColor } from './tempColor.ts';
 import { TrendChart } from './TrendChart.tsx';
 import styles from './Forecast.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 export function ForecastScreen() {
   const { analysis: a, isLoading, error, refetch, updatedAt, hasPlace } = useWeather();
   const openSheet = useNav((s) => s.openSheet);
   const haptic = useHaptics();
+  const words = useT();
+  const w = words.outlook;
 
   if (!hasPlace) {
     return (
-      <Screen label="Outlook">
+      <Screen label={w.title}>
         <NoPlaceState />
       </Screen>
     );
   }
   if (!a) {
     return (
-      <Screen label="Outlook" onRefresh={refetch}>
+      <Screen label={w.title} onRefresh={refetch}>
         {isLoading || !error ? <OutlookSkeleton /> : <LoadErrorState message={describeFailure(error)} onRetry={() => void refetch()} />}
       </Screen>
     );
@@ -37,28 +41,28 @@ export function ForecastScreen() {
   const low = Math.min(...days.map((d) => d.tempMin));
   const high = Math.max(...days.map((d) => d.tempMax));
   const span = Math.max(1, high - low);
-  const week = answerLocally('How does the week look?', a).text;
+  const week = weekOutlook(a);
 
   return (
-    <Screen label={`Outlook for ${a.place.name}`} onRefresh={refetch}>
+    <Screen label={fill(w.label, { place: a.place.name })} onRefresh={refetch}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Outlook</h1>
-        <p className={styles.subtitle}>{a.place.name}, the next 14 days</p>
+        <h1 className={styles.title}>{w.title}</h1>
+        <p className={styles.subtitle}>{fill(w.subtitle, { place: a.place.name })}</p>
       </header>
 
-      <Panel title="Week ahead" ask="How does the week look?">
+      <Panel title={w.weekTitle} ask={w.weekAsk}>
         <p className={styles.week}>{week}</p>
       </Panel>
 
       <TrendChart a={a} />
 
-      <Panel title="14-day forecast" help="precipitation">
+      <Panel title={w.fortnight} help="precipitation">
         <ol className={styles.days}>
           {days.map((d, i) => {
             const left = ((d.tempMin - low) / span) * 100;
             const width = Math.max(4, ((d.tempMax - d.tempMin) / span) * 100);
             const nowPos = i === 0 ? ((a.forecast.current.temperature - low) / span) * 100 : null;
-            const name = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : a.clock.weekdayShort(d.time);
+            const name = i === 0 ? words.common.today : i === 1 ? words.common.tomorrow : a.clock.weekdayShort(d.time);
             return (
               <li key={d.time}>
                 <button
@@ -68,7 +72,7 @@ export function ForecastScreen() {
                     haptic('tap');
                     openSheet({ kind: 'day', dayIndex: d.index });
                   }}
-                  aria-label={`${i < 2 ? name : a.clock.weekday(d.time)}: high ${a.fmt.temp(d.tempMax)}, low ${a.fmt.temp(d.tempMin)}, ${Math.round(d.precipProbMax)}% chance of rain. Open details`}
+                  aria-label={fill(w.dayLabel, { day: i < 2 ? name : a.clock.weekday(d.time), high: a.fmt.temp(d.tempMax), low: a.fmt.temp(d.tempMin), percent: Math.round(d.precipProbMax) })}
                 >
                   <span className={styles.dayName}>{name}</span>
                   <span className={styles.dayIcon}>
@@ -94,9 +98,7 @@ export function ForecastScreen() {
             );
           })}
         </ol>
-        <p className={styles.rangeNote}>
-          Bars span {a.fmt.temp(low)} to {a.fmt.temp(high)} across the fortnight; the dot marks the temperature now.
-        </p>
+        <p className={styles.rangeNote}>{fill(w.rangeNote, { low: a.fmt.temp(low), high: a.fmt.temp(high) })}</p>
       </Panel>
 
       <FreshnessNote updatedAt={updatedAt} />

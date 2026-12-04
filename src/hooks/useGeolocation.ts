@@ -3,14 +3,12 @@ import { reverseGeocode } from '@/core/weather/api.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
+import { t } from '@/i18n/active.ts';
 
 export type LocateStatus = 'idle' | 'locating' | 'denied' | 'unavailable' | 'error';
 
-const MESSAGES: Record<Exclude<LocateStatus, 'idle' | 'locating'>, string> = {
-  denied: 'Location is blocked for this site. Allow it in your browser’s site settings (Settings → Location explains how), or search for a city instead.',
-  unavailable: 'This device couldn’t determine its location. Check that location services are on, or search for a city instead.',
-  error: 'Your location couldn’t be found just now. Try again, or search for a city.',
-};
+/** A failure in words, in the active language. */
+const failureText = (status: Exclude<LocateStatus, 'idle' | 'locating'>): string => t().locate[status];
 
 function getPosition(highAccuracy: boolean): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -66,6 +64,6 @@ export function useGeolocation() {
     [setGps, setActive],
   );
 
-  const message = status === 'idle' || status === 'locating' ? null : MESSAGES[status];
+  const message = status === 'idle' || status === 'locating' ? null : failureText(status);
   return { status, locate, message, reset: () => setStatus('idle') };
 }

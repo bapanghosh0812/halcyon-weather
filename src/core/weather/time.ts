@@ -1,3 +1,4 @@
+import { appLocale, fill, t } from '../../i18n/active.ts';
 import type { TimeFormat } from './units.ts';
 
 /**
@@ -6,19 +7,24 @@ import type { TimeFormat } from './units.ts';
  * so Tokyo shows Tokyo time even when viewed from Kolkata.
  */
 
-const browserLocale = typeof navigator !== 'undefined' ? navigator.language : 'en-GB';
-export const LOCALE = browserLocale.toLowerCase().startsWith('en') ? browserLocale : 'en-GB';
-
 const cache = new Map<string, Intl.DateTimeFormat>();
 
-function formatter(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `${timeZone}|${JSON.stringify(options)}`;
+/**
+ * Day keys and hours the app compares and does sums with. They never follow
+ * the language: Thai would count years in the Buddhist era, Persian in its own
+ * calendar, and Chinese, Japanese, Korean and Vietnamese write "14时" or
+ * "14 giờ", which is not a number.
+ */
+const MACHINE_LOCALE = 'en-US-u-ca-gregory-nu-latn';
+
+function formatter(timeZone: string, options: Intl.DateTimeFormatOptions, locale = appLocale()): Intl.DateTimeFormat {
+  const key = `${locale}|${timeZone}|${JSON.stringify(options)}`;
   let instance = cache.get(key);
   if (!instance) {
     try {
-      instance = new Intl.DateTimeFormat(LOCALE, { ...options, timeZone });
+      instance = new Intl.DateTimeFormat(locale, { ...options, timeZone });
     } catch {
-      instance = new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: 'UTC' });
+      instance = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
     }
     cache.set(key, instance);
   }
@@ -54,8 +60,8 @@ export function createClock(timeZone: string, timeFormat: TimeFormat): Clock {
   const weekdayFmt = formatter(timeZone, { weekday: 'long' });
   const dateFmt = formatter(timeZone, { weekday: 'short', day: 'numeric', month: 'short' });
   const fullFmt = formatter(timeZone, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12 });
-  const keyFmt = formatter(timeZone, { year: 'numeric', month: '2-digit', day: '2-digit' });
-  const hourNumFmt = formatter(timeZone, { hour: 'numeric', hourCycle: 'h23' });
+  const keyFmt = formatter(timeZone, { year: 'numeric', month: '2-digit', day: '2-digit' }, MACHINE_LOCALE);
+  const hourNumFmt = formatter(timeZone, { hour: 'numeric', hourCycle: 'h23' }, MACHINE_LOCALE);
 
   return {
     hour: (t) => hourFmt.format(toDate(t)),
@@ -69,7 +75,7 @@ export function createClock(timeZone: string, timeFormat: TimeFormat): Clock {
       const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
       return `${get('year')}-${get('month')}-${get('day')}`;
     },
-    hourOfDay: (t) => Number(hourNumFmt.format(toDate(t))) % 24,
+    hourOfDay: (t) => Number(hourNumFmt.formatToParts(toDate(t)).find((p) => p.type === 'hour')?.value ?? 0) % 24,
   };
 }
 
@@ -77,19 +83,29 @@ export function nowSeconds(): number {
   return Math.floor(Date.now() / 1000);
 }
 
-/** "in 5 min", "2 h ago" style relative label for freshness indicators. */
-export function relativeFromNow(ms: number, now = Date.now()): string {
-  const diff = Math.round((now - ms) / 60000);
-  if (diff < 1) return 'just now';
-  if (diff < 60) return `${diff} min ago`;
-  const hours = Math.round(diff / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} d ago`;
+function relative(value: number, unit: Intl.RelativeTimeFormatUnit): string {
+  try {
+    return new Intl.RelativeTimeFormat(appLocale(), { numeric: 'always', style: 'short' }).format(value, unit);
+  } catch {
+    return `${value} ${unit}`;
+  }
 }
 
+/** "5 min ago", "2 hr. ago" style label for freshness indicators, in the active language. */
+export function relativeFromNow(ms: number, now = Date.now()): string {
+  const diff = Math.round((now - ms) / 60000);
+  if (diff < 1) return t().time.justNow;
+  if (diff < 60) return relative(-diff, 'minute');
+  const hours = Math.round(diff / 60);
+  if (hours < 24) return relative(-hours, 'hour');
+  return relative(-Math.round(hours / 24), 'day');
+}
+
+/** "2 h 5 min" */
 export function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.round((seconds % 3600) / 60);
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  const w = t().time;
+  if (h === 0) return fill(w.minutes, { n: m });
+  return m === 0 ? fill(w.hours, { n: h }) : fill(w.hoursMinutes, { h, m });
 }

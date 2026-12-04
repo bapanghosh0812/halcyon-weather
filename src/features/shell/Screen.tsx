@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import styles from './Screen.module.css';
+import { useT } from '@/i18n/react.ts';
 
 interface ScreenProps {
   label: string;
@@ -25,6 +26,7 @@ export function Screen({ label, children, onRefresh, className }: ScreenProps) {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const haptic = useHaptics();
+  const w = useT().shell;
 
   const onTouchStart = (event: TouchEvent) => {
     if (!onRefresh || refreshing || (ref.current?.scrollTop ?? 0) > 0) return;
@@ -82,7 +84,7 @@ export function Screen({ label, children, onRefresh, className }: ScreenProps) {
           <RefreshCw
             className={refreshing ? styles.spinning : undefined}
             style={{ transform: refreshing ? undefined : `rotate(${pull * 3}deg)` }}
-            aria-label={refreshing ? 'Refreshing' : undefined}
+            aria-label={refreshing ? w.refreshing : undefined}
           />
         </div>
       ) : null}

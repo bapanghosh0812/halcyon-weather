@@ -4,7 +4,8 @@ import { buildWeatherContext } from '../assistant/context.ts';
 import { aiRequestSchema } from '@shared/ai-contract.ts';
 import { safeParse } from '@shared/schema.ts';
 import { analyze } from './analyze.ts';
-import { aqiInfo, beaufort, compassPoint, dewPointComfort, uvLevel } from './comfort.ts';
+import { bandFor } from './aqi.ts';
+import { beaufort, compassPoint, dewPointComfort, uvLevel } from './comfort.ts';
 import { outfitFor } from './outfit.ts';
 import { FIXTURE_NOW, makeForecast, METRIC_UNITS, PLACE } from '@/test/fixtures.ts';
 
@@ -18,7 +19,8 @@ describe('comfort scales', () => {
     expect(beaufort(30).label).toBe('Fresh breeze');
     expect(compassPoint(350)).toBe('N');
     expect(compassPoint(225)).toBe('SW');
-    expect(aqiInfo(165).label).toBe('Unhealthy');
+    expect(bandFor('us', 165).label).toBe('Unhealthy');
+    expect(bandFor('in', 165).label).toBe('Moderate');
   });
 });
 

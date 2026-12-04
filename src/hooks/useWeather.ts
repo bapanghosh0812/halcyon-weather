@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { fetchAirQuality, fetchForecast, fetchSnapshots, roundCoord, searchPlaces } from '@/core/weather/api.ts';
 import { fetchStation } from '@/core/weather/station.ts';
 import type { Place } from '@/core/weather/model.ts';
+import { useLang } from '@/i18n/react.ts';
 
 const MINUTE = 60_000;
 /** Live data: checked every 10 minutes while the app is open, and on return after 5. */
@@ -76,8 +77,9 @@ export function usePlaceSearch(query: string, preferCountry?: string) {
   const trimmed = query.trim();
   const numeric = /^\d+$/.test(trimmed);
   const debounced = useDebounced(trimmed, numeric ? 450 : 260);
+  const lang = useLang();
   return useQuery({
-    queryKey: ['search', debounced.toLowerCase(), preferCountry ?? ''],
+    queryKey: ['search', debounced.toLowerCase(), preferCountry ?? '', lang],
     queryFn: ({ signal }) => searchPlaces(debounced, signal, preferCountry),
     // A bare number only becomes a meaningful postal code from four digits.
     enabled: debounced.length >= 2 && (!/^\d+$/.test(debounced) || debounced.length >= 4),

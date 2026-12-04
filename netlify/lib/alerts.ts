@@ -1,4 +1,5 @@
 import type { AlertPrefs, PushPayload } from '../../shared/notify-contract.ts';
+import { appLocale, fill, inSentence, joinSentences, t } from '../../src/i18n/active.ts';
 import { resolveAqi, scaleForCountry, type AqiReading, type AqiScale, type OfficialAir } from '../../src/core/insights/aqi.ts';
 import { conditionLabel } from '../../src/core/weather/codes.ts';
 import type { AirQuality } from '../../src/core/weather/model.ts';
@@ -85,14 +86,19 @@ function localParts(now: number, offset: number): { day: string; hour: number } 
   return { day: local.toISOString().slice(0, 10), hour: local.getUTCHours() };
 }
 
+/** Clock times in the subscriber's language, with the 12- or 24-hour clock it uses. */
 function clock(timeZone: string) {
-  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone });
-  const hour = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: true, timeZone });
+  const locale = appLocale();
+  const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone });
+  const hour = new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone });
   return { time: (t: number) => time.format(t * 1000), hour: (t: number) => hour.format(t * 1000) };
 }
 
 const temp = (c: number, unit: 'c' | 'f') => `${Math.round(unit === 'f' ? c * 1.8 + 32 : c)}°`;
-const speed = (kmh: number, unit: 'c' | 'f') => (unit === 'f' ? `${Math.round(kmh / 1.609)} mph` : `${Math.round(kmh)} km/h`);
+const speed = (kmh: number, unit: 'c' | 'f') => (unit === 'f' ? `${Math.round(kmh / 1.609)} ${t().units.mph}` : `${Math.round(kmh)} ${t().units.kmh}`);
+
+/** The push words of the active language (the subscriber's, see dictionaries.ts). */
+const words = () => t().push;
 
 /** Index of the daily entry for the local day containing `t`. */
 function dayIndex(daily: AlertData['daily'], t: number): number {
@@ -118,9 +124,10 @@ function rainLine(data: AlertData, from: number, to: number, fmt: ReturnType<typ
     peak = Math.max(peak, p);
     if (first === null && p >= 50) first = t;
   }
-  if (first !== null) return `Rain likely from ${fmt.hour(first)} (${Math.round(peak)}%).`;
-  if (peak >= 25) return `A ${Math.round(peak)}% chance of showers.`;
-  return 'No rain expected.';
+  const w = t().push;
+  if (first !== null) return fill(w.rainFrom, { time: fmt.hour(first), percent: Math.round(peak) });
+  if (peak >= 25) return fill(w.showers, { percent: Math.round(peak) });
+  return w.noRain;
 }
 
 function briefFor(kind: 'morning' | 'evening', input: PlanInput, aqi: AqiReading | null, fmt: ReturnType<typeof clock>): PlannedAlert | null {
@@ -131,20 +138,21 @@ function briefFor(kind: 'morning' | 'evening', input: PlanInput, aqi: AqiReading
   const min = data.daily.min[target];
   if (start === undefined || max == null || min == null) return null;
   const end = start + 24 * HOUR;
+  const w = t().push;
   const condition = conditionLabel(data.daily.weatherCode[target] ?? 0, true);
-  const parts = [`${condition}, ${temp(max, unit)} / ${temp(min, unit)}.`, rainLine(data, kind === 'morning' ? now : start, end, fmt)];
+  const parts = [fill(w.brief, { cond: condition, high: temp(max, unit), low: temp(min, unit) }), rainLine(data, kind === 'morning' ? now : start, end, fmt)];
 
   let hottest = -Infinity;
   data.hourly.time.forEach((t, i) => {
     if (t >= start && t < end) hottest = Math.max(hottest, data.hourly.apparent[i] ?? -Infinity);
   });
-  if (hottest >= 40) parts.push(`Feels like up to ${temp(hottest, unit)}; stay hydrated.`);
-  if (kind === 'morning' && aqi) parts.push(`Air quality ${aqi.label.toLowerCase()} (AQI ${aqi.value}).`);
+  if (hottest >= 40) parts.push(fill(w.hot, { temp: temp(hottest, unit) }));
+  if (kind === 'morning' && aqi) parts.push(fill(w.air, { label: inSentence(aqi.label), scale: t().aqi.scaleShort[aqi.scale], value: aqi.value }));
 
   return {
     kind,
-    title: kind === 'morning' ? `Today in ${placeName}` : `Tomorrow in ${placeName}`,
-    body: parts.join(' ').slice(0, 240),
+    title: fill(kind === 'morning' ? w.todayIn : w.tomorrowIn, { place: placeName }),
+    body: joinSentences(parts).slice(0, 240),
     tag: kind === 'morning' ? 'brief-morning' : 'brief-evening',
     url: kind === 'morning' ? '/?tab=today' : '/?tab=forecast',
     urgency: 'normal',
@@ -160,8 +168,8 @@ function stormAlert(input: PlanInput, fmt: ReturnType<typeof clock>): PlannedAle
     if (STORM_CODES.has(data.hourly.weatherCode[i] ?? 0)) {
       return {
         kind: 'severe',
-        title: `Thunderstorm near ${placeName}`,
-        body: `Thunderstorms are likely ${t <= now ? 'now' : `around ${fmt.hour(t)}`}. Head indoors if you hear thunder and keep away from trees and open ground.`,
+        title: fill(words().stormTitle, { place: placeName }),
+        body: t <= now ? words().stormNow : fill(words().stormAt, { time: fmt.hour(t) }),
         tag: 'severe',
         url: '/?tab=today',
         urgency: 'high',
@@ -176,8 +184,8 @@ function stormAlert(input: PlanInput, fmt: ReturnType<typeof clock>): PlannedAle
     if (gust >= 70) {
       return {
         kind: 'severe',
-        title: `Strong winds in ${placeName}`,
-        body: `Gusts up to ${speed(gust, unit)} expected around ${fmt.hour(Math.max(t, now))}. Secure loose objects and take care on the road.`,
+        title: fill(words().windTitle, { place: placeName }),
+        body: fill(words().windBody, { wind: speed(gust, unit), time: fmt.hour(Math.max(t, now)) }),
         tag: 'severe',
         url: '/?tab=today',
         urgency: 'high',
@@ -217,8 +225,8 @@ function rainAlert(input: PlanInput, fmt: ReturnType<typeof clock>): PlannedAler
   const minutes = Math.max(5, Math.round((start - now) / 300) * 5);
   return {
     kind: 'rain',
-    title: `${heavy ? 'Heavy rain' : 'Rain'} soon in ${placeName}`,
-    body: `${heavy ? 'Heavy rain' : 'Rain'} is likely in about ${minutes} minutes, around ${fmt.time(start)}. ${heavy ? 'Plan to stay under cover.' : 'Keep an umbrella handy.'}`,
+    title: fill(heavy ? words().heavyTitle : words().rainTitle, { place: placeName }),
+    body: fill(heavy ? words().heavyBody : words().rainBody, { minutes, time: fmt.time(start) }),
     tag: 'rain',
     url: '/?tab=today',
     urgency: 'high',
@@ -230,8 +238,11 @@ function airAlert(input: PlanInput, aqi: AqiReading | null, level: number): Plan
   if (!aqi || level === 0) return null;
   return {
     kind: 'air',
-    title: `Air quality is ${aqi.label.toLowerCase()} in ${input.placeName}`,
-    body: `${aqi.scaleName} ${aqi.value}${aqi.dominant ? `, mostly ${aqi.dominant}` : ''}. ${aqi.advice}`.slice(0, 240),
+    title: fill(words().airTitle, { label: inSentence(aqi.label), place: input.placeName }),
+    body: (aqi.dominant
+      ? fill(words().airBodyDominant, { scale: aqi.scaleName, value: aqi.value, pollutant: aqi.dominant, advice: aqi.advice })
+      : fill(words().airBody, { scale: aqi.scaleName, value: aqi.value, advice: aqi.advice })
+    ).slice(0, 240),
     tag: 'air',
     url: '/?tab=today',
     urgency: 'normal',

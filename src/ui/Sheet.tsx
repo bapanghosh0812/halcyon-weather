@@ -1,9 +1,10 @@
-import { motion, useDragControls, type PanInfo } from 'motion/react';
+import { m, useDragControls, type PanInfo } from 'motion/react';
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from '@/hooks/useDevice.ts';
 import styles from './Sheet.module.css';
+import { t } from '@/i18n/active.ts';
 
 interface SheetProps {
   onClose: () => void;
@@ -63,7 +64,7 @@ export function Sheet({ onClose, title, subtitle, children, footer }: SheetProps
 
   return createPortal(
     <div className={styles.layer}>
-      <motion.div
+      <m.div
         className={styles.backdrop}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -72,7 +73,7 @@ export function Sheet({ onClose, title, subtitle, children, footer }: SheetProps
         onClick={onClose}
         aria-hidden="true"
       />
-      <motion.div
+      <m.div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
@@ -101,13 +102,13 @@ export function Sheet({ onClose, title, subtitle, children, footer }: SheetProps
             </h2>
             {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
           </div>
-          <button type="button" className={styles.close} onClick={onClose} onPointerDown={(event) => event.stopPropagation()} aria-label="Close">
+          <button type="button" className={styles.close} onClick={onClose} onPointerDown={(event) => event.stopPropagation()} aria-label={t().common.close}>
             <X aria-hidden="true" />
           </button>
         </header>
         <div className={styles.body}>{children}</div>
         {footer ? <footer className={styles.footer}>{footer}</footer> : null}
-      </motion.div>
+      </m.div>
     </div>,
     document.body,
   );

@@ -1,3 +1,4 @@
+import { fill, t } from '../../i18n/active.ts';
 export type FailureKind = 'offline' | 'timeout' | 'http' | 'invalid' | 'aborted';
 
 /** A typed, user-presentable failure. */
@@ -52,29 +53,29 @@ export async function getJson(url: string, { signal, timeoutMs = 12_000 }: { sig
       signal: linkSignals([signal, timeout.signal]),
     });
   } catch {
-    if (timeout.signal.aborted) throw new RequestFailure('timeout', 'The weather service took too long to respond.');
-    if (signal?.aborted) throw new RequestFailure('aborted', 'Request cancelled.');
+    if (timeout.signal.aborted) throw new RequestFailure('timeout', t().errors.timeout);
+    if (signal?.aborted) throw new RequestFailure('aborted', t().errors.aborted);
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    throw new RequestFailure('offline', offline ? 'You appear to be offline.' : 'Could not reach the weather service.', undefined);
+    throw new RequestFailure('offline', offline ? t().errors.offline : t().errors.unreachable, undefined);
   } finally {
     clearTimeout(timer);
   }
 
   if (!response.ok) {
-    throw new RequestFailure('http', response.status === 429 ? 'The weather service is busy. Retrying shortly.' : `The weather service answered with an error (${response.status}).`, response.status);
+    throw new RequestFailure('http', response.status === 429 ? t().errors.busy : fill(t().errors.httpError, { status: response.status }), response.status);
   }
 
   const declared = Number(response.headers.get('content-length') ?? '0');
-  if (declared > MAX_RESPONSE_BYTES) throw new RequestFailure('invalid', 'The weather service sent an unexpectedly large response.');
+  if (declared > MAX_RESPONSE_BYTES) throw new RequestFailure('invalid', t().errors.tooLarge);
 
   try {
     return await response.json();
   } catch {
-    throw new RequestFailure('invalid', 'The weather service sent data Halcyon could not read.');
+    throw new RequestFailure('invalid', t().errors.unreadable);
   }
 }
 
 export function describeFailure(error: unknown): string {
   if (error instanceof RequestFailure) return error.message;
-  return 'Something went wrong while loading the forecast.';
+  return t().errors.generic;
 }

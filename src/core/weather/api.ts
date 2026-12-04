@@ -1,3 +1,4 @@
+import { activeLang, t } from '../../i18n/active.ts';
 import {
   array,
   integer,
@@ -17,6 +18,7 @@ const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const REVERSE_URL = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
 
 /** ~110 m precision: enough for weather, kinder to privacy, better for caching. */
 export const roundCoord = (value: number) => Math.round(value * 1000) / 1000;
@@ -124,7 +126,7 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
   const dayTimes = (d.time ?? []).filter((t): t is number => t !== null);
   const hn = hourTimes.length;
   const dn = dayTimes.length;
-  if (hn < 24 || dn < 2) throw new RequestFailure('invalid', 'The forecast came back incomplete.');
+  if (hn < 24 || dn < 2) throw new RequestFailure('invalid', t().errors.incomplete);
 
   const hs = (key: string, fallback = 0) => fillSeries(h[key], hn, fallback);
   const ds = (key: string, fallback = 0) => fillSeries(d[key], dn, fallback);
@@ -207,7 +209,7 @@ function parseOrFail<T>(parse: () => T): T {
   try {
     return parse();
   } catch (error) {
-    if (error instanceof SchemaError) throw new RequestFailure('invalid', 'The weather service sent data Halcyon could not verify.');
+    if (error instanceof SchemaError) throw new RequestFailure('invalid', t().errors.unverified);
     throw error;
   }
 }
@@ -330,7 +332,8 @@ const geocodeSchema = object({
 });
 
 async function searchOpenMeteo(name: string, signal?: AbortSignal): Promise<Place[]> {
-  const params = new URLSearchParams({ name, count: '8', language: 'en', format: 'json' });
+  // Names come back in the app's language where the geocoder has them.
+  const params = new URLSearchParams({ name, count: '8', language: activeLang(), format: 'json' });
   const json = await getJson(`${GEOCODE_URL}?${params}`, signal ? { signal, timeoutMs: 8000 } : { timeoutMs: 8000 });
   const parsed = parseOrFail(() => geocodeSchema(json));
   return (parsed.results ?? []).map((r) => ({
@@ -386,7 +389,7 @@ async function nominatimSlot(signal?: AbortSignal): Promise<void> {
     const timer = setTimeout(resolve, wait);
     signal?.addEventListener('abort', () => {
       clearTimeout(timer);
-      reject(new RequestFailure('aborted', 'Request cancelled.'));
+      reject(new RequestFailure('aborted', t().errors.aborted));
     }, { once: true });
   });
 }
@@ -394,7 +397,7 @@ async function nominatimSlot(signal?: AbortSignal): Promise<void> {
 /** OpenStreetMap search: postal codes (PIN, ZIP), neighbourhoods and landmarks. */
 async function searchOpenStreetMap(query: string, signal?: AbortSignal): Promise<Place[]> {
   await nominatimSlot(signal);
-  const params = new URLSearchParams({ q: query, format: 'jsonv2', addressdetails: '1', limit: '8', 'accept-language': 'en' });
+  const params = new URLSearchParams({ q: query, format: 'jsonv2', addressdetails: '1', limit: '8', 'accept-language': activeLang() === 'en' ? 'en' : `${activeLang()},en` });
   const json = await getJson(`${NOMINATIM_URL}?${params}`, signal ? { signal, timeoutMs: 9000 } : { timeoutMs: 9000 });
   const results = parseOrFail(() => nominatimSchema(json));
   const places: Place[] = [];
@@ -406,7 +409,7 @@ async function searchOpenStreetMap(query: string, signal?: AbortSignal): Promise
     const city = a.city || a.town || a.village || a.municipality || a.state_district || a.county;
     const locality = a.suburb || a.neighbourhood || a.quarter;
     const isPostcode = r.addresstype === 'postcode';
-    const name = isPostcode ? `${locality || city || a.state || 'Area'} ${a.postcode || r.name || ''}`.trim() : r.name || locality || city || query;
+    const name = isPostcode ? `${locality || city || a.state || t().places.area} ${a.postcode || r.name || ''}`.trim() : r.name || locality || city || query;
     const region = [!isPostcode && city && city !== name ? city : undefined, a.state].filter(Boolean).join(', ');
     places.push({
       id: `osm:${r.place_id}`,
@@ -454,30 +457,97 @@ const reverseSchema = object({
   countryCode: optional(string({ max: 4 })),
 });
 
-export async function reverseGeocode(latitude: number, longitude: number, signal?: AbortSignal): Promise<Place> {
-  const fallback: Place = { id: 'gps', name: 'Current location', latitude, longitude };
+const areaSchema = object({
+  address: optional(
+    object({
+      suburb: optional(string({ max: 120 })),
+      quarter: optional(string({ max: 120 })),
+      neighbourhood: optional(string({ max: 120 })),
+      hamlet: optional(string({ max: 120 })),
+      village: optional(string({ max: 120 })),
+      town: optional(string({ max: 120 })),
+    }),
+  ),
+});
+
+const AREA_CACHE_KEY = 'halcyon.areas';
+const AREA_TTL_MS = 30 * 24 * 3600_000;
+const AREA_CACHE_SIZE = 40;
+
+type AreaCache = Record<string, { name: string | null; at: number }>;
+
+function readAreaCache(): AreaCache {
   try {
-    const params = new URLSearchParams({
-      latitude: String(roundCoord(latitude)),
-      longitude: String(roundCoord(longitude)),
-      localityLanguage: 'en',
-    });
-    const json = await getJson(`${REVERSE_URL}?${params}`, signal ? { signal, timeoutMs: 8000 } : { timeoutMs: 8000 });
-    const r = reverseSchema(json);
-    // Prefer the neighbourhood (e.g. Bidhannagar) and keep the city as context.
-    const name = r.locality || r.city;
-    if (!name) return fallback;
-    const city = r.city && r.city !== name ? r.city : undefined;
-    return {
-      ...fallback,
-      name,
-      region: [city, r.principalSubdivision].filter(Boolean).join(', ') || undefined,
-      country: r.countryName || undefined,
-      countryCode: r.countryCode?.toUpperCase() || undefined,
-    };
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(AREA_CACHE_KEY) ?? '{}');
+    return parsed && typeof parsed === 'object' ? (parsed as AreaCache) : {};
   } catch {
-    return fallback;
+    return {};
   }
+}
+
+function writeAreaCache(cache: AreaCache): void {
+  try {
+    const newest = Object.entries(cache)
+      .sort(([, a], [, b]) => b.at - a.at)
+      .slice(0, AREA_CACHE_SIZE);
+    window.localStorage.setItem(AREA_CACHE_KEY, JSON.stringify(Object.fromEntries(newest)));
+  } catch {
+    /* storage full or blocked: the name is simply looked up again next time */
+  }
+}
+
+/**
+ * The neighbourhood a point sits in ("Sector V", "Andheri West", "Connaught
+ * Place"), from OpenStreetMap. Each device asks once per ~100 m spot a month,
+ * which keeps well within OpenStreetMap's fair-use rules; any failure just
+ * means the broader name from the main lookup is shown.
+ */
+export async function neighbourhoodName(latitude: number, longitude: number, signal?: AbortSignal): Promise<string | null> {
+  const lat = roundCoord(latitude);
+  const lon = roundCoord(longitude);
+  const lang = activeLang();
+  const key = `${lat},${lon},${lang}`;
+  const cache = typeof window === 'undefined' ? {} : readAreaCache();
+  const hit = cache[key];
+  if (hit && Date.now() - hit.at < AREA_TTL_MS) return hit.name;
+  try {
+    const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '16', addressdetails: '1', 'accept-language': lang });
+    const json = await getJson(`${NOMINATIM_REVERSE_URL}?${params}`, signal ? { signal, timeoutMs: 5000 } : { timeoutMs: 5000 });
+    const a = areaSchema(json).address;
+    const name = a?.suburb || a?.quarter || a?.neighbourhood || a?.hamlet || a?.village || a?.town || null;
+    if (typeof window !== 'undefined') writeAreaCache({ ...cache, [key]: { name, at: Date.now() } });
+    return name;
+  } catch {
+    return null;
+  }
+}
+
+export async function reverseGeocode(latitude: number, longitude: number, signal?: AbortSignal): Promise<Place> {
+  const fallback: Place = { id: 'gps', name: t().places.current, latitude, longitude };
+  const params = new URLSearchParams({
+    latitude: String(roundCoord(latitude)),
+    longitude: String(roundCoord(longitude)),
+    localityLanguage: activeLang(),
+  });
+  // Both lookups run side by side: the city and country, and the neighbourhood.
+  const [main, area] = await Promise.allSettled([
+    getJson(`${REVERSE_URL}?${params}`, signal ? { signal, timeoutMs: 8000 } : { timeoutMs: 8000 }).then((json) => reverseSchema(json)),
+    neighbourhoodName(latitude, longitude, signal),
+  ]);
+  const r = main.status === 'fulfilled' ? main.value : null;
+  const neighbourhood = area.status === 'fulfilled' ? area.value : null;
+  const locality = r?.locality || r?.city;
+  // The most precise name first ("Sector V"), then the town and state as context.
+  const name = neighbourhood && neighbourhood !== locality && neighbourhood !== r?.city ? neighbourhood : locality;
+  if (!name) return fallback;
+  const context = [locality !== name ? locality : undefined, r?.city && r.city !== name && r.city !== locality ? r.city : undefined, r?.principalSubdivision];
+  return {
+    ...fallback,
+    name,
+    region: context.filter(Boolean).join(', ') || undefined,
+    country: r?.countryName || undefined,
+    countryCode: r?.countryCode?.toUpperCase() || undefined,
+  };
 }
 
 const snapshotSchema = object({

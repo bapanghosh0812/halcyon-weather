@@ -1,6 +1,7 @@
 import { NOTIFY_ENDPOINT, notifyStatusSchema, type AlertPrefs, type NotifyStatus, type SubscribeRequest } from '@shared/notify-contract.ts';
 import { safeParse } from '@shared/schema.ts';
 import { readStatus, StatusUnavailable } from '@/core/lib/serverStatus.ts';
+import { t } from '@/i18n/active.ts';
 
 /** Browser side of opt-in alerts: permission, push subscription and sync with the server. */
 
@@ -22,7 +23,7 @@ export function notificationPermission(): NotificationPermission | 'unsupported'
 /** Whether alerts are set up, with the key to subscribe with. Throws StatusUnavailable when the server can't be reached. */
 export async function fetchNotifyStatus(signal?: AbortSignal): Promise<NotifyStatus> {
   const parsed = safeParse(notifyStatusSchema, await readStatus(NOTIFY_ENDPOINT, signal));
-  if (!parsed.ok) throw new StatusUnavailable('The alerts status was not understood.');
+  if (!parsed.ok) throw new StatusUnavailable(t().alertsOn.statusUnknown);
   return parsed.value;
 }
 
@@ -37,7 +38,7 @@ function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
 async function registration(): Promise<ServiceWorkerRegistration> {
   const ready = navigator.serviceWorker.ready;
   const timeout = new Promise<never>((_, reject) =>
-    window.setTimeout(() => reject(new Error('Halcyon is still getting ready on this device. Reload the app and try again.')), 30_000),
+    window.setTimeout(() => reject(new Error('not-ready')), 30_000),
   );
   return Promise.race([ready, timeout]);
 }
@@ -47,6 +48,8 @@ export interface AlertTarget {
   prefs: AlertPrefs;
   temperatureUnit: 'c' | 'f';
   aqiScale: SubscribeRequest['aqiScale'];
+  /** The app's language, so alerts arrive in it. */
+  language?: SubscribeRequest['language'];
 }
 
 async function post(subscription: PushSubscription, target: AlertTarget): Promise<void> {
@@ -62,7 +65,7 @@ async function post(subscription: PushSubscription, target: AlertTarget): Promis
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    let message = 'Alerts couldn’t be turned on. Please try again.';
+    let message = '';
     try {
       const data = (await response.json()) as { error?: { message?: string } };
       if (data.error?.message) message = data.error.message;

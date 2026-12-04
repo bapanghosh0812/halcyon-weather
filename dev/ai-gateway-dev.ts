@@ -9,6 +9,7 @@ import type { handleReportRequest as HandleReportRequest } from '../netlify/lib/
 import type { handleStationRequest as HandleStationRequest } from '../netlify/lib/station.ts';
 import type { handleRainRequest as HandleRainRequest } from '../netlify/lib/rain.ts';
 import type { handleWeatherPage as HandleWeatherPage } from '../netlify/lib/weatherPages/handler.ts';
+import { isPageLang } from '../shared/langs.ts';
 import type * as UsageModule from '../netlify/lib/usage.ts';
 import type * as DailyReportModule from '../netlify/lib/dailyReport.ts';
 import type * as BlobsModule from '../netlify/lib/blobs.ts';
@@ -77,10 +78,11 @@ export function aiGatewayDev(): Plugin {
         }
       });
 
-      // Weather pages (/weather…, /hi/weather…), rendered by the same module Netlify runs.
+      // Weather and air quality pages (/weather…, /aqi…, /hi/weather…) and each language's front page (/hi), rendered by the same module Netlify runs.
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0] ?? '';
-        if (!/^\/(?:[a-z]{2}\/)?weather(?:\/|$)/i.test(path)) {
+        const landing = /^\/[a-z]{2}$/i.test(path) && isPageLang(path.slice(1).toLowerCase()) && path.slice(1).toLowerCase() !== 'en';
+        if (!landing && !/^\/(?:[a-z]{2}\/)?(?:weather|aqi)(?:\/|$)/i.test(path)) {
           next();
           return;
         }

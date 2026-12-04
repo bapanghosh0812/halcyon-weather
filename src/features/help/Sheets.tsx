@@ -6,8 +6,8 @@ import { beaufort, compassName, dewPointComfort, feelsLikeReason, pressureMeanin
 import { sum } from '@/core/weather/derive.ts';
 import { formatDuration } from '@/core/weather/time.ts';
 import { CHANGELOG } from '@/content/changelog.ts';
-import { FAQ } from '@/content/help.ts';
-import { GLOSSARY } from '@/content/glossary.ts';
+import { faqEntries } from '@/content/help.ts';
+import { GLOSSARY_KEYS, glossaryEntry } from '@/content/glossary.ts';
 import { useInstall } from '@/hooks/useDevice.ts';
 import { useNav, type MetricKey } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
@@ -15,73 +15,109 @@ import { Button } from '@/ui/Button.tsx';
 import { Sheet } from '@/ui/Sheet.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import styles from './Sheets.module.css';
+import { appLocale, fill, inSentence, listOf, num, t } from '@/i18n/active.ts';
+import { useLang, useT } from '@/i18n/react.ts';
+import { verdictLabel } from '../today/activityUi.ts';
 
 interface SheetProps {
   onClose: () => void;
 }
 
+/** "3 December 2026" in the active language, from "2026-12-03". */
+function releaseDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat(appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  } catch {
+    return iso;
+  }
+}
+
 function readingFor(metric: MetricKey, a: Analysis): string[] {
   const c = a.forecast.current;
+  const words = t();
+  const w = words.readings;
   switch (metric) {
     case 'feels':
-      return [`Feels like ${a.fmt.temp(c.feelsLike)}; the thermometer reads ${a.fmt.temp(c.temperature)}.`, feelsLikeReason(c.temperature, c.feelsLike, c.humidity, c.windSpeed)];
+      return [fill(w.feels, { feels: a.fmt.temp(c.feelsLike), temp: a.fmt.temp(c.temperature) }), feelsLikeReason(c.temperature, c.feelsLike, c.humidity, c.windSpeed)];
     case 'uv': {
       const level = uvLevel(c.uvIndex);
-      return [`UV ${Math.round(c.uvIndex)} right now (${level.label.toLowerCase()}). ${level.advice}`, a.uv ? `Protection matters from ${a.fmt.hour(a.uv.start)} to ${a.fmt.hour(a.uv.end)}, peaking at ${Math.round(a.uv.peak)}.` : 'UV stays low through the day.'];
+      return [
+        fill(w.uv, { uv: Math.round(c.uvIndex), label: inSentence(level.label), advice: level.advice }),
+        a.uv ? fill(w.uvWindow, { from: a.fmt.hour(a.uv.start), to: a.fmt.hour(a.uv.end), peak: Math.round(a.uv.peak) }) : w.uvLow,
+      ];
     }
-    case 'wind':
-      return [`${a.fmt.wind(c.windSpeed)} from the ${compassName(c.windDirection)}, gusting ${a.fmt.wind(c.windGusts)}.`, `On the Beaufort scale that is force ${beaufort(c.windSpeed).force}: ${beaufort(c.windSpeed).label.toLowerCase()}.`];
+    case 'wind': {
+      const scale = beaufort(c.windSpeed);
+      return [
+        fill(w.wind, { speed: a.fmt.wind(c.windSpeed), direction: compassName(c.windDirection), gusts: a.fmt.wind(c.windGusts) }),
+        fill(w.beaufort, { force: scale.force, label: inSentence(scale.label) }),
+      ];
+    }
     case 'humidity': {
       const comfort = dewPointComfort(c.dewPoint);
-      return [`Humidity ${Math.round(c.humidity)}% with a dew point of ${a.fmt.temp(c.dewPoint)}: ${comfort.label.toLowerCase()}.`, comfort.advice];
+      return [fill(w.humidity, { percent: Math.round(c.humidity), dew: a.fmt.temp(c.dewPoint), label: inSentence(comfort.label) }), comfort.advice];
     }
     case 'pressure':
-      return [`${a.fmt.pressure(c.pressure)}, ${a.pressure.trend}.`, pressureMeaning(c.pressure, a.pressure.trend)];
+      return [fill(w.pressure, { value: a.fmt.pressure(c.pressure), trend: inSentence(words.tiles.trends[a.pressure.trend]) }), pressureMeaning(c.pressure, a.pressure.trend)];
     case 'visibility': {
       const level = visibilityLevel(c.visibility);
-      return [`${a.fmt.distance(c.visibility)}: ${level.label.toLowerCase()}.`, level.advice];
+      return [fill(w.visibility, { distance: a.fmt.distance(c.visibility), label: inSentence(level.label) }), level.advice];
     }
     case 'precipitation': {
       const total = sum(a.hours.map((h) => h.precipitation));
       const peak = a.hours.reduce((x, y) => (y.precipProbability > x.precipProbability ? y : x), a.hours[0]!);
-      return [`${a.fmt.precip(total)} expected over the next 24 hours.`, peak.precipProbability >= 20 ? `The best chance is ${Math.round(peak.precipProbability)}% around ${a.fmt.hour(peak.time)}.` : 'Rain chances stay low.'];
+      return [
+        fill(w.rainTotal, { amount: a.fmt.precip(total) }),
+        peak.precipProbability >= 20 ? fill(w.rainBest, { percent: Math.round(peak.precipProbability), time: a.fmt.hour(peak.time) }) : w.rainLow,
+      ];
     }
     case 'sun':
       return [
-        `Sunrise ${a.fmt.time(a.today.sunrise)}, sunset ${a.fmt.time(a.today.sunset)}: ${formatDuration(a.today.daylight)} of daylight.`,
-        a.sun.goldenEveningStart ? `Evening golden hour starts at ${a.fmt.time(a.sun.goldenEveningStart)}${a.sun.dusk ? `; blue hour ends around ${a.fmt.time(a.sun.dusk)}` : ''}.` : 'No golden hour at this latitude today.',
+        fill(w.sun, { sunrise: a.fmt.time(a.today.sunrise), sunset: a.fmt.time(a.today.sunset), duration: formatDuration(a.today.daylight) }),
+        a.sun.goldenEveningStart
+          ? a.sun.dusk
+            ? fill(w.goldenBlue, { time: a.fmt.time(a.sun.goldenEveningStart), blue: a.fmt.time(a.sun.dusk) })
+            : fill(w.golden, { time: a.fmt.time(a.sun.goldenEveningStart) })
+          : w.noGolden,
       ];
     case 'moon':
-      return [`${a.moon.name}, ${Math.round(a.moon.illumination * 100)}% illuminated.`, `Next full moon: ${a.clock.date(a.nextFullMoon)}.`];
+      return [fill(w.moon, { phase: a.moon.name, percent: Math.round(a.moon.illumination * 100) }), fill(w.nextFull, { date: a.clock.date(a.nextFullMoon) })];
     case 'air':
       return a.aqi
         ? [
-            `${a.aqi.scaleName} ${a.aqi.value}: ${a.aqi.label.toLowerCase()}${a.aqi.basis === '24h' ? ' (24-hour average)' : ''}.`,
-            ...(a.aqi.now ? [`Latest hour: ${a.aqi.now.value}, ${a.aqi.now.label.toLowerCase()}.`] : []),
+            fill(a.aqi.basis === '24h' ? w.air24h : w.air, { scale: a.aqi.scaleName, value: a.aqi.value, label: inSentence(a.aqi.label) }),
+            ...(a.aqi.now ? [fill(w.airLatest, { value: a.aqi.now.value, label: inSentence(a.aqi.now.label) })] : []),
             a.aqi.advice,
             a.aqi.source === 'official' && a.aqi.station
-              ? `Official CPCB monitor at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.`
+              ? fill(w.airOfficial, { station: a.aqi.station.name, distance: num(a.aqi.station.distanceKm) })
               : a.aqi.source === 'station' && a.aqi.station
-                ? `Measured at ${a.aqi.station.name}, ${a.aqi.station.distanceKm} km away.`
-                : 'Estimated from the CAMS air-quality model; no monitoring station reported nearby.',
+                ? fill(w.airStation, { station: a.aqi.station.name, distance: num(a.aqi.station.distanceKm) })
+                : w.airModel,
           ]
-        : ['No air quality reading is available for this location right now.'];
+        : [w.airNone];
     case 'outfit':
-      return [a.outfit.headline, a.outfit.items.map((i) => i.label).join(', ')];
+      return [a.outfit.headline, listOf(a.outfit.items.map((i) => i.label))];
     case 'activities':
       return [...a.activities]
         .sort((x, y) => y.score - x.score)
         .slice(0, 3)
-        .map((r) => `${r.name}: ${r.verdict.toLowerCase()}. ${r.reason}`);
-    case 'alerts':
-      return a.alerts.length ? a.alerts.map((alert) => `${alert.title}. ${alert.detail}`) : ['No advisories for the next 24 hours.'];
+        .map((r) => fill(w.plan, { name: r.name, verdict: inSentence(verdictLabel(r.verdict)), reason: r.reason }));
+    case 'alerts': {
+      // Government warnings first, as published; then Halcyon's own advisories.
+      const lines = [
+        ...a.officialWarnings.map((o) => fill(w.alert, { title: `${o.event} (${o.sender})`, detail: o.headline })),
+        ...a.alerts.map((alert) => fill(w.alert, { title: alert.title, detail: alert.detail })),
+      ];
+      return lines.length ? lines : [w.noAlerts];
+    }
   }
 }
 
 export function MetricSheet({ metric, onClose }: SheetProps & { metric: MetricKey }) {
   const { analysis } = useWeather();
   const ask = useNav((s) => s.ask);
-  const entry = GLOSSARY[metric];
+  const w = useT().sheets;
+  const entry = glossaryEntry(metric);
   const reading = analysis ? readingFor(metric, analysis) : [];
 
   return (
@@ -90,13 +126,13 @@ export function MetricSheet({ metric, onClose }: SheetProps & { metric: MetricKe
       title={entry.title}
       footer={
         <Button variant="primary" block icon={<Sparkles />} onClick={() => ask(entry.ask)}>
-          Ask Halcyon: {entry.ask}
+          {fill(w.ask, { question: entry.ask })}
         </Button>
       }
     >
       {reading.length ? (
         <div className={styles.now}>
-          <p className={styles.nowLabel}>{analysis ? `Right now in ${analysis.place.name}` : 'Right now'}</p>
+          <p className={styles.nowLabel}>{analysis ? fill(w.rightNowIn, { place: analysis.place.name }) : w.rightNow}</p>
           {reading.map((line) => (
             <p key={line} className={styles.nowLine}>
               {line}
@@ -105,17 +141,17 @@ export function MetricSheet({ metric, onClose }: SheetProps & { metric: MetricKe
         </div>
       ) : null}
       <p className={styles.lead}>{entry.summary}</p>
-      <h3 className={styles.h3}>How to read it</h3>
+      <h3 className={styles.h3}>{w.howToRead}</h3>
       <ul className={styles.bullets}>
         {entry.read.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <h3 className={styles.h3}>Why it matters</h3>
+      <h3 className={styles.h3}>{w.whyMatters}</h3>
       <p className={styles.body}>{entry.why}</p>
       {entry.faq ? (
         <>
-          <h3 className={styles.h3}>Common questions</h3>
+          <h3 className={styles.h3}>{w.commonQuestions}</h3>
           <Accordion items={entry.faq} />
         </>
       ) : null}
@@ -146,18 +182,19 @@ function Accordion({ items }: { items: { q: string; a: string }[] }) {
 export function HelpSheet({ onClose }: SheetProps) {
   const openSheet = useNav((s) => s.openSheet);
   const ask = useNav((s) => s.ask);
+  const w = useT().sheets;
   return (
-    <Sheet onClose={onClose} title="Help centre" subtitle="Quick answers about Halcyon">
-      <Accordion items={FAQ} />
+    <Sheet onClose={onClose} title={w.helpTitle} subtitle={w.helpSubtitle}>
+      <Accordion items={faqEntries()} />
       <div className={styles.helpActions}>
-        <Button block icon={<Sparkles />} onClick={() => ask('What can you help me with?')}>
-          Ask Halcyon for help
+        <Button block icon={<Sparkles />} onClick={() => ask(w.helpAsk)}>
+          {w.helpAskButton}
         </Button>
         <Button variant="quiet" block onClick={() => openSheet({ kind: 'glossary' })}>
-          Open the weather glossary
+          {w.openGlossary}
         </Button>
         <Button variant="quiet" block onClick={() => openSheet({ kind: 'report' })}>
-          Report an issue
+          {w.report}
         </Button>
       </div>
     </Sheet>
@@ -165,9 +202,10 @@ export function HelpSheet({ onClose }: SheetProps) {
 }
 
 export function GlossarySheet({ onClose }: SheetProps) {
-  const items = Object.values(GLOSSARY).map((g) => ({ q: g.title, a: `${g.summary} ${g.why}` }));
+  const w = useT().sheets;
+  const items = GLOSSARY_KEYS.map((key) => glossaryEntry(key)).map((g) => ({ q: g.title, a: `${g.summary} ${g.why}` }));
   return (
-    <Sheet onClose={onClose} title="Weather glossary" subtitle="Every reading in Halcyon, in plain language">
+    <Sheet onClose={onClose} title={w.glossaryTitle} subtitle={w.glossarySubtitle}>
       <Accordion items={items} />
     </Sheet>
   );
@@ -175,35 +213,17 @@ export function GlossarySheet({ onClose }: SheetProps) {
 
 export function PrivacySheet({ onClose }: SheetProps) {
   const cloud = usePrefs((s) => s.ai.cloud);
+  const w = useT().sheets;
   return (
-    <Sheet onClose={onClose} title="Privacy & security" subtitle="Built to know as little about you as possible">
+    <Sheet onClose={onClose} title={w.privacyTitle} subtitle={w.privacySubtitle}>
       <ul className={styles.facts}>
+        {w.privacy.map(([lead, rest]) => (
+          <li key={lead}>
+            <strong>{lead}</strong> {rest}
+          </li>
+        ))}
         <li>
-          <strong>No account, no tracking.</strong> Halcyon has no sign-in, no cookies and no advertising or tracking identifiers.
-        </li>
-        <li>
-          <strong>Your data stays on this device.</strong> Places, settings and conversations are stored in this browser only, and you can erase them at any time.
-        </li>
-        <li>
-          <strong>Location is rounded.</strong> Coordinates are reduced to roughly 100 m before they are sent to the weather service. Place searches go to Open-Meteo or OpenStreetMap only with the text you type.
-        </li>
-        <li>
-          <strong>Alerts are opt-in.</strong> Only when you turn them on does Halcyon’s server keep your browser’s push address, your alert place rounded to about 1 km and your alert choices. Turning alerts off deletes them.
-        </li>
-        <li>
-          <strong>Reports go by email.</strong> When you report an issue, your message, your email and, if you leave them attached, the app details are emailed to the Halcyon team. They are not stored on Halcyon’s server.
-        </li>
-        <li>
-          <strong>Anonymous counts.</strong> Once a day Halcyon counts that it was opened, with coarse facts such as the type of device and the country, through a one-way hash that is forgotten the next day. Crash reports are cleaned of anything personal. Switch both off in Settings, under Privacy &amp; data.
-        </li>
-        <li>
-          <strong>AI keys never reach the browser.</strong> Cloud AI runs through a server function that holds the provider key, validates every request, limits its size and rate-limits each visitor.
-        </li>
-        <li>
-          <strong>Cloud AI is {cloud ? 'on' : 'off'}.</strong> When it is on, your question and a compact forecast summary (no exact coordinates) are sent to the AI provider to compose the answer. Turn it off in Settings to keep every question on the device.
-        </li>
-        <li>
-          <strong>Hardened delivery.</strong> A strict Content Security Policy, HTTPS-only transport and anti-framing headers protect the app from script injection and clickjacking.
+          <strong>{cloud ? w.cloudOn : w.cloudOff}</strong> {w.cloudText}
         </li>
       </ul>
     </Sheet>
@@ -213,6 +233,7 @@ export function PrivacySheet({ onClose }: SheetProps) {
 export function InstallSheet({ onClose }: SheetProps) {
   const install = useInstall();
   const dismiss = usePrefs((s) => s.dismissInstall);
+  const w = useT().sheets;
   const later = () => {
     dismiss();
     onClose();
@@ -220,31 +241,29 @@ export function InstallSheet({ onClose }: SheetProps) {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.origin);
-      toast('Link copied. Paste it into Chrome or Safari.', 'success');
+      toast(w.linkCopied, 'success');
     } catch {
-      toast('Copy isn’t available here');
+      toast(w.copyUnavailable);
     }
   };
 
   return (
-    <Sheet onClose={later} title="Get the Halcyon app" subtitle="Free, no sign-up, and your weather is one tap away">
+    <Sheet onClose={later} title={w.installTitle} subtitle={w.installSubtitle}>
       <div className={styles.installHead}>
         <img src="/pwa-192x192.png" alt="" width={64} height={64} className={styles.installIcon} />
         <ul className={styles.installPerks}>
-          <li>Opens from your home screen: no searching every day</li>
-          <li>Rain, storm and air-quality alerts on your phone</li>
-          <li>Works offline, updates itself, under 1.5 MB</li>
+          <li>{w.perk1}</li>
+          <li>{w.perk2}</li>
+          <li>{w.perk3}</li>
         </ul>
       </div>
       {install.installed ? (
-        <p className={styles.body}>Halcyon is already installed on this device.</p>
+        <p className={styles.body}>{w.installed}</p>
       ) : install.inApp ? (
         <div className={styles.installCta}>
-          <p className={styles.body}>
-            This in-app browser can’t install apps. Tap the <strong>⋮</strong> or <strong>•••</strong> menu and choose <strong>Open in Chrome</strong> (or <strong>Open in Safari</strong>), then install from there.
-          </p>
+          <p className={styles.body}>{w.inApp}</p>
           <Button block icon={<Share />} onClick={() => void copyLink()}>
-            Copy link instead
+            {w.copyLink}
           </Button>
         </div>
       ) : install.canPrompt ? (
@@ -256,43 +275,43 @@ export function InstallSheet({ onClose }: SheetProps) {
             onClick={async () => {
               const outcome = await install.install();
               if (outcome === 'accepted') {
-                toast('Halcyon installed', 'success');
+                toast(w.installedToast, 'success');
                 onClose();
               }
             }}
           >
-            Install app
+            {w.installApp}
           </Button>
         </div>
       ) : install.ios ? (
         <ol className={styles.steps}>
           <li>
-            <Share aria-hidden="true" /> Tap the <strong>Share</strong> button in Safari’s toolbar.
+            <Share aria-hidden="true" /> {w.iosStep1}
           </li>
           <li>
-            <SquarePlus aria-hidden="true" /> Choose <strong>Add to Home Screen</strong>.
+            <SquarePlus aria-hidden="true" /> {w.iosStep2}
           </li>
           <li>
-            <Download aria-hidden="true" /> Tap <strong>Add</strong>. Halcyon appears with your other apps.
+            <Download aria-hidden="true" /> {w.iosStep3}
           </li>
         </ol>
       ) : (
         <ol className={styles.steps}>
           <li>
-            <SquarePlus aria-hidden="true" /> Open the browser menu ({install.android ? '⋮ at the top right in Chrome' : 'the install icon in the address bar, or ⋮'}).
+            <SquarePlus aria-hidden="true" /> {install.android ? w.menuAndroid : w.menuDesktop}
           </li>
           <li>
-            <Download aria-hidden="true" /> Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+            <Download aria-hidden="true" /> {w.step2}
           </li>
           <li>
-            <Sparkles aria-hidden="true" /> Open Halcyon from your home screen or app list.
+            <Sparkles aria-hidden="true" /> {w.step3}
           </li>
         </ol>
       )}
       {!install.installed ? (
         <div className={styles.installLater}>
           <Button variant="quiet" block onClick={later}>
-            Continue in the browser
+            {w.continueBrowser}
           </Button>
         </div>
       ) : null}
@@ -301,13 +320,16 @@ export function InstallSheet({ onClose }: SheetProps) {
 }
 
 export function WhatsNewSheet({ onClose }: SheetProps) {
+  const w = useT().sheets;
+  const lang = useLang();
+  // The current release reads in every language; the history before it is kept in English only.
+  const current = CHANGELOG[0];
+  const releases = lang === 'en' ? CHANGELOG : current ? [{ ...current, items: [...t().whatsNew] }] : [];
   return (
-    <Sheet onClose={onClose} title="What’s new" subtitle={`Halcyon ${__APP_VERSION__}`}>
-      {CHANGELOG.map((release) => (
+    <Sheet onClose={onClose} title={w.whatsNewTitle} subtitle={`Halcyon ${__APP_VERSION__}`}>
+      {releases.map((release) => (
         <section key={release.version} className={styles.release}>
-          <h3 className={styles.h3}>
-            Version {release.version}, {release.date}
-          </h3>
+          <h3 className={styles.h3}>{fill(w.release, { version: release.version, date: releaseDate(release.date) })}</h3>
           <ul className={styles.bullets}>
             {release.items.map((item) => (
               <li key={item}>{item}</li>

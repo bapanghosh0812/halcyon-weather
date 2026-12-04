@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '@/i18n/active.ts';
 
 /* Minimal typings for the (still prefixed) Web Speech recognition API. */
 interface RecognitionResultEvent extends Event {
@@ -24,19 +25,44 @@ function recognitionCtor(): RecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+/** The voice for each language: the variant most people who read it speak. */
 const SPEECH_LANG: Record<string, string> = {
   en: 'en-GB',
-  hi: 'hi-IN',
   hinglish: 'en-IN',
+  hi: 'hi-IN',
   bn: 'bn-IN',
+  ta: 'ta-IN',
+  te: 'te-IN',
+  mr: 'mr-IN',
+  gu: 'gu-IN',
+  kn: 'kn-IN',
+  ml: 'ml-IN',
+  pa: 'pa-IN',
+  or: 'or-IN',
   es: 'es-ES',
+  pt: 'pt-BR',
   fr: 'fr-FR',
   de: 'de-DE',
+  it: 'it-IT',
+  nl: 'nl-NL',
+  pl: 'pl-PL',
+  ru: 'ru-RU',
+  uk: 'uk-UA',
+  tr: 'tr-TR',
   ar: 'ar-SA',
+  fa: 'fa-IR',
+  ur: 'ur-PK',
+  id: 'id-ID',
+  vi: 'vi-VN',
+  th: 'th-TH',
+  zh: 'zh-CN',
   ja: 'ja-JP',
+  ko: 'ko-KR',
 };
 
 export function speechLang(language: string): string {
+  // English readers keep their own accent (en-IN, en-US…) when the device says so.
+  if (language === 'en' && typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('en-')) return navigator.language;
   return SPEECH_LANG[language] ?? 'en-GB';
 }
 
@@ -78,7 +104,7 @@ export function useDictation(language: string, onFinal: (text: string) => void) 
       if (final && text.trim()) finalRef.current(text.trim());
     };
     recognition.onerror = (event) => {
-      setError(event.error === 'not-allowed' ? 'Microphone access is blocked for this site.' : 'Voice input stopped. Try again.');
+      setError(event.error === 'not-allowed' ? t().assistant.micBlocked : t().assistant.voiceStopped);
     };
     recognition.onend = () => {
       setListening(false);

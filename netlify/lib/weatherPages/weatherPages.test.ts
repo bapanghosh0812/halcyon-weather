@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LANGS, LANG_INFO, PAGE_LANGS, type Lang } from '../../../shared/langs.ts';
-import { cityPaths, hubPaths, sitemapFiles, SITEMAP_CHUNK } from '../../../dev/sitemaps.ts';
+import { aqiPaths, cityPaths, hubPaths, sitemapFiles, SITEMAP_CHUNK } from '../../../dev/sitemaps.ts';
 import { resetMemoryStores } from '../blobs.ts';
 import { CITIES, citiesBySlug, cityName, nearbyCities } from './catalog.ts';
 import { pageContent } from './content.ts';
@@ -9,7 +9,9 @@ import type { AirData, ForecastData, PageData } from './data.ts';
 import { pageFormat } from './format.ts';
 import { handleWeatherPage, parseRoute } from './handler.ts';
 import { DICTS, fill, fillHtml, placeholders } from './i18n/index.ts';
-import { condKey, renderCityPage } from './render.ts';
+import { condKey, renderAqiPage, renderCityPage } from './render.ts';
+import { rankPlaces, readWatch, renderWatch, watchLangs, type WatchData } from './season.ts';
+import { countryBySlug } from './catalog.ts';
 
 const SITE = 'https://halcyonweather.com';
 
@@ -64,6 +66,21 @@ function airFixture(nowMs: number): AirData {
       carbon_monoxide: wave.map(() => 400),
     },
   };
+}
+
+/** A week of daily highs, lows and rain for `count` places, as Open-Meteo sends it for several places. */
+function watchFixture(count: number, nowMs: number) {
+  const day = Math.floor(nowMs / 86_400_000) * 86_400;
+  const week = (f: (d: number) => number) => Array.from({ length: 7 }, (_, d) => f(d));
+  return Array.from({ length: count }, (_, i) => ({
+    timezone: 'Asia/Kolkata',
+    daily: {
+      time: week((d) => day + d * 86_400),
+      temperature_2m_max: week((d) => 30 + (i % 15) + d),
+      temperature_2m_min: week((d) => 2 + (i % 10) - d / 2),
+      precipitation_sum: week((d) => (i * 7 + d * 13) % 90),
+    },
+  }));
 }
 
 const kolkata = () => {
@@ -165,12 +182,21 @@ describe('routes', () => {
     expect(parseRoute('/xx/weather/kolkata').kind).toBe('none');
     expect(parseRoute('/weather/a/b').kind).toBe('none');
     expect(parseRoute('/weather/country/a/b/c').kind).toBe('none');
+    expect(parseRoute('/aqi/delhi')).toEqual({ kind: 'aqi', lang: 'en', slug: 'delhi' });
+    expect(parseRoute('/hi/aqi/delhi')).toEqual({ kind: 'aqi', lang: 'hi', slug: 'delhi' });
+    expect(parseRoute('/aqi')).toEqual({ kind: 'index', lang: 'en' });
+    expect(parseRoute('/aqi/delhi/more').kind).toBe('none');
+    expect(parseRoute('/weather/heatwave/india')).toEqual({ kind: 'watch', lang: 'en', watch: 'heat', country: 'india' });
+    expect(parseRoute('/hi/weather/cold-wave/india')).toEqual({ kind: 'watch', lang: 'hi', watch: 'cold', country: 'india' });
+    expect(parseRoute('/weather/rain/india')).toEqual({ kind: 'watch', lang: 'en', watch: 'rain', country: 'india' });
+    // A place called Rain keeps its own page.
+    expect(parseRoute('/weather/rain')).toEqual({ kind: 'city', lang: 'en', slug: 'rain' });
   });
 
   it('serves every language prefix from the function', () => {
     const source = readFileSync(new URL('../../functions/city.mts', import.meta.url), 'utf8');
-    const listed = [...source.matchAll(/'(\/[^']*weather[^']*)'/g)].map((m) => m[1]);
-    const expected = ['/weather', '/weather/*', ...PAGE_LANGS.flatMap((l) => [`/${l}/weather`, `/${l}/weather/*`])];
+    const listed = [...source.matchAll(/'(\/[^']*(?:weather|aqi)[^']*)'/g)].map((m) => m[1]);
+    const expected = ['/weather', '/weather/*', '/aqi', '/aqi/*', ...PAGE_LANGS.flatMap((l) => [`/${l}/weather`, `/${l}/weather/*`, `/${l}/aqi`, `/${l}/aqi/*`])];
     expect(listed).toEqual(expected);
   });
 });
@@ -197,6 +223,54 @@ describe('city page', () => {
       const ld = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)?.[1];
       expect(() => JSON.parse(ld ?? ''), lang).not.toThrow();
     }
+  });
+
+  it('has an air quality page in every language the city has', () => {
+    const city = kolkata();
+    for (const lang of ['en', ...city.langs] as Lang[]) {
+      const data = pageData(NOW);
+      const fmt = pageFormat(lang, city.countryCode, data.forecast.timezone);
+      const content = pageContent(city, data, fmt, NOW)!;
+      const html = renderAqiPage(city, lang, content, fmt, SITE);
+      const leak = /.{0,30}(\{[a-z]+\}|\bundefined\b|\bNaN\b|\[object).{0,30}/.exec(html);
+      expect(leak?.[0] ?? null, lang).toBeNull();
+      expect(html, lang).toContain(`/aqi/${city.slug}"`);
+      expect(html, lang).toContain('PM2.5');
+      expect(html, lang).toContain('hreflang="x-default"');
+      expect(html, lang).not.toContain('noindex');
+      for (const block of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)) expect(() => JSON.parse(block[1] ?? ''), lang).not.toThrow();
+      // The city page links to it.
+      expect(renderCityPage(city, lang, content, fmt, SITE), lang).toContain(`/aqi/${city.slug}"`);
+    }
+  });
+
+  it('ranks a country’s biggest places in heat, cold and rain watch pages in every language they have', () => {
+    const india = countryBySlug('india')!;
+    const langs = watchLangs(india);
+    expect(langs).toContain('en');
+    expect(langs).toContain('hi');
+    const cities = india.cities.slice(0, 40);
+    const places = readWatch(watchFixture(cities.length, NOW), cities)!;
+    expect(places).toHaveLength(40);
+    const data: WatchData = { fetchedAt: NOW, places };
+    const hot = rankPlaces('heat', cities, data);
+    expect(hot[0]!.peak).toBeGreaterThanOrEqual(hot.at(-1)!.peak);
+    const cold = rankPlaces('cold', cities, data);
+    expect(cold[0]!.peak).toBeLessThanOrEqual(cold.at(-1)!.peak);
+    for (const lang of langs) {
+      for (const kind of ['heat', 'cold', 'rain'] as const) {
+        const html = renderWatch(kind, india, lang, data, SITE, NOW)!;
+        expect(html, `${lang} ${kind}`).toContain('<h1>');
+        const leak = /.{0,30}(\{[a-z]+\}|\bundefined\b|\bNaN\b|\[object).{0,30}/.exec(html);
+        expect(leak?.[0] ?? null, `${lang} ${kind}`).toBeNull();
+        expect((html.match(/<tr>/g) ?? []).length, `${lang} ${kind}`).toBeGreaterThan(10);
+        for (const block of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)) expect(() => JSON.parse(block[1] ?? '')).not.toThrow();
+      }
+    }
+    // No data: the page says so and stays out of search results.
+    expect(renderWatch('heat', india, 'en', null, SITE, NOW)).toContain('noindex');
+    // Answers of the wrong size are refused.
+    expect(readWatch(watchFixture(3, NOW), cities)).toBeNull();
   });
 
   it('writes right-to-left languages right to left', () => {
@@ -236,6 +310,10 @@ describe('handler', () => {
     const now = Date.now();
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes('daily=temperature_2m_max')) {
+        const count = new URL(url).searchParams.get('latitude')!.split(',').length;
+        return new Response(JSON.stringify(watchFixture(count, now)));
+      }
       if (url.includes('air-quality-api.open-meteo.com')) return new Response(JSON.stringify(airFixture(now)));
       if (url.includes('api.open-meteo.com')) return new Response(JSON.stringify(forecastFixture(now, 5.5, 'Asia/Kolkata')));
       if (url.includes('aviationweather.gov')) return new Response('[]');
@@ -255,6 +333,28 @@ describe('handler', () => {
       expect(res.status, path).toBe(200);
       expect(res.headers.get('netlify-cdn-cache-control'), path).toContain('s-maxage');
     }
+  });
+
+  it('serves the air quality page and sends /aqi to the list of places', async () => {
+    for (const path of ['/aqi/kolkata', '/bn/aqi/kolkata']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(await res.text(), path).toContain('<h1>');
+    }
+    const res = await get('/aqi');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('/weather');
+    expect((await get('/aqi/no-such-place')).status).toBe(404);
+  });
+
+  it('serves heat, cold and rain watch pages, linked from the country page', async () => {
+    for (const path of ['/weather/heatwave/india', '/hi/weather/cold-wave/india', '/bn/weather/rain/india']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(await res.text(), path).toContain('<table>');
+    }
+    expect(await (await get('/weather/country/india')).text()).toContain('/weather/heatwave/india');
+    expect((await get('/weather/heatwave/atlantis')).status).toBe(404);
   });
 
   it('serves the index, a country and a state in several languages', async () => {
@@ -289,7 +389,7 @@ describe('handler', () => {
 
 /* ---------------- Sitemaps ---------------- */
 
-describe('sitemaps', () => {
+describe('sitemaps', { timeout: 60_000 }, () => {
   it('lists every page once, in files the format allows', () => {
     const files = sitemapFiles(SITE, '2026-12-03');
     const index = files[0]!;
@@ -303,8 +403,45 @@ describe('sitemaps', () => {
       for (const loc of locs) seen.add(loc);
       total += locs.length;
     }
-    const expected = hubPaths().length + LANGS.reduce((n, lang) => n + cityPaths(lang).length, 0);
+    const expected = hubPaths().length + LANGS.reduce((n, lang) => n + cityPaths(lang).length + aqiPaths(lang).length, 0);
+    expect(aqiPaths('en')).toContain('/aqi/kolkata');
     expect(total).toBe(expected);
     expect(seen.size).toBe(total);
+  });
+
+  it('links every page to its other languages, with English as the default', () => {
+    const files = sitemapFiles(SITE, '2026-12-03');
+    const pages = files.filter((f) => f.fileName.startsWith('sitemaps/pages-')).map((f) => f.source).join('');
+    expect(pages).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+    expect(pages).toContain(`<xhtml:link rel="alternate" hreflang="hi" href="${SITE}/hi/weather"/>`);
+    expect(pages).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/weather"/>`);
+    expect(pages).toContain(`<loc>${SITE}/contact</loc>`);
+    // Each language file stays far below the 50 MB limit.
+    for (const file of files) expect(file.source.length).toBeLessThan(45_000_000);
+  });
+});
+
+describe('front page in each language', () => {
+  it('answers /<lang> with a landing page that opens the app in that language', async () => {
+    expect(parseRoute('/hi')).toEqual({ kind: 'landing', lang: 'hi' });
+    expect(parseRoute('/en')).toEqual({ kind: 'none', lang: 'en' });
+    const response = await handleWeatherPage(new Request(`${SITE}/hi`), SITE);
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('<html lang="hi"');
+    expect(html).toContain('आपकी भाषा में मौसम');
+    expect(html).toContain('href="/?lang=hi"');
+    expect(html).toContain(`hreflang="x-default" href="${SITE}/"`);
+    expect(html).toContain('"@type":"WebApplication"');
+  });
+
+  it('sends city readers into the app in the page language', async () => {
+    const NOW = Date.UTC(2026, 11, 3, 6, 30);
+    const city = CITIES.find((c) => c.langs.includes('hi'))!;
+    const data = pageData(NOW);
+    const fmt = pageFormat('hi', city.countryCode, data.forecast.timezone);
+    const html = renderCityPage(city, 'hi', pageContent(city, data, fmt, NOW)!, fmt, SITE);
+    expect(html).toContain('lang=hi');
+    expect(html).toContain('href="/contact"');
   });
 });

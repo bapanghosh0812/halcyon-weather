@@ -1,3 +1,4 @@
+import { t } from '../../i18n/active.ts';
 /**
  * Status checks for the server features (cloud AI, alerts, reports).
  *
@@ -7,7 +8,7 @@
  * off and remembering that for the rest of the session.
  */
 export class StatusUnavailable extends Error {
-  constructor(message = 'Halcyon’s server could not be reached.') {
+  constructor(message = t().errors.server) {
     super(message);
     this.name = 'StatusUnavailable';
   }
@@ -28,10 +29,10 @@ export async function readStatus(url: string, signal?: AbortSignal): Promise<Rec
   try {
     body = await response.json();
   } catch {
-    throw new StatusUnavailable('The status reply could not be read.');
+    throw new StatusUnavailable(t().errors.statusUnreadable);
   }
   if (!body || typeof body !== 'object' || typeof (body as { enabled?: unknown }).enabled !== 'boolean') {
-    throw new StatusUnavailable('The status reply was not understood.');
+    throw new StatusUnavailable(t().errors.statusUnknown);
   }
   return body as Record<string, unknown>;
 }

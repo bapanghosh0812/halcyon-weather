@@ -1,14 +1,21 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { LocateFixed, Search, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
+import { AnimatePresence, m } from 'motion/react';
+import { Languages, LocateFixed, Search, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useDevice.ts';
 import { useGeolocation } from '@/hooks/useGeolocation.ts';
+import { useLocationPermission } from '@/hooks/useLocationSync.ts';
 import { useNav } from '@/state/nav.ts';
 import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { Button } from '@/ui/Button.tsx';
 import { Segmented } from '@/ui/Controls.tsx';
 import styles from './Onboarding.module.css';
+import { LANG_INFO, LANGS, type Lang } from '@shared/langs.ts';
+import { fill } from '@/i18n/active.ts';
+import { deviceLanguage } from '@/i18n/load.ts';
+import { LANGUAGE_OFFER } from '@/i18n/offer.ts';
+import { useLang, useT } from '@/i18n/react.ts';
+import { chooseLanguage } from '../settings/chooseLanguage.ts';
 
 const STEPS = 3;
 
@@ -22,78 +29,124 @@ export function Onboarding() {
   const { locate, status, message } = useGeolocation();
   const reduced = useReducedMotion();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const w = useT().onboarding;
+  const lang = useLang();
+  const device = deviceLanguage();
 
   useEffect(() => {
     dialogRef.current?.focus();
   }, [step]);
 
-  const finish = () => complete();
+  const markLanguageOffered = usePrefs((s) => s.markLanguageOffered);
+  // The welcome screen already offered the phone's language, so Today doesn't offer it again.
+  const finish = () => {
+    if (device) markLanguageOffered();
+    complete();
+  };
+  const rtl = LANG_INFO[lang].rtl === true;
   const next = () => (step < STEPS - 1 ? setStep(step + 1) : finish());
+  const locateAndOpen = async () => {
+    const place = await locate();
+    if (place) {
+      finish();
+      setTab('today');
+    }
+  };
+
+  // Location already allowed on this device: the last step finds the spot by itself.
+  const permission = useLocationPermission();
+  const autoTried = useRef(false);
+  useEffect(() => {
+    if (step !== STEPS - 1 || permission !== 'granted' || autoTried.current) return;
+    autoTried.current = true;
+    void locateAndOpen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the last step first shows with permission
+  }, [step, permission]);
+
 
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label="Welcome to Halcyon" ref={dialogRef} tabIndex={-1}>
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={w.label} ref={dialogRef} tabIndex={-1}>
       <div className={styles.top}>
-        <ol className={styles.progress} aria-label={`Step ${step + 1} of ${STEPS}`}>
+        <ol className={styles.progress} aria-label={fill(w.step, { step: step + 1, total: STEPS })}>
           {Array.from({ length: STEPS }, (_, i) => (
             <li key={i} className={i <= step ? styles.progressOn : undefined} />
           ))}
         </ol>
         <button type="button" className={styles.skip} onClick={finish}>
-          {hasPlace ? 'Close' : 'Skip'}
+          {hasPlace ? w.close : w.skip}
         </button>
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div
+        <m.div
           key={step}
           className={styles.step}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, x: 24 }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, x: rtl ? -24 : 24 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, x: -24 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, x: rtl ? 24 : -24 }}
           transition={{ duration: reduced ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
           {step === 0 ? (
             <>
               <img src="/logo-mark.png" alt="" width={84} height={84} className={styles.mark} />
-              <h1 className={styles.title}>The sky, interpreted.</h1>
-              <p className={styles.text}>Halcyon reads hyper-local forecasts, air quality and the sun’s real position, then tells you what it means for your day.</p>
+              <h1 className={styles.title}>{w.title1}</h1>
+              <p className={styles.text}>{w.text1}</p>
               <ul className={styles.points}>
                 <li>
                   <Sparkles aria-hidden="true" />
-                  <span>A weather concierge you can ask anything</span>
+                  <span>{w.point1}</span>
                 </li>
                 <li>
                   <WifiOff aria-hidden="true" />
-                  <span>Works offline once installed</span>
+                  <span>{w.point2}</span>
                 </li>
                 <li>
                   <ShieldCheck aria-hidden="true" />
-                  <span>No account, no tracking, no ads</span>
+                  <span>{w.point3}</span>
                 </li>
               </ul>
+              <div className={styles.language}>
+                {device && device !== lang ? (
+                  <button type="button" className={styles.offer} lang={LANG_INFO[device].tag} dir={LANG_INFO[device].rtl ? 'rtl' : 'ltr'} onClick={() => void chooseLanguage(device)}>
+                    <Languages aria-hidden="true" />
+                    {LANGUAGE_OFFER[device]}
+                  </button>
+                ) : null}
+                <label className={styles.languagePick}>
+                  <Languages aria-hidden="true" />
+                  <span className="visually-hidden">{w.language}</span>
+                  <select value={lang} onChange={(event) => void chooseLanguage(event.target.value as Lang)} aria-label={w.language}>
+                    {LANGS.map((code) => (
+                      <option key={code} value={code} lang={LANG_INFO[code].tag}>
+                        {LANG_INFO[code].name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </>
           ) : step === 1 ? (
             <>
               <span className={styles.orb} aria-hidden="true" />
-              <h1 className={styles.title}>Ask, don’t decode.</h1>
-              <p className={styles.text}>Skip the charts when you want to. Ask in your own words and Halcyon answers from the live forecast.</p>
-              <div className={styles.examples} aria-label="Example questions">
-                <p>“Do I need an umbrella this evening?”</p>
-                <p>“When’s the best hour for a run?”</p>
-                <p>“Is tonight clear enough for stars?”</p>
+              <h1 className={styles.title}>{w.title2}</h1>
+              <p className={styles.text}>{w.text2}</p>
+              <div className={styles.examples} aria-label={w.examples}>
+                <p>{w.example1}</p>
+                <p>{w.example2}</p>
+                <p>{w.example3}</p>
               </div>
-              <p className={styles.fine}>Look for the question mark on any card for a plain-language explanation, and the sparkle to ask about it.</p>
+              <p className={styles.fine}>{w.fine2}</p>
             </>
           ) : (
             <>
               <span className={styles.locationIcon} aria-hidden="true">
                 <LocateFixed />
               </span>
-              <h1 className={styles.title}>Where should we look?</h1>
-              <p className={styles.text}>Your location gives the most precise forecast. It’s rounded to about 100 m and stays on your device.</p>
+              <h1 className={styles.title}>{w.title3}</h1>
+              <p className={styles.text}>{w.text3}</p>
               <div className={styles.units}>
-                <span>Temperature in</span>
-                <Segmented label="Temperature unit" value={units.temperature} onChange={(temperature) => setUnits({ temperature })} options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />
+                <span>{w.temperatureIn}</span>
+                <Segmented label={w.temperatureIn} value={units.temperature} onChange={(temperature) => setUnits({ temperature })} options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />
               </div>
               {message ? (
                 <p className={styles.error} role="alert">
@@ -102,13 +155,13 @@ export function Onboarding() {
               ) : null}
             </>
           )}
-        </motion.div>
+        </m.div>
       </AnimatePresence>
 
       <div className={styles.actions}>
         {step < STEPS - 1 ? (
           <Button variant="primary" block onClick={next}>
-            Continue
+            {w.continue}
           </Button>
         ) : (
           <>
@@ -117,15 +170,9 @@ export function Onboarding() {
               block
               icon={<LocateFixed />}
               disabled={status === 'locating'}
-              onClick={async () => {
-                const place = await locate();
-                if (place) {
-                  finish();
-                  setTab('today');
-                }
-              }}
+              onClick={() => void locateAndOpen()}
             >
-              {status === 'locating' ? 'Finding you…' : 'Use my location'}
+              {status === 'locating' ? w.findingYou : w.useLocation}
             </Button>
             <Button
               block
@@ -135,7 +182,7 @@ export function Onboarding() {
                 setTab('places');
               }}
             >
-              Search for a city instead
+              {w.searchInstead}
             </Button>
           </>
         )}

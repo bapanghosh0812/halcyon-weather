@@ -6,39 +6,43 @@ import { useNav } from '@/state/nav.ts';
 import { Button } from '@/ui/Button.tsx';
 import { Skeleton } from '@/ui/Panel.tsx';
 import styles from './States.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useLang, useT } from '@/i18n/react.ts';
 
 export function NoPlaceState() {
   const { locate, status, message } = useGeolocation();
   const setTab = useNav((s) => s.setTab);
+  const w = useT().shell;
   return (
     <div className={styles.empty}>
       <img src="/logo-mark.png" alt="" width={64} height={64} className={styles.mark} />
-      <h1 className={styles.title}>Where should Halcyon look?</h1>
-      <p className={styles.text}>Share your location for a forecast down to your street, or search for any city in the world.</p>
+      <h1 className={styles.title}>{w.whereTitle}</h1>
+      <p className={styles.text}>{w.whereText}</p>
       <div className={styles.actions}>
         <Button variant="primary" block icon={<LocateFixed />} onClick={() => void locate()} disabled={status === 'locating'}>
-          {status === 'locating' ? 'Finding you…' : 'Use my location'}
+          {status === 'locating' ? w.findingYou : w.useLocation}
         </Button>
         <Button block icon={<Search />} onClick={() => setTab('places')}>
-          Search for a city
+          {w.searchCity}
         </Button>
       </div>
       {message ? <p className={styles.error} role="alert">{message}</p> : null}
-      <p className={styles.fine}>Coordinates are rounded to about 100 m and stay on your device.</p>
+      <p className={styles.fine}>{w.roundedNote}</p>
     </div>
   );
 }
 
 export function LoadErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   const online = useOnline();
+  const w = useT().shell;
   return (
     <div className={styles.empty} role="alert">
       <CloudOff className={styles.icon} aria-hidden="true" />
-      <h1 className={styles.title}>{online ? 'The forecast didn’t load' : 'You’re offline'}</h1>
-      <p className={styles.text}>{online ? message : 'Connect to the internet and Halcyon will fetch the latest forecast automatically.'}</p>
+      <h1 className={styles.title}>{online ? w.loadFailed : w.offlineTitle}</h1>
+      <p className={styles.text}>{online ? message : w.offlineText}</p>
       <div className={styles.actions}>
         <Button variant="primary" block onClick={onRetry}>
-          Try again
+          {w.tryAgain}
         </Button>
       </div>
     </div>
@@ -46,8 +50,9 @@ export function LoadErrorState({ message, onRetry }: { message: string; onRetry:
 }
 
 export function TodaySkeleton() {
+  const w = useT().shell;
   return (
-    <div className={styles.skeleton} aria-busy="true" aria-label="Loading forecast">
+    <div className={styles.skeleton} aria-busy="true" aria-label={w.loadingForecast}>
       <Skeleton width={150} height={38} radius={20} />
       <Skeleton width={190} height={14} />
       <div className={styles.skeletonHero}>
@@ -67,8 +72,9 @@ export function TodaySkeleton() {
 }
 
 export function OutlookSkeleton() {
+  const w = useT().shell;
   return (
-    <div className={styles.skeleton} aria-busy="true" aria-label="Loading outlook">
+    <div className={styles.skeleton} aria-busy="true" aria-label={w.loadingOutlook}>
       <Skeleton width={140} height={34} radius={16} />
       <Skeleton width={200} height={14} />
       <Skeleton height={110} radius={24} />
@@ -82,21 +88,24 @@ export function OutlookSkeleton() {
 
 export function FreshnessNote({ updatedAt }: { updatedAt: number | null }) {
   const online = useOnline();
+  const w = useT().shell;
+  const lang = useLang();
+  const [before, after = ''] = w.dataBy.split('{source}');
   return (
     <footer className={styles.footnote}>
       <p>
-        {online ? null : <span className={styles.offline}>Offline. </span>}
-        {updatedAt ? `Updated ${relativeFromNow(updatedAt)}.` : null}
+        {online ? null : <span className={styles.offline}>{w.offline} </span>}
+        {updatedAt ? fill(w.updated, { time: relativeFromNow(updatedAt) }) : null}
       </p>
       <p>
-        Weather data by{' '}
+        {before}
         <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
           Open-Meteo.com
-        </a>{' '}
-        (CC BY 4.0). Advisories are Halcyon’s own interpretation; follow your national weather service for official warnings.
+        </a>
+        {after}
       </p>
       <p>
-        <a href="/weather">Weather in 200+ cities</a>
+        <a href={lang === 'en' ? '/weather' : `/${lang}/weather`}>{w.cityPages}</a>
       </p>
     </footer>
   );

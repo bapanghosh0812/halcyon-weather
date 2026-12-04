@@ -1,3 +1,4 @@
+import { capitalise, fill, inSentence, shortList, t } from '../../i18n/active.ts';
 import { moonAltitude, moonState } from '../astro/moon.ts';
 import { sunAltitude } from '../astro/sun.ts';
 import { isSnow, isStorm, isWet } from '../weather/codes.ts';
@@ -21,30 +22,11 @@ export const ACTIVITY_IDS: readonly ActivityId[] = ['walk', 'run', 'cycle', 'hik
 /** The plans shown until someone picks their own. */
 export const DEFAULT_ACTIVITIES: readonly ActivityId[] = ['walk', 'run', 'cycle', 'photo', 'stargaze', 'laundry'];
 
-export const ACTIVITY_NAMES: Record<ActivityId, string> = {
-  walk: 'Walking',
-  run: 'Running',
-  cycle: 'Cycling',
-  hike: 'Hiking',
-  photo: 'Photography',
-  stargaze: 'Stargazing',
-  laundry: 'Drying laundry',
-  dine: 'Dining outdoors',
-  beach: 'Beach & pool',
-};
+/** A plan's name in the active language. */
+export const activityName = (id: ActivityId): string => t().activities.names[id];
 
 /** What each plan weighs, in plain words. */
-export const ACTIVITY_BASIS: Record<ActivityId, string> = {
-  walk: 'Feels-like temperature, rain, air quality, UV and wind, between 5 AM and 10 PM.',
-  run: 'Feels-like temperature, dew point, rain, air quality, UV and wind. Running in the dark counts a little against.',
-  cycle: 'Wind and gusts, rain on the roads, feels-like temperature, air quality and daylight.',
-  hike: 'At least three daylight hours with comfortable temperatures, no storms, steady wind and clear views.',
-  photo: 'Golden and blue hour from the sun’s position, cloud for drama, rain and haze.',
-  stargaze: 'Cloud cover, how dark the sky gets, the moon’s height and brightness, and haze.',
-  laundry: 'Three dry hours ahead, humidity, sunshine and a drying breeze.',
-  dine: 'Feels-like temperature, rain, wind and air quality between 11 AM and 10 PM.',
-  beach: 'Warmth, sunshine, rain, wind and UV while the sun is high.',
-};
+export const activityBasis = (id: ActivityId): string => t().activities.basis[id];
 
 export type Verdict = 'Great' | 'Good' | 'Fair' | 'Poor';
 
@@ -79,9 +61,15 @@ export interface ActivityWindow {
   end: number;
 }
 
+/** Which day (or night) a span falls on. */
+export type DayKind = 'today' | 'tonight' | 'tomorrow' | 'tomorrowNight' | 'weekday' | 'weekdayNight';
+
 export interface ActivitySpan extends ActivityWindow {
-  /** "Today", "Tomorrow", "Tonight", "Tomorrow night" or a weekday. */
+  /** "Today", "Tomorrow", "Tonight", "Tomorrow night" or a weekday, in the active language. */
   day: string;
+  dayKind: DayKind;
+  /** The weekday's name, for spans further ahead. */
+  weekday?: string;
   score: number;
   verdict: Verdict;
   /** Readings that decide the span, the ones holding it back first. */
@@ -168,8 +156,6 @@ interface Spec {
   longest: number;
   /** Night plans are grouped by the evening they start on. */
   night?: boolean;
-  /** Said when no hour ahead is open for the plan. */
-  closedText: string;
   factors: (h: Ctx, f: ActivityFormat) => (Factor | null)[];
 }
 
@@ -177,18 +163,19 @@ interface Spec {
 
 function feels(h: Ctx, f: ActivityFormat, low: number, high: number, coldRate: number, heatRate: number): Factor {
   const value = h.feelsLike;
-  const fact = `feels ${f.temp(value)}`;
+  const fact = fill(t().activities.facts.feels, { temp: f.temp(value) });
   if (value > high) return { limiter: 'heat', penalty: (value - high) * heatRate, fact };
   if (value < low) return { limiter: 'cold', penalty: (low - value) * coldRate, fact };
   return { limiter: 'heat', penalty: 0, fact };
 }
 
 function wet(h: Ctx, weight: number): Factor {
-  if (isStorm(h.weatherCode)) return { limiter: 'storm', penalty: 8 + weight * 2, fact: 'thunderstorms' };
+  const w = t().activities.facts;
+  if (isStorm(h.weatherCode)) return { limiter: 'storm', penalty: 8 + weight * 2, fact: w.storms };
   const chance = Math.round(h.precipProbability);
   const snow = isSnow(h.weatherCode);
   const penalty = weight * ((chance / 100) * 5 + Math.min(h.precipitation, 5) * 1.2);
-  const fact = chance >= 15 || h.precipitation >= 0.2 ? `${snow ? 'snow' : 'rain'} ${chance}%` : 'dry';
+  const fact = chance >= 15 || h.precipitation >= 0.2 ? fill(snow ? w.snow : w.rain, { percent: chance }) : w.dry;
   return { limiter: snow ? 'snow' : 'rain', penalty, fact };
 }
 
@@ -204,7 +191,8 @@ const airPenalty = (air: AirHour) => {
   const [low, high] = AIR_PENALTY[air.tone];
   return low + (high - low) * (air.position ?? 0);
 };
-const airText = (air: AirHour) => (air.tone === 'calm' ? `air ${air.value}` : `air ${air.value} (${air.label.toLowerCase()})`);
+const airText = (air: AirHour) =>
+  air.tone === 'calm' ? fill(t().activities.facts.air, { value: air.value }) : fill(t().activities.facts.airLabel, { value: air.value, label: inSentence(air.label) });
 
 function air(h: Ctx, weight: number): Factor | null {
   if (!h.air) return null;
@@ -214,27 +202,29 @@ function air(h: Ctx, weight: number): Factor | null {
 function wind(h: Ctx, f: ActivityFormat, from: number, rate: number, always = false, gustFrom = Infinity, gustRate = 0): Factor {
   const penalty = Math.max(0, h.windSpeed - from) * rate + Math.max(0, h.windGusts - gustFrom) * gustRate;
   const gusty = h.windGusts >= Math.min(gustFrom, 45) && h.windGusts - h.windSpeed >= 15;
-  const fact = always || penalty > 0 || h.windSpeed >= 20 ? `wind ${f.wind(h.windSpeed)}${gusty ? ` gusting ${f.wind(h.windGusts)}` : ''}` : null;
+  const w = t().activities.facts;
+  const fact = always || penalty > 0 || h.windSpeed >= 20 ? (gusty ? fill(w.windGusting, { wind: f.wind(h.windSpeed), gusts: f.wind(h.windGusts) }) : fill(w.wind, { wind: f.wind(h.windSpeed) })) : null;
   return { limiter: 'wind', penalty, fact };
 }
 
 function uv(h: Ctx, from: number, rate: number): Factor | null {
   if (h.sunAlt <= 0 || h.uvIndex < 3) return null;
-  return { limiter: 'uv', penalty: Math.max(0, h.uvIndex - from) * rate, fact: `UV ${Math.round(h.uvIndex)}` };
+  return { limiter: 'uv', penalty: Math.max(0, h.uvIndex - from) * rate, fact: fill(t().activities.facts.uv, { uv: Math.round(h.uvIndex) }) };
 }
 
 function dark(h: Ctx, penalty: number): Factor | null {
-  return h.sunAlt < -6 ? { limiter: 'dark', penalty, fact: 'after dark' } : null;
+  return h.sunAlt < -6 ? { limiter: 'dark', penalty, fact: t().activities.facts.afterDark } : null;
 }
 
 function dewPoint(h: Ctx, f: ActivityFormat, from: number, rate: number): Factor | null {
   if (h.dewPoint < from - 2) return null;
-  return { limiter: 'humidity', penalty: Math.max(0, h.dewPoint - from) * rate, fact: `dew point ${f.temp(h.dewPoint)}` };
+  return { limiter: 'humidity', penalty: Math.max(0, h.dewPoint - from) * rate, fact: fill(t().activities.facts.dewPoint, { temp: f.temp(h.dewPoint) }) };
 }
 
 function fog(h: Ctx, f: ActivityFormat, below: number, penalty: number): Factor | null {
   if (h.visibility >= below) return null;
-  return { limiter: 'fog', penalty, fact: h.visibility < 1000 ? 'fog' : `visibility ${f.distance(h.visibility)}` };
+  const w = t().activities.facts;
+  return { limiter: 'fog', penalty, fact: h.visibility < 1000 ? w.fog : fill(w.visibility, { distance: f.distance(h.visibility) }) };
 }
 
 const HAZE_AIR: Record<Level['tone'], number> = { calm: 0, fair: 0.4, notable: 1.8, high: 2.8, severe: 3.8 };
@@ -246,73 +236,81 @@ function haze(h: Ctx, f: ActivityFormat, weight: number): Factor | null {
   const fromView = km < 10 && !isWet(h.weatherCode) ? Math.min(3, (10 - km) * 0.3) : 0;
   const penalty = Math.max(fromAir, fromView) * weight;
   if (penalty < 0.3) return null;
-  return { limiter: 'haze', penalty, fact: fromView >= fromAir || !h.air ? `visibility ${f.distance(h.visibility)}` : airText(h.air) };
+  return { limiter: 'haze', penalty, fact: fromView >= fromAir || !h.air ? fill(t().activities.facts.visibility, { distance: f.distance(h.visibility) }) : airText(h.air) };
 }
 
 function light(h: Ctx): Factor {
   const a = h.sunAlt;
-  if (a < -4) return { limiter: 'light', penalty: 1, fact: 'blue hour' };
-  if (a <= 6) return { limiter: 'light', penalty: 0, fact: 'golden hour' };
-  if (a <= 15) return { limiter: 'light', penalty: 2.5, fact: 'soft low sun' };
-  return { limiter: 'light', penalty: 4.5, fact: 'hard daylight' };
+  const w = t().activities.facts;
+  if (a < -4) return { limiter: 'light', penalty: 1, fact: w.blueHour };
+  if (a <= 6) return { limiter: 'light', penalty: 0, fact: w.goldenHour };
+  if (a <= 15) return { limiter: 'light', penalty: 2.5, fact: w.softSun };
+  return { limiter: 'light', penalty: 4.5, fact: w.hardLight };
 }
 
 function photoCloud(h: Ctx): Factor {
   const cover = Math.round(h.cloudCover);
   const lowSun = h.sunAlt <= 6;
-  if (cover >= 90) return { limiter: 'cloud', penalty: lowSun ? 3.5 : 0.5, fact: 'overcast' };
-  if (cover >= 70) return { limiter: 'cloud', penalty: lowSun ? 2 : 0, fact: `cloud ${cover}%` };
-  if (cover >= 15) return { limiter: 'cloud', penalty: 0, fact: lowSun ? `broken cloud ${cover}%` : `cloud ${cover}%` };
-  return { limiter: 'cloud', penalty: lowSun ? 0.5 : 0, fact: 'clear sky' };
+  const w = t().activities.facts;
+  if (cover >= 90) return { limiter: 'cloud', penalty: lowSun ? 3.5 : 0.5, fact: w.overcast };
+  if (cover >= 70) return { limiter: 'cloud', penalty: lowSun ? 2 : 0, fact: fill(w.cloud, { percent: cover }) };
+  if (cover >= 15) return { limiter: 'cloud', penalty: 0, fact: fill(lowSun ? w.brokenCloud : w.cloud, { percent: cover }) };
+  return { limiter: 'cloud', penalty: lowSun ? 0.5 : 0, fact: w.clearSky };
 }
 
 function skyCloud(h: Ctx): Factor {
   const cover = Math.round(h.cloudCover);
-  return { limiter: 'cloud', penalty: cover <= 10 ? 0 : ((cover - 10) / 90) * 8.5, fact: cover <= 10 ? 'clear sky' : `cloud ${cover}%` };
+  const w = t().activities.facts;
+  return { limiter: 'cloud', penalty: cover <= 10 ? 0 : ((cover - 10) / 90) * 8.5, fact: cover <= 10 ? w.clearSky : fill(w.cloud, { percent: cover }) };
 }
 
 function darkness(h: Ctx): Factor {
-  return h.sunAlt > -18 ? { limiter: 'twilight', penalty: 1.5, fact: 'twilight' } : { limiter: 'twilight', penalty: 0, fact: 'fully dark' };
+  const w = t().activities.facts;
+  return h.sunAlt > -18 ? { limiter: 'twilight', penalty: 1.5, fact: w.twilight } : { limiter: 'twilight', penalty: 0, fact: w.fullyDark };
 }
 
 function moon(h: Ctx): Factor {
   const lit = Math.round(h.moonLit * 100);
-  if (h.moonAlt <= 0) return { limiter: 'moon', penalty: 0, fact: 'moon down' };
-  if (lit < 5) return { limiter: 'moon', penalty: 0, fact: 'new moon' };
+  const w = t().activities.facts;
+  if (h.moonAlt <= 0) return { limiter: 'moon', penalty: 0, fact: w.moonDown };
+  if (lit < 5) return { limiter: 'moon', penalty: 0, fact: w.newMoon };
   const height = Math.min(1, (h.moonAlt + 2) / 22);
-  return { limiter: 'moon', penalty: h.moonLit * 4.5 * height, fact: lit >= 60 ? `bright moon up (${lit}%)` : `moon up (${lit}% lit)` };
+  return { limiter: 'moon', penalty: h.moonLit * 4.5 * height, fact: fill(lit >= 60 ? w.brightMoon : w.moonUp, { percent: lit }) };
 }
 
 function rainAhead(h: Ctx, f: ActivityFormat): Factor {
   const chance = Math.round(h.rainAhead);
   const storm = isStorm(h.weatherCode) ? 6 : 0;
   const penalty = (chance >= 15 ? ((chance - 15) / 85) * 7 : 0) + Math.min(h.precipitation, 4) * 1.5 + storm;
+  const w = t().activities.facts;
   let fact: string;
-  if (!h.wetAt) fact = 'no rain due';
-  else if (h.wetAt.time - h.time >= 4 * 3600) fact = `dry until ${f.hour(h.wetAt.time)}`;
-  else if (h.wetAt.time <= h.time) fact = `rain ${h.wetAt.chance}% now`;
-  else fact = `rain ${h.wetAt.chance}% at ${f.hour(h.wetAt.time)}`;
+  if (!h.wetAt) fact = w.noRainDue;
+  else if (h.wetAt.time - h.time >= 4 * 3600) fact = fill(w.dryUntil, { time: f.hour(h.wetAt.time) });
+  else if (h.wetAt.time <= h.time) fact = fill(w.rainNow, { percent: h.wetAt.chance });
+  else fact = fill(w.rainAt, { percent: h.wetAt.chance, time: f.hour(h.wetAt.time) });
   return { limiter: 'rain', penalty, fact };
 }
 
 function humidity(h: Ctx): Factor {
   const rh = Math.round(h.humidity);
-  return { limiter: 'humidity', penalty: Math.max(0, rh - 55) * 0.1, fact: `humidity ${rh}%` };
+  return { limiter: 'humidity', penalty: Math.max(0, rh - 55) * 0.1, fact: fill(t().activities.facts.humidity, { percent: rh }) };
 }
 
 function sunshine(h: Ctx, weight: number): Factor {
   const cover = Math.round(h.cloudCover);
-  return { limiter: 'cloud', penalty: (cover / 100) * weight, fact: cover < 25 ? 'sunny' : `cloud ${cover}%` };
+  const w = t().activities.facts;
+  return { limiter: 'cloud', penalty: (cover / 100) * weight, fact: cover < 25 ? w.sunny : fill(w.cloud, { percent: cover }) };
 }
 
 function breeze(h: Ctx, f: ActivityFormat): Factor {
-  if (h.windSpeed > 40) return { limiter: 'wind', penalty: (h.windSpeed - 40) * 0.1, fact: `wind ${f.wind(h.windSpeed)}` };
-  if (h.windSpeed < 5) return { limiter: 'drying', penalty: 0.6, fact: 'still air' };
-  return { limiter: 'drying', penalty: 0, fact: `breeze ${f.wind(h.windSpeed)}` };
+  const w = t().activities.facts;
+  if (h.windSpeed > 40) return { limiter: 'wind', penalty: (h.windSpeed - 40) * 0.1, fact: fill(w.wind, { wind: f.wind(h.windSpeed) }) };
+  if (h.windSpeed < 5) return { limiter: 'drying', penalty: 0.6, fact: w.stillAir };
+  return { limiter: 'drying', penalty: 0, fact: fill(w.breeze, { wind: f.wind(h.windSpeed) }) };
 }
 
 function chill(h: Ctx, f: ActivityFormat): Factor | null {
-  return h.feelsLike < 8 ? { limiter: 'drying', penalty: (8 - h.feelsLike) * 0.15, fact: `cold ${f.temp(h.temperature)}` } : null;
+  return h.feelsLike < 8 ? { limiter: 'drying', penalty: (8 - h.feelsLike) * 0.15, fact: fill(t().activities.facts.cold, { temp: f.temp(h.temperature) }) } : null;
 }
 
 const between = (h: Ctx, from: number, to: number) => h.local >= from && h.local <= to;
@@ -322,35 +320,30 @@ const SPECS: Record<ActivityId, Spec> = {
     closed: (h) => !between(h, 5, 22),
     needs: 1,
     longest: 3,
-    closedText: 'No good hours for a walk in the next day and a half.',
     factors: (h, f) => [feels(h, f, 10, 27, 0.25, 0.45), wet(h, 1), air(h, 0.8), uv(h, 8, 0.35), wind(h, f, 30, 0.1), dark(h, 0.5), fog(h, f, 500, 0.5)],
   },
   run: {
     closed: (h) => !between(h, 4, 22),
     needs: 1,
     longest: 3,
-    closedText: 'No good hours for a run in the next day and a half.',
     factors: (h, f) => [feels(h, f, 5, 20, 0.25, 0.42), wet(h, 1), air(h, 1.2), dewPoint(h, f, 20, 0.3), uv(h, 7, 0.5), wind(h, f, 25, 0.12), dark(h, 1)],
   },
   cycle: {
     closed: (h) => !between(h, 5, 21),
     needs: 1,
     longest: 4,
-    closedText: 'No good hours for a ride in the next day and a half.',
     factors: (h, f) => [wind(h, f, 18, 0.15, true, 40, 0.06), wet(h, 1.3), feels(h, f, 12, 26, 0.35, 0.4), air(h, 1), uv(h, 8, 0.3), dark(h, 1.5), fog(h, f, 1000, 1.5)],
   },
   hike: {
     closed: (h) => h.sunAlt < 3,
     needs: 3,
     longest: 6,
-    closedText: 'Not enough daylight for a hike in the next day and a half.',
     factors: (h, f) => [feels(h, f, 8, 24, 0.3, 0.42), wet(h, 1.2), wind(h, f, 35, 0.08, false, 50, 0.06), fog(h, f, 2000, 2), uv(h, 7, 0.4), air(h, 1)],
   },
   photo: {
     closed: (h) => h.sunAlt < -8,
     needs: 1,
     longest: 2,
-    closedText: 'No usable daylight in the next day and a half.',
     factors: (h, f) => [light(h), photoCloud(h), wet(h, 0.8), haze(h, f, 0.5)],
   },
   stargaze: {
@@ -358,50 +351,26 @@ const SPECS: Record<ActivityId, Spec> = {
     needs: 1,
     longest: 4,
     night: true,
-    closedText: 'The sky doesn’t get dark enough in the next day and a half.',
     factors: (h, f) => [skyCloud(h), moon(h), darkness(h), haze(h, f, 1.2), wet(h, 1)],
   },
   laundry: {
     closed: (h) => h.sunAlt < 8,
     needs: 3,
     longest: 6,
-    closedText: 'The sun stays too low for drying in the next day and a half.',
     factors: (h, f) => [rainAhead(h, f), humidity(h), sunshine(h, 2), breeze(h, f), chill(h, f)],
   },
   dine: {
     closed: (h) => !between(h, 11, 22),
     needs: 1,
     longest: 3,
-    closedText: 'No good hours to eat outdoors in the next day and a half.',
     factors: (h, f) => [feels(h, f, 18, 28, 0.4, 0.45), wet(h, 1.3), wind(h, f, 18, 0.15), air(h, 0.6), uv(h, 6, 0.35)],
   },
   beach: {
     closed: (h) => h.sunAlt < 15,
     needs: 2,
     longest: 5,
-    closedText: 'The sun stays too low for the beach in the next day and a half.',
     factors: (h, f) => [feels(h, f, 24, 34, 0.5, 0.4), sunshine(h, 3), wet(h, 1.3), wind(h, f, 28, 0.15), uv(h, 9, 0.35)],
   },
-};
-
-const LIMITER_TEXT: Record<Limiter, string> = {
-  rain: 'Rain gets in the way',
-  storm: 'Thunderstorms get in the way',
-  snow: 'Snow gets in the way',
-  heat: 'Too hot',
-  cold: 'Too cold',
-  humidity: 'Too humid',
-  wind: 'Too windy',
-  air: 'The air is too polluted',
-  uv: 'The sun is too strong',
-  cloud: 'Too cloudy',
-  moon: 'The moon is too bright',
-  twilight: 'The sky stays too bright',
-  haze: 'Too hazy',
-  fog: 'Fog gets in the way',
-  light: 'The light stays flat',
-  dark: 'Too dark',
-  drying: 'Drying would be slow',
 };
 
 /* ---------------- Scoring ---------------- */
@@ -496,23 +465,24 @@ function bestRun(group: number[], scored: Scored[], spec: Spec): { first: number
   return { first, last, anchor, score: Math.max(score, 0) };
 }
 
-function dayWord(day: string): string {
-  return day === 'Today' || day === 'Tonight' || day === 'Tomorrow' || day === 'Tomorrow night' ? day.toLowerCase() : day;
+/** A span's day as it reads inside a sentence: "today", "tomorrow night", "Friday". */
+function dayWord(span: Pick<ActivitySpan, 'day' | 'dayKind' | 'weekday'>): string {
+  const words = t().activities.daysInSentence;
+  if (span.dayKind === 'weekday') return span.weekday ?? span.day;
+  if (span.dayKind === 'weekdayNight') return fill(words.weekdayNight, { weekday: span.weekday ?? '' });
+  return words[span.dayKind];
 }
 
 /** "today 6–8 PM", "tonight 10 PM–1 AM" or "now until 8 PM". */
 export function spanTiming(span: ActivitySpan, hour: (t: number) => string): string {
-  if (span.startsNow) return `now until ${hour(span.end)}`;
-  return `${dayWord(span.day)} ${hour(span.start)}–${hour(span.end)}`;
+  const w = t().activities;
+  if (span.startsNow) return fill(w.nowUntil, { time: hour(span.end) });
+  return fill(w.span, { day: dayWord(span), from: hour(span.start), to: hour(span.end) });
 }
 
 /** "Feels 21°, dry, air 64" */
 export function factLine(facts: ActivityFact[], count = 3): string {
-  const line = facts
-    .slice(0, count)
-    .map((x) => x.text)
-    .join(', ');
-  return line.charAt(0).toUpperCase() + line.slice(1);
+  return capitalise(shortList(facts.slice(0, count).map((x) => x.text)));
 }
 
 export function scoreActivities(input: ActivityInput, ids: readonly ActivityId[] = ACTIVITY_IDS): ActivityResult[] {
@@ -537,7 +507,8 @@ export function scoreActivities(input: ActivityInput, ids: readonly ActivityId[]
 
   return ids.map((id) => {
     const spec = SPECS[id];
-    const name = ACTIVITY_NAMES[id];
+    const name = activityName(id);
+    const w = t().activities;
     const scored = ctx.map((h, i) => (i === 0 && skipFirst ? { score: null, factors: [] } : scoreHour(spec, h, input.fmt)));
     const chart = hours.map((h, i): ActivityHour => {
       const s = scored[i]?.score ?? null;
@@ -554,12 +525,12 @@ export function scoreActivities(input: ActivityInput, ids: readonly ActivityId[]
       else groups.push({ key, indices: [i] });
     });
     const nowKey = keyOf(input.now);
-    const labelOf = (key: string, index: number, t: number) => {
+    const dayOf = (key: string, index: number, time: number): Pick<ActivitySpan, 'day' | 'dayKind' | 'weekday'> => {
       const nowIndex = groups.findIndex((g) => g.key === nowKey);
-      if (key === nowKey) return spec.night ? 'Tonight' : 'Today';
-      if (nowIndex !== -1 && index === nowIndex + 1) return spec.night ? 'Tomorrow night' : 'Tomorrow';
-      const weekday = input.clock.weekday(t);
-      return spec.night ? `${weekday} night` : weekday;
+      if (key === nowKey) return spec.night ? { day: w.days.tonight, dayKind: 'tonight' } : { day: w.days.today, dayKind: 'today' };
+      if (nowIndex !== -1 && index === nowIndex + 1) return spec.night ? { day: w.days.tomorrowNight, dayKind: 'tomorrowNight' } : { day: w.days.tomorrow, dayKind: 'tomorrow' };
+      const weekday = input.clock.weekday(time);
+      return spec.night ? { day: fill(w.days.weekdayNight, { weekday }), dayKind: 'weekdayNight', weekday } : { day: weekday, dayKind: 'weekday', weekday };
     };
 
     const days: ActivitySpan[] = [];
@@ -570,7 +541,7 @@ export function scoreActivities(input: ActivityInput, ids: readonly ActivityId[]
       const lastHour = hours[run.last] as HourPoint;
       const { facts, limiter } = describe(scored[run.anchor]?.factors ?? [], run.score >= 8);
       days.push({
-        day: labelOf(group.key, index, (hours[group.indices[0] as number] as HourPoint).time),
+        ...dayOf(group.key, index, (hours[group.indices[0] as number] as HourPoint).time),
         start: firstHour.time,
         end: lastHour.time + 3600,
         score: round1(run.score),
@@ -582,21 +553,21 @@ export function scoreActivities(input: ActivityInput, ids: readonly ActivityId[]
     });
 
     if (days.length === 0) {
-      return { id, name, score: 0, verdict: 'Poor', best: null, later: false, reason: spec.closedText, headline: spec.closedText, days, hours: chart };
+      const closed = w.closed[id];
+      return { id, name, score: 0, verdict: 'Poor', best: null, later: false, reason: closed, headline: closed, days, hours: chart };
     }
 
     const top = Math.max(...days.map((d) => d.score));
     const best = days.find((d) => d.score >= top - 0.75) as ActivitySpan;
-    const later = best.day !== 'Today' && best.day !== 'Tonight';
+    const later = best.dayKind !== 'today' && best.dayKind !== 'tonight';
     const timing = spanTiming(best, input.fmt.hour);
-    const readings = best.facts
-      .slice(0, 3)
-      .map((x) => x.text)
-      .join(', ');
-    const held = `${best.limiter ? LIMITER_TEXT[best.limiter] : 'Several things get in the way'} for the next day and a half`;
+    const readings = shortList(best.facts.slice(0, 3).map((x) => x.text));
+    const held = fill(w.held, { limiter: w.limiters[best.limiter ?? 'several'] });
     const poor = best.verdict === 'Poor';
-    const reason = poor ? `${held}. Least bad: ${timing}${readings ? `, ${readings}` : ''}.` : `Best ${timing}${readings ? `: ${readings}` : ''}.`;
-    const headline = poor ? held : timing.charAt(0).toUpperCase() + timing.slice(1);
+    const reason = poor
+      ? fill(readings ? w.leastBadWith : w.leastBad, { held, timing, facts: readings })
+      : fill(readings ? w.bestWith : w.best, { timing, facts: readings });
+    const headline = poor ? held : capitalise(timing);
     return { id, name, score: best.score, verdict: best.verdict, best, later, reason, headline, days, hours: chart };
   });
 }

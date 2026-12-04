@@ -70,7 +70,7 @@ export interface PageKeys {
   cpcb?: string | undefined;
 }
 
-async function fetchJson(url: string, timeoutMs = 9000): Promise<unknown> {
+export async function fetchJson(url: string, timeoutMs = 9000): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -120,7 +120,7 @@ async function fetchPageData(city: City, keys: PageKeys): Promise<PageData | nul
   const { latitude: lat, longitude: lon } = city;
   const forecastUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&hourly=${HOURLY.join(',')}&timezone=auto&timeformat=unixtime&forecast_days=7`;
+    `&hourly=${HOURLY.join(',')}&timezone=auto&timeformat=unixtime&forecast_days=14`;
   // The past day is there for India's AQI, which averages the last 24 hours.
   const airUrl =
     `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}` +
@@ -208,11 +208,27 @@ export function hourPoints(f: ForecastData, start = 0, count = Infinity): HourPo
 export function airQuality(air: AirData | null, fetchedAt: number): AirQuality | null {
   if (!air) return null;
   const h = air.hourly;
+  // The hour the data was fetched in gives the levels right now.
+  const nowSec = fetchedAt / 1000;
+  let i = -1;
+  for (let k = 0; k < h.time.length; k++) if ((h.time[k] ?? Infinity) <= nowSec) i = k;
+  const level = (series: (number | null)[] | undefined) => {
+    const v = i >= 0 ? series?.[i] : null;
+    return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
+  };
   return {
     fetchedAt,
     usAqi: air.current.us_aqi,
     europeanAqi: air.current.european_aqi,
-    pollutants: { pm2_5: null, pm10: null, ozone: null, nitrogenDioxide: null, sulphurDioxide: null, carbonMonoxide: null, dust: null },
+    pollutants: {
+      pm2_5: level(h.pm2_5),
+      pm10: level(h.pm10),
+      ozone: level(h.ozone),
+      nitrogenDioxide: level(h.nitrogen_dioxide),
+      sulphurDioxide: level(h.sulphur_dioxide),
+      carbonMonoxide: level(h.carbon_monoxide),
+      dust: null,
+    },
     pollen: null,
     hourly: {
       time: h.time,

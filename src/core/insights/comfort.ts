@@ -1,3 +1,4 @@
+import { t } from '../../i18n/active.ts';
 import type { Forecast, Pollutants } from '../weather/model.ts';
 
 export interface Level {
@@ -6,80 +7,62 @@ export interface Level {
   advice: string;
 }
 
+const level = ([label, advice]: readonly [string, string], tone: Level['tone']): Level => ({ label, tone, advice });
+
 export function uvLevel(uv: number): Level {
-  if (uv < 3) return { label: 'Low', tone: 'calm', advice: 'No protection needed for most people.' };
-  if (uv < 6) return { label: 'Moderate', tone: 'fair', advice: 'Sunglasses and SPF 30 if you are out for long.' };
-  if (uv < 8) return { label: 'High', tone: 'notable', advice: 'Seek shade around midday; SPF 30+ and a hat.' };
-  if (uv < 11) return { label: 'Very high', tone: 'high', advice: 'Unprotected skin can burn in under 20 minutes.' };
-  return { label: 'Extreme', tone: 'severe', advice: 'Avoid direct sun in the middle of the day.' };
+  const w = t().comfort.uv;
+  if (uv < 3) return level(w.low, 'calm');
+  if (uv < 6) return level(w.moderate, 'fair');
+  if (uv < 8) return level(w.high, 'notable');
+  if (uv < 11) return level(w.veryHigh, 'high');
+  return level(w.extreme, 'severe');
 }
 
 export function dewPointComfort(dewPoint: number): Level {
-  if (dewPoint < 10) return { label: 'Dry', tone: 'calm', advice: 'Crisp air; keep lips and skin moisturised.' };
-  if (dewPoint < 13) return { label: 'Comfortable', tone: 'calm', advice: 'Pleasant for most activities.' };
-  if (dewPoint < 16) return { label: 'Pleasant', tone: 'fair', advice: 'A touch of moisture, still comfortable.' };
-  if (dewPoint < 18) return { label: 'Slightly humid', tone: 'fair', advice: 'Noticeable on a brisk walk.' };
-  if (dewPoint < 21) return { label: 'Humid', tone: 'notable', advice: 'Sweat evaporates slowly; take it easy outdoors.' };
-  if (dewPoint < 24) return { label: 'Very humid', tone: 'high', advice: 'Sticky and tiring; hydrate often.' };
-  return { label: 'Oppressive', tone: 'severe', advice: 'Heat stress risk; limit strenuous activity.' };
+  const w = t().comfort.dew;
+  if (dewPoint < 10) return level(w.dry, 'calm');
+  if (dewPoint < 13) return level(w.comfortable, 'calm');
+  if (dewPoint < 16) return level(w.pleasant, 'fair');
+  if (dewPoint < 18) return level(w.slightlyHumid, 'fair');
+  if (dewPoint < 21) return level(w.humid, 'notable');
+  if (dewPoint < 24) return level(w.veryHumid, 'high');
+  return level(w.oppressive, 'severe');
 }
 
 export function visibilityLevel(metres: number): Level {
-  if (metres >= 20_000) return { label: 'Crystal clear', tone: 'calm', advice: 'Distant hills and skylines are sharp.' };
-  if (metres >= 10_000) return { label: 'Clear', tone: 'calm', advice: 'Good visibility for driving and views.' };
-  if (metres >= 5_000) return { label: 'Moderate', tone: 'fair', advice: 'Some haze softens the distance.' };
-  if (metres >= 1_000) return { label: 'Poor', tone: 'notable', advice: 'Use dipped headlights and allow extra time.' };
-  return { label: 'Very poor', tone: 'high', advice: 'Fog: drive slowly with fog lights on.' };
+  const w = t().comfort.visibility;
+  if (metres >= 20_000) return level(w.crystal, 'calm');
+  if (metres >= 10_000) return level(w.clear, 'calm');
+  if (metres >= 5_000) return level(w.moderate, 'fair');
+  if (metres >= 1_000) return level(w.poor, 'notable');
+  return level(w.veryPoor, 'high');
 }
 
-const BEAUFORT: [number, string][] = [
-  [1, 'Calm'],
-  [6, 'Light air'],
-  [12, 'Light breeze'],
-  [20, 'Gentle breeze'],
-  [29, 'Moderate breeze'],
-  [39, 'Fresh breeze'],
-  [50, 'Strong breeze'],
-  [62, 'Near gale'],
-  [75, 'Gale'],
-  [89, 'Strong gale'],
-  [103, 'Storm'],
-  [118, 'Violent storm'],
-];
+/** Upper wind speed (km/h) of Beaufort forces 0 to 11; anything faster is force 12. */
+const BEAUFORT_LIMITS = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
 
 export function beaufort(kmh: number): { force: number; label: string } {
-  const index = BEAUFORT.findIndex(([limit]) => kmh < limit);
-  if (index === -1) return { force: 12, label: 'Hurricane force' };
-  return { force: index, label: BEAUFORT[index]?.[1] ?? 'Calm' };
+  const index = BEAUFORT_LIMITS.findIndex((limit) => kmh < limit);
+  const force = index === -1 ? 12 : index;
+  return { force, label: t().comfort.beaufort[force] ?? '' };
 }
 
 const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-const COMPASS_NAMES: Record<string, string> = {
-  N: 'north',
-  NNE: 'north-northeast',
-  NE: 'northeast',
-  ENE: 'east-northeast',
-  E: 'east',
-  ESE: 'east-southeast',
-  SE: 'southeast',
-  SSE: 'south-southeast',
-  S: 'south',
-  SSW: 'south-southwest',
-  SW: 'southwest',
-  WSW: 'west-southwest',
-  W: 'west',
-  WNW: 'west-northwest',
-  NW: 'northwest',
-  NNW: 'north-northwest',
-};
+const compassIndex = (degrees: number) => Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16;
 
-export function compassPoint(degrees: number): string {
-  const index = Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16;
-  return COMPASS[index] ?? 'N';
+/** The compass point as a fixed code ("NE"), for logic and the assistant's data. */
+export function compassCode(degrees: number): string {
+  return COMPASS[compassIndex(degrees)] ?? 'N';
 }
 
+/** The compass point as shown: "NE", or its local abbreviation. */
+export function compassPoint(degrees: number): string {
+  return t().comfort.compass[compassIndex(degrees)] ?? compassCode(degrees);
+}
+
+/** The compass point in words: "northeast". */
 export function compassName(degrees: number): string {
-  return COMPASS_NAMES[compassPoint(degrees)] ?? 'north';
+  return t().comfort.compassNames[compassIndex(degrees)] ?? '';
 }
 
 export type PressureTrend = 'rising' | 'falling' | 'steady';
@@ -97,44 +80,30 @@ export function pressureTrend(forecast: Forecast, index: number): { trend: Press
 }
 
 export function pressureMeaning(hpa: number, trend: PressureTrend): string {
-  if (trend === 'falling') return hpa < 1005 ? 'Falling fast: unsettled weather is likely on the way.' : 'Slowly falling: clouds may build later.';
-  if (trend === 'rising') return 'Rising: conditions are settling.';
-  return hpa > 1020 ? 'High and steady: settled weather.' : hpa < 1000 ? 'Low and steady: changeable conditions.' : 'Steady: little change expected.';
+  const w = t().comfort.pressure;
+  if (trend === 'falling') return hpa < 1005 ? w.fallingFast : w.falling;
+  if (trend === 'rising') return w.rising;
+  return hpa > 1020 ? w.high : hpa < 1000 ? w.low : w.steady;
 }
 
 export function feelsLikeReason(temperature: number, feelsLike: number, humidity: number, wind: number): string {
   const diff = feelsLike - temperature;
-  if (diff >= 2 && humidity >= 50) return 'Humidity is making it feel warmer than it is.';
-  if (diff >= 2) return 'Strong sun is making it feel warmer.';
-  if (diff <= -2 && wind >= 15) return 'Wind is making it feel colder than it is.';
-  if (diff <= -2) return 'Damp air is making it feel cooler.';
-  return 'Feels close to the actual temperature.';
-}
-
-export interface AqiInfo extends Level {
-  color: string;
-  /** 0–1 position on a 0–300+ scale for gauges. */
-  position: number;
-}
-
-export function aqiInfo(usAqi: number): AqiInfo {
-  const position = Math.min(1, usAqi / 300);
-  if (usAqi <= 50) return { label: 'Good', tone: 'calm', color: '#7fd1a0', position, advice: 'Air is clean; enjoy time outside.' };
-  if (usAqi <= 100) return { label: 'Moderate', tone: 'fair', color: '#f0d26e', position, advice: 'Fine for most; unusually sensitive people may notice it.' };
-  if (usAqi <= 150) return { label: 'Unhealthy for sensitive groups', tone: 'notable', color: '#f5a65d', position, advice: 'Children, older adults and people with asthma should limit long exertion outdoors.' };
-  if (usAqi <= 200) return { label: 'Unhealthy', tone: 'high', color: '#ef7470', position, advice: 'Reduce outdoor exercise; consider an N95 mask outside.' };
-  if (usAqi <= 300) return { label: 'Very unhealthy', tone: 'severe', color: '#b680d8', position, advice: 'Stay indoors with windows closed where possible.' };
-  return { label: 'Hazardous', tone: 'severe', color: '#a2506a', position, advice: 'Health alert: avoid all outdoor activity.' };
+  const w = t().comfort.feels;
+  if (diff >= 2 && humidity >= 50) return w.humid;
+  if (diff >= 2) return w.sun;
+  if (diff <= -2 && wind >= 15) return w.wind;
+  if (diff <= -2) return w.damp;
+  return w.close;
 }
 
 const WHO_24H: Record<keyof Pollutants, { limit: number; label: string }> = {
   pm2_5: { limit: 15, label: 'PM2.5' },
   pm10: { limit: 45, label: 'PM10' },
-  ozone: { limit: 100, label: 'Ozone' },
+  ozone: { limit: 100, label: 'ozone' },
   nitrogenDioxide: { limit: 25, label: 'NO₂' },
   sulphurDioxide: { limit: 40, label: 'SO₂' },
   carbonMonoxide: { limit: 4000, label: 'CO' },
-  dust: { limit: 50, label: 'Dust' },
+  dust: { limit: 50, label: 'dust' },
 };
 
 export interface PollutantReading {
@@ -150,7 +119,8 @@ export function pollutantReadings(pollutants: Pollutants): PollutantReading[] {
     .map((key) => {
       const value = pollutants[key];
       const meta = WHO_24H[key];
-      return value === null ? null : { key, label: meta.label, value, ratio: value / meta.limit };
+      const label = meta.label === 'ozone' ? t().comfort.ozone : meta.label === 'dust' ? t().comfort.dust : meta.label;
+      return value === null ? null : { key, label, value, ratio: value / meta.limit };
     })
     .filter((r): r is PollutantReading => r !== null);
 }

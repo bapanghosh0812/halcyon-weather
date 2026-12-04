@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fillSeries, roundCoord, searchPlaces } from './api.ts';
+import { fillSeries, reverseGeocode, roundCoord, searchPlaces } from './api.ts';
 import { conditionLabel, iconFor, skyGroup } from './codes.ts';
 import { dayIndexAt, hourIndexAt, hoursOfDay } from './derive.ts';
 import { convert, defaultUnits, fmtPrecip, fmtPressure, fmtTemp, fmtWind } from './units.ts';
@@ -87,6 +87,35 @@ describe('place search', () => {
     const places = await searchPlaces('Bidhannagar');
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('geocoding-api.open-meteo.com');
     expect(places[0]).toMatchObject({ id: 'osm:3', name: 'Bidhannagar', region: 'West Bengal' });
+  });
+
+  it('names the current location by its neighbourhood, with the town and state as context', async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      String(url).includes('bigdatacloud')
+        ? json({ locality: 'Bidhannagar', city: 'Kolkata', principalSubdivision: 'West Bengal', countryName: 'India', countryCode: 'in' })
+        : json({ address: { suburb: 'Sector V', neighbourhood: 'GP Block', city: 'Bidhannagar' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const place = await reverseGeocode(22.5731, 88.4342);
+    expect(place).toMatchObject({ id: 'gps', name: 'Sector V', region: 'Bidhannagar, Kolkata, West Bengal', country: 'India', countryCode: 'IN' });
+    // Both services get the rounded spot, never the exact one.
+    for (const [url] of fetchMock.mock.calls as unknown as [string][]) expect(url).not.toContain('22.5731');
+  });
+
+  it('keeps the town name when the neighbourhood lookup fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (String(url).includes('bigdatacloud') ? json({ locality: 'Mumbai', city: 'Mumbai', principalSubdivision: 'Maharashtra' }) : new Response('busy', { status: 503 }))),
+    );
+    expect(await reverseGeocode(19.12, 72.847)).toMatchObject({ name: 'Mumbai', region: 'Maharashtra' });
+  });
+
+  it('still names the spot when only the neighbourhood lookup answers', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (String(url).includes('bigdatacloud') ? new Response('down', { status: 500 }) : json({ address: { suburb: 'Andheri West' } }))),
+    );
+    expect(await reverseGeocode(19.121, 72.848)).toMatchObject({ name: 'Andheri West' });
   });
 
   it('rejects malformed coordinates from the geocoder', async () => {

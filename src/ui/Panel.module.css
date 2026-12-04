@@ -19,6 +19,8 @@
 
 .head {
   display: flex;
+  /* A long title (large text, long languages) pushes the small buttons to the next line, not off the card. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s2);
@@ -27,6 +29,8 @@
 }
 
 .title {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--text-2);
   font-size: var(--fs-sm);
   font-weight: 560;

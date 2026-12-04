@@ -9,6 +9,8 @@ import { nearestCpcb, readCpcb, withBudget, type CpcbStation } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
 import { recordServerError } from './usage.ts';
+import { fill, t } from '../../src/i18n/active.ts';
+import { inUserLanguage } from './dictionaries.ts';
 
 /**
  * Opt-in weather alerts over Web Push.
@@ -124,7 +126,7 @@ export async function handleNotifyRequest(request: Request, { env, store = jsonS
       // Confirms delivery end to end, and drops a subscription that cannot receive.
       const result = await sendPush(
         record,
-        { title: 'Alerts are on', body: `Halcyon will keep an eye on the sky over ${record.place.name} and only speak up when it matters.`, tag: 'welcome', url: '/?tab=today' },
+        inUserLanguage(record.language, () => ({ title: t().push.welcomeTitle, body: fill(t().push.welcomeBody, { place: record.place.name }), tag: 'welcome', url: '/?tab=today' })),
         { ttl: 600, urgency: 'normal', topic: 'welcome' },
         vapid,
       );
@@ -200,7 +202,8 @@ export async function runAlerts(
       const data: AlertData | null = await load(latitude, longitude, official);
       if (!data) return;
       for (const [key, record] of members) {
-        const { notifications, state } = planAlerts({
+        // Written in the language the subscriber reads Halcyon in.
+        const { notifications, state } = inUserLanguage(record.language, () => planAlerts({
           placeName: record.place.name,
           countryCode: record.place.countryCode,
           prefs: record.prefs,
@@ -209,7 +212,7 @@ export async function runAlerts(
           state: record.state ?? emptyAlertState(),
           data,
           now,
-        });
+        }));
         let gone = false;
         for (const n of notifications) {
           const result = await sendPush(record, { title: n.title, body: n.body, tag: n.tag, url: n.url }, { ttl: n.ttl, urgency: n.urgency, topic: n.tag }, vapid);

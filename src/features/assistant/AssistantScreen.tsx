@@ -24,23 +24,23 @@ import { useHaptics } from '@/hooks/useDevice.ts';
 import { useDictation, useSpeaker } from '@/hooks/useSpeech.ts';
 import { useChat, type ChatMessage } from '@/state/chat.ts';
 import { useNav } from '@/state/nav.ts';
-import { usePrefs } from '@/state/prefs.ts';
+import { replyLanguage, usePrefs } from '@/state/prefs.ts';
 import { toast } from '@/ui/toast-store.ts';
 import robot from '@/assets/halcyon-ai-192.png';
 import { RichText } from './RichText.tsx';
 import styles from './Assistant.module.css';
+import type { Dict } from '@/i18n/en.ts';
+import { useLang, useT } from '@/i18n/react.ts';
 
-const TOOLS: { label: string; prompt: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
-  { label: 'Outfit', prompt: 'What should I wear today?', Icon: Shirt },
-  { label: 'Umbrella', prompt: 'Do I need an umbrella today?', Icon: Umbrella },
-  { label: 'Commute', prompt: 'Any weather hazards for my commute?', Icon: Car },
-  { label: 'Workout', prompt: 'When is the best time for a run today?', Icon: Bike },
-  { label: 'Photo light', prompt: 'When is the best light for photography today?', Icon: Camera },
-  { label: 'Stargazing', prompt: 'Is tonight good for stargazing?', Icon: Telescope },
-  { label: 'Air', prompt: 'Is the air safe for exercise today?', Icon: Wind },
+const TOOLS: { id: keyof Dict['assistant']['tools']; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  { id: 'outfit', Icon: Shirt },
+  { id: 'umbrella', Icon: Umbrella },
+  { id: 'commute', Icon: Car },
+  { id: 'workout', Icon: Bike },
+  { id: 'photo', Icon: Camera },
+  { id: 'stars', Icon: Telescope },
+  { id: 'air', Icon: Wind },
 ];
-
-const STARTERS = ['How does my weekend look?', 'Plan a perfect evening outdoors', 'Explain today’s weather like a meteorologist', 'Will it be colder tomorrow?'];
 
 function Orb({ active }: { active: boolean }) {
   return <img src={robot} alt="" width={46} height={46} decoding="async" className={active ? `${styles.orb} ${styles.orbActive}` : styles.orb} />;
@@ -48,6 +48,7 @@ function Orb({ active }: { active: boolean }) {
 
 function Message({ message, speakingId, onSpeak, onFollowUp, isLast }: { message: ChatMessage; speakingId: string | null; onSpeak: (m: ChatMessage) => void; onFollowUp: (q: string) => void; isLast: boolean }) {
   const [copied, setCopied] = useState(false);
+  const w = useT().assistant;
   if (message.role === 'user') {
     return (
       <li className={styles.userRow}>
@@ -58,25 +59,25 @@ function Message({ message, speakingId, onSpeak, onFollowUp, isLast }: { message
   const streaming = message.status === 'streaming';
   return (
     <li className={styles.assistantRow}>
-      {message.content ? <RichText text={message.content} className={styles.assistant} /> : <span className={styles.typing} aria-label="Halcyon is thinking"><i /><i /><i /></span>}
+      {message.content ? <RichText text={message.content} className={styles.assistant} /> : <span className={styles.typing} aria-label={w.thinking}><i /><i /><i /></span>}
       {!streaming && message.content ? (
         <div className={styles.meta}>
-          <span className={styles.source}>{message.source === 'cloud' ? 'Cloud AI' : 'On-device'}</span>
+          <span className={styles.source}>{message.source === 'cloud' ? w.cloud : w.device}</span>
           {message.placeName ? <span className={styles.metaPlace}>{message.placeName}</span> : null}
-          <button type="button" className={styles.metaButton} onClick={() => onSpeak(message)} aria-label={speakingId === message.id ? 'Stop reading' : 'Read aloud'}>
+          <button type="button" className={styles.metaButton} onClick={() => onSpeak(message)} aria-label={speakingId === message.id ? w.stopReading : w.readAloud}>
             {speakingId === message.id ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
           </button>
           <button
             type="button"
             className={styles.metaButton}
-            aria-label="Copy answer"
+            aria-label={w.copy}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(message.content);
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1400);
               } catch {
-                toast('Copy isn’t available here');
+                toast(w.copyUnavailable);
               }
             }}
           >
@@ -106,7 +107,11 @@ export function AssistantScreen() {
   const consumePrompt = useNav((s) => s.consumePrompt);
   const openSheet = useNav((s) => s.openSheet);
   const haptic = useHaptics();
-  const speaker = useSpeaker(ai.language);
+  const lang = useLang();
+  const words = useT();
+  const w = words.assistant;
+  const voice = replyLanguage(ai, lang);
+  const speaker = useSpeaker(voice);
   const [draft, setDraft] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -120,7 +125,7 @@ export function AssistantScreen() {
     void send(value);
   };
 
-  const dictation = useDictation(ai.language, (text) => submit(text));
+  const dictation = useDictation(voice, (text) => submit(text));
 
   // Questions queued from elsewhere in the app ("Ask Halcyon" buttons).
   useEffect(() => {
@@ -157,14 +162,14 @@ export function AssistantScreen() {
   const remaining = AI_LIMITS.maxMessageChars - draft.length;
 
   return (
-    <section className={styles.screen} aria-label="Halcyon AI">
+    <section className={styles.screen} aria-label={w.title}>
       <header className={styles.header}>
         <Orb active={busy} />
         <div className={styles.heading}>
-          <h1 className={styles.title}>Halcyon AI</h1>
+          <h1 className={styles.title}>{w.title}</h1>
           <p className={styles.status}>
             <span className={mode === 'cloud' ? styles.dotCloud : styles.dotDevice} aria-hidden="true" />
-            {mode === 'cloud' ? 'Cloud AI with live forecast context' : cloudConfigured && !ai.cloud ? 'On-device only (cloud AI off in Settings)' : 'On-device intelligence, works offline'}
+            {mode === 'cloud' ? w.statusCloud : cloudConfigured && !ai.cloud ? w.statusCloudOff : w.statusDevice}
           </p>
         </div>
         <div className={styles.actions}>
@@ -176,9 +181,9 @@ export function AssistantScreen() {
                 stop();
                 speaker.stop();
                 clear();
-                toast('Conversation cleared');
+                toast(w.cleared);
               }}
-              aria-label="Clear conversation"
+              aria-label={w.clear}
             >
               <Trash2 aria-hidden="true" />
             </button>
@@ -187,34 +192,33 @@ export function AssistantScreen() {
             type="button"
             className={empty ? styles.report : `${styles.report} ${styles.reportCompact}`}
             onClick={() => openSheet({ kind: 'report' })}
-            aria-label="Report an issue"
+            aria-label={w.reportIssue}
           >
             <Flag aria-hidden="true" />
-            <span>Report</span>
+            <span>{w.report}</span>
           </button>
         </div>
       </header>
 
-      <div className={styles.tools} role="toolbar" aria-label="Quick questions">
-        {TOOLS.map(({ label, prompt, Icon }) => (
-          <button key={label} type="button" className={styles.tool} onClick={() => submit(prompt)} disabled={busy}>
-            <Icon aria-hidden="true" />
-            {label}
-          </button>
-        ))}
+      <div className={styles.tools} role="toolbar" aria-label={w.quick}>
+        {TOOLS.map(({ id, Icon }) => {
+          const [label, prompt] = w.tools[id];
+          return (
+            <button key={id} type="button" className={styles.tool} onClick={() => submit(prompt)} disabled={busy}>
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       <div ref={listRef} className={styles.thread} aria-live="polite" aria-busy={busy}>
         {empty ? (
           <div className={styles.welcome}>
-            <p className={styles.welcomeTitle}>Ask anything about the sky.</p>
-            <p className={styles.welcomeText}>
-              {hasWeather
-                ? 'I read the live forecast for your location, so answers are specific to you: what to wear, when it will rain, the best hour for a run.'
-                : 'Choose a location first, then ask me what to wear, when it will rain or the best hour for a run.'}
-            </p>
+            <p className={styles.welcomeTitle}>{w.welcomeTitle}</p>
+            <p className={styles.welcomeText}>{hasWeather ? w.welcomeText : w.welcomeNoPlace}</p>
             <div className={styles.starters}>
-              {STARTERS.map((q) => (
+              {w.starters.map((q) => (
                 <button key={q} type="button" className={styles.starter} onClick={() => submit(q)}>
                   {q}
                 </button>
@@ -238,7 +242,7 @@ export function AssistantScreen() {
         }}
       >
         <label htmlFor="halcyon-ask" className="visually-hidden">
-          Ask Halcyon
+          {w.ask}
         </label>
         <textarea
           id="halcyon-ask"
@@ -247,7 +251,7 @@ export function AssistantScreen() {
           rows={1}
           value={dictation.listening ? dictation.interim || draft : draft}
           maxLength={AI_LIMITS.maxMessageChars}
-          placeholder={dictation.listening ? 'Listening…' : 'Ask about rain, outfits, plans…'}
+          placeholder={dictation.listening ? w.listening : w.placeholder}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -264,7 +268,7 @@ export function AssistantScreen() {
             type="button"
             className={dictation.listening ? `${styles.mic} ${styles.micOn}` : styles.mic}
             onClick={() => (dictation.listening ? dictation.stop() : dictation.start())}
-            aria-label={dictation.listening ? 'Stop voice input' : 'Ask with your voice'}
+            aria-label={dictation.listening ? w.stopVoice : w.voice}
             aria-pressed={dictation.listening}
             disabled={busy}
           >
@@ -272,11 +276,11 @@ export function AssistantScreen() {
           </button>
         ) : null}
         {busy ? (
-          <button type="button" className={styles.send} onClick={stop} aria-label="Stop answering">
+          <button type="button" className={styles.send} onClick={stop} aria-label={w.stopAnswer}>
             <Square aria-hidden="true" />
           </button>
         ) : (
-          <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Send question">
+          <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label={w.send}>
             <ArrowUp aria-hidden="true" />
           </button>
         )}

@@ -30,7 +30,8 @@ export type Sheet =
   | { kind: 'report' }
   | { kind: 'activity'; id: ActivityId }
   | { kind: 'activities' }
-  | { kind: 'rainmap' };
+  | { kind: 'rainmap' }
+  | { kind: 'language' };
 
 interface NavState {
   tab: Tab;

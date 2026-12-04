@@ -1,10 +1,13 @@
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { LazyMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { RequestFailure } from '@/core/lib/http.ts';
 
 const PERSISTED_QUERIES = new Set(['forecast', 'air', 'snapshots']);
+
+const loadMotion = () => import('@/ui/motionFeatures.ts').then((module) => module.default);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,7 +53,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
         },
       }}
     >
-      {children}
+      {/* Animations load right after the first paint; `strict` keeps the full engine out of the first download. */}
+      <LazyMotion features={loadMotion} strict>
+        {children}
+      </LazyMotion>
     </PersistQueryClientProvider>
   );
 }

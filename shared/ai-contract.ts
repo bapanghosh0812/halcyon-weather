@@ -14,6 +14,7 @@ import {
   string,
   type Infer,
 } from './schema.ts';
+import { LANG_INFO, LANGS, type Lang } from './langs.ts';
 
 export const AI_ENDPOINT = '/api/ai';
 
@@ -28,21 +29,16 @@ export const AI_LIMITS = {
 } as const;
 
 export const AI_TONES = ['concise', 'warm', 'poetic'] as const;
-export const AI_LANGUAGES = ['en', 'hi', 'hinglish', 'bn', 'es', 'fr', 'de', 'ar', 'ja'] as const;
+/** Every app language, plus Hinglish (Hindi in Roman script) for the assistant. */
+export type AiLanguage = Lang | 'hinglish';
+export const AI_LANGUAGES: readonly AiLanguage[] = [...LANGS, 'hinglish'];
 
 export type AiTone = (typeof AI_TONES)[number];
-export type AiLanguage = (typeof AI_LANGUAGES)[number];
 
+/** Each reply language in its own name, for the language menu. */
 export const AI_LANGUAGE_LABELS: Record<AiLanguage, string> = {
-  en: 'English',
-  hi: 'हिन्दी (Hindi)',
+  ...(Object.fromEntries(LANGS.map((lang) => [lang, LANG_INFO[lang].name])) as Record<Lang, string>),
   hinglish: 'Hinglish',
-  bn: 'বাংলা (Bengali)',
-  es: 'Español',
-  fr: 'Français',
-  de: 'Deutsch',
-  ar: 'العربية',
-  ja: '日本語',
 };
 
 const temperature = number({ min: -150, max: 150 });
@@ -115,7 +111,7 @@ export const weatherContextSchema = object({
   moon: optional(label(40)),
   hours: array(hourSchema, { max: AI_LIMITS.maxHours }),
   days: array(daySchema, { max: AI_LIMITS.maxDays }),
-  alerts: array(label(140), { max: AI_LIMITS.maxAlerts }),
+  alerts: array(label(240), { max: AI_LIMITS.maxAlerts }),
   /** The app's own activity planner: each plan's best time and the readings then. */
   plans: optional(array(label(220), { max: AI_LIMITS.maxPlans })),
   /** The air quality forecast in one line. */

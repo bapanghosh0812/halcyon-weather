@@ -16,7 +16,8 @@ describe('release notes', () => {
   it('list each release once, newest first, with a date and at least one change', () => {
     CHANGELOG.forEach((release, i) => {
       expect(release.version).toMatch(/^\d+\.\d+\.\d+$/);
-      expect(release.date).toMatch(/^\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/);
+      expect(release.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Number.isNaN(Date.parse(release.date))).toBe(false);
       expect(release.items.length).toBeGreaterThan(0);
       const next = CHANGELOG[i + 1];
       if (next) expect(newer(release.version, next.version)).toBe(true);

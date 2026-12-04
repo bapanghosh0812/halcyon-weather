@@ -8,6 +8,7 @@ import { TABS, useNav, type Tab } from '@/state/nav.ts';
 import { toast } from '@/ui/toast-store.ts';
 import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
+import { activeLang, fill, t } from '@/i18n/active.ts';
 
 /** Whether this deployment can send alerts, and the key browsers subscribe with. */
 export function useNotifyStatus() {
@@ -31,10 +32,10 @@ export function alertTarget(place: Place, prefs: ReturnType<typeof usePrefs.getS
     prefs: choices,
     temperatureUnit: prefs.units.temperature,
     aqiScale: prefs.aqiScale,
+    language: prefs.language,
   };
 }
 
-const UNREACHABLE = 'Can’t reach Halcyon’s server right now. Check your connection and try again.';
 
 export type TurnOnResult = { ok: true; placeName: string } | { ok: false; reason: 'unavailable' | 'denied' | 'dismissed' | 'error'; message: string };
 
@@ -44,11 +45,12 @@ export type TurnOnResult = { ok: true; placeName: string } | { ok: false; reason
  */
 export async function turnOnAlerts(knownKey: string | undefined, { all = false } = {}): Promise<TurnOnResult> {
   const support = alertsSupport();
-  if (support === 'unsupported') return { ok: false, reason: 'unavailable', message: 'This browser can’t show notifications.' };
-  if (support === 'needs-install') return { ok: false, reason: 'unavailable', message: 'On iPhone, add Halcyon to your Home Screen first, then turn alerts on in Settings.' };
+  const w = t().alertsOn;
+  if (support === 'unsupported') return { ok: false, reason: 'unavailable', message: w.unsupported };
+  if (support === 'needs-install') return { ok: false, reason: 'unavailable', message: w.needsInstall };
   const places = usePlaces.getState();
   const place = places.gps ?? places.saved[0] ?? null;
-  if (!place) return { ok: false, reason: 'unavailable', message: 'Add a place or use your location first, so Halcyon knows where to watch.' };
+  if (!place) return { ok: false, reason: 'unavailable', message: w.noPlace };
   let publicKey = knownKey;
   if (!publicKey) {
     // The status check hasn't answered yet (or failed): ask the server once more, right now.
@@ -56,10 +58,10 @@ export async function turnOnAlerts(knownKey: string | undefined, { all = false }
       const status = await fetchNotifyStatus();
       publicKey = status.enabled ? status.publicKey : undefined;
     } catch (error) {
-      if (error instanceof StatusUnavailable) return { ok: false, reason: 'error', message: UNREACHABLE };
+      if (error instanceof StatusUnavailable) return { ok: false, reason: 'error', message: w.unreachable };
       throw error;
     }
-    if (!publicKey) return { ok: false, reason: 'unavailable', message: 'Alerts aren’t available on this server yet.' };
+    if (!publicKey) return { ok: false, reason: 'unavailable', message: w.notOnServer };
   }
 
   const current = usePrefs.getState();
@@ -73,9 +75,11 @@ export async function turnOnAlerts(knownKey: string | undefined, { all = false }
     return { ok: true, placeName: place.name };
   } catch (error) {
     const detail = error instanceof Error ? error.message : '';
-    if (detail === 'denied') return { ok: false, reason: 'denied', message: 'Notifications are blocked for Halcyon. Allow them in your browser or phone settings, then try again.' };
-    if (detail === 'dismissed') return { ok: false, reason: 'dismissed', message: 'Alerts stay off until you allow notifications.' };
-    return { ok: false, reason: 'error', message: detail || 'Alerts couldn’t be turned on. Please try again.' };
+    if (detail === 'denied') return { ok: false, reason: 'denied', message: w.blocked };
+    if (detail === 'dismissed') return { ok: false, reason: 'dismissed', message: w.dismissed };
+    if (detail === 'not-ready') return { ok: false, reason: 'error', message: w.notReady };
+    // The server's own explanation is in English; everyone else gets the general one.
+    return { ok: false, reason: 'error', message: activeLang() === 'en' && detail ? detail : w.failed };
   }
 }
 
@@ -169,7 +173,7 @@ export function useAlertsOnOpen(): void {
       void turnOnAlerts(publicKey, { all: true }).then((result) => {
         if (result.ok) {
           useAlertsReminder.getState().setVisible(false);
-          toast(`Alerts are on for ${result.placeName}. Change them any time in Settings.`, 'success');
+          toast(fill(t().reminder.on, { place: result.placeName }), 'success');
         } else if (result.reason === 'error') {
           // Permission was given but the subscription failed: say so instead of failing silently.
           toast(result.message, 'warning');

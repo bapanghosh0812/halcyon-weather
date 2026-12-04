@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { AI_LANGUAGES, AI_TONES, type AiLanguage, type AiTone } from '@shared/ai-contract.ts';
+import { LANGS, type Lang } from '@shared/langs.ts';
 import { array, boolean, literal, nullable, number, object, optional, string } from '@shared/schema.ts';
 import { ACTIVITY_IDS, DEFAULT_ACTIVITIES, type ActivityId } from '@/core/insights/activities.ts';
 import { defaultUnits, type UnitPrefs } from '@/core/weather/units.ts';
@@ -23,11 +24,16 @@ export interface AlertsPrefs {
 export interface AiPrefs {
   cloud: boolean;
   tone: AiTone;
-  language: AiLanguage;
+  /** The assistant's reply language; `app` follows the app's language. */
+  language: AiLanguage | 'app';
   speakReplies: boolean;
 }
 
 interface PrefsData {
+  /** The language the app is shown in. English until the user picks another. */
+  language: Lang;
+  /** The one-time offer to switch to the phone's language has been answered or shown. */
+  languageOffered: boolean;
   units: UnitPrefs;
   /** True once the user picks units themselves; until then they follow the location's country. */
   unitsCustomized: boolean;
@@ -61,6 +67,8 @@ interface PrefsData {
 }
 
 interface PrefsActions {
+  setLanguage: (language: Lang) => void;
+  markLanguageOffered: () => void;
   setUnits: (patch: Partial<UnitPrefs>) => void;
   applyRegionalUnits: (countryCode: string | undefined) => void;
   setTheme: (theme: ThemePref) => void;
@@ -86,6 +94,8 @@ interface PrefsActions {
 }
 
 const defaults = (): PrefsData => ({
+  language: 'en',
+  languageOffered: false,
   units: defaultUnits(),
   unitsCustomized: false,
   theme: 'device',
@@ -95,7 +105,7 @@ const defaults = (): PrefsData => ({
   motion: 'system',
   haptics: true,
   autoLocate: true,
-  ai: { cloud: true, tone: 'warm', language: 'en', speakReplies: false },
+  ai: { cloud: true, tone: 'warm', language: 'app', speakReplies: false },
   alerts: { enabled: false, briefs: true, rain: true, severe: true, air: true },
   alertsSynced: null,
   alertsOfferedAt: null,
@@ -109,6 +119,8 @@ const defaults = (): PrefsData => ({
 });
 
 const prefsSchema = object({
+  language: optional(literal(...LANGS)),
+  languageOffered: optional(boolean),
   units: object({
     temperature: literal('c', 'f'),
     wind: literal('kmh', 'mph', 'ms', 'kn'),
@@ -128,7 +140,7 @@ const prefsSchema = object({
   ai: object({
     cloud: boolean,
     tone: literal(...AI_TONES),
-    language: literal(...AI_LANGUAGES),
+    language: literal('app', ...AI_LANGUAGES),
     speakReplies: boolean,
   }),
   alerts: optional(object({ enabled: boolean, briefs: boolean, rain: boolean, severe: boolean, air: boolean })),
@@ -149,6 +161,8 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
   persist(
     (set) => ({
       ...defaults(),
+      setLanguage: (language) => set({ language, languageOffered: true }),
+      markLanguageOffered: () => set({ languageOffered: true }),
       setUnits: (patch) => set((s) => ({ units: { ...s.units, ...patch }, unitsCustomized: true })),
       applyRegionalUnits: (countryCode) =>
         set((s) => (s.unitsCustomized || !countryCode ? s : { units: defaultUnits(`en-${countryCode.toUpperCase()}`) })),
@@ -176,13 +190,22 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
           return next.length ? { activities: next } : s;
         }),
       markTipSeen: (id) => set((s) => (s.seenTips.includes(id) ? s : { seenTips: [...s.seenTips, id].slice(-50) })),
-      reset: () => set(defaults()),
+      // Erasing settings keeps the language: the person still reads the app in it.
+      reset: () => set((s) => ({ ...defaults(), language: s.language, languageOffered: true })),
     }),
     {
       name: 'halcyon.prefs',
-      version: 1,
+      version: 2,
+      // Before 2.0 the assistant's language defaulted to English; it now follows the app.
+      migrate: (stored, version) => {
+        const state = stored as PrefsData;
+        if (version < 2 && state.ai?.language === 'en') state.ai = { ...state.ai, language: 'app' };
+        return state;
+      },
       storage: validatedStorage(prefsSchema),
-      partialize: ({ units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, alertsOfferedAt, alertsOptedOut, onboarded, seenTips, installDismissedAt, installBannerHiddenAt, usageStats, activities }) => ({
+      partialize: ({ language, languageOffered, units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, alertsOfferedAt, alertsOptedOut, onboarded, seenTips, installDismissedAt, installBannerHiddenAt, usageStats, activities }) => ({
+        language,
+        languageOffered,
         units,
         unitsCustomized,
         theme,
@@ -207,6 +230,11 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
     },
   ),
 );
+
+/** The language the assistant replies in: its own choice, or the app's language. */
+export function replyLanguage(ai: Pick<AiPrefs, 'language'>, appLanguage: Lang): AiLanguage {
+  return ai.language === 'app' ? appLanguage : ai.language;
+}
 
 /** The chosen plans that this version knows, in the planner's order; the defaults if none are left. */
 export function knownActivities(stored: readonly string[] | undefined): ActivityId[] {

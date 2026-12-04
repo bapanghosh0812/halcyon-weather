@@ -112,7 +112,8 @@
 .examples p {
   justify-self: start;
   padding: 10px 16px;
-  border-radius: 18px 18px 18px 6px;
+  border-radius: 18px;
+  border-end-start-radius: 6px;
   background: var(--fill-2);
   box-shadow: inset 0 0 0 1px var(--hairline);
 }
@@ -168,4 +169,63 @@
 .actions {
   display: grid;
   gap: var(--s3);
+}
+
+/* Language: the phone's own language offered first, then the full list. */
+.language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+
+.offer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.offer svg,
+.languagePick svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.offer:focus-visible,
+.languagePick:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.languagePick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
+  color: var(--text-2);
+}
+
+.languagePick select {
+  min-height: 42px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.languagePick select:focus {
+  outline: none;
 }

@@ -3,6 +3,7 @@ import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearestCpcb, readCpcb,
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
 import { recordServerError } from './usage.ts';
+import { describeSachet, inIndia, inUnitedStates, nwsWarnings, readSachetIndex, refreshSachet, sachetNeedsRefresh, warningsAt } from './warnings.ts';
 
 const METAR_URL = 'https://aviationweather.gov/api/data/metar';
 const WAQI_URL = 'https://api.waqi.info';
@@ -221,19 +222,26 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     const localDev = env.HALCYON_LOCAL_DEV === 'true';
     // Production reads the snapshot the scheduled job keeps fresh (alongside the other lookups, with time
     // for a cold start); local development downloads directly.
-    const [cpcbState, metar, air, devStations] = await Promise.all([
+    const india = inIndia(rLat, rLon);
+    const relay = { relayUrl: env.CPCB_RELAY_URL, relayKey: cpcbKey };
+    const [cpcbState, metar, air, devStations, sachet, nws] = await Promise.all([
       cpcbKey && !localDev ? withBudget(readCpcb(), 6000) : Promise.resolve(null),
       metarReports(rLat, rLon),
       token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null),
       cpcbKey && localDev ? cpcbForLocalDev(cpcbKey) : Promise.resolve(null),
+      // Official warnings: India's index is kept by a scheduled job (built on the spot in local development).
+      india ? withBudget(readSachetIndex().then((index) => (!localDev || (index && !sachetNeedsRefresh(index)) ? index : refreshSachet(relay))), localDev ? 25_000 : 4000) : Promise.resolve(null),
+      inUnitedStates(rLat, rLon) ? withBudget(nwsWarnings(rLat, rLon), 5000) : Promise.resolve(null),
     ]);
     // The scheduled job normally keeps the snapshot fresh; if it is old or missing, this request starts a refresh.
     if (cpcbKey && !localDev && waitUntil && cpcbNeedsRefresh(cpcbState)) {
       waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
     }
+    if (india && !localDev && waitUntil && sachetNeedsRefresh(sachet)) waitUntil(refreshSachet(relay).catch(() => undefined));
     const official = nearestCpcb(rLat, rLon, cpcbState?.snapshot?.stations ?? devStations);
     const weather = metar.live;
-    const body: StationResponse = { weather, air, official, nearestWeather: weather ? null : metar.latest };
+    const warnings = [...warningsAt(sachet, rLat, rLon, Date.now() / 1000), ...(nws ?? [])];
+    const body: StationResponse = { weather, air, official, nearestWeather: weather ? null : metar.latest, warnings };
     // A lookup that failed (airport service unreachable, CPCB snapshot not read in time) is kept only briefly,
     // so the next visitor gets the full answer instead of the gap for the next 10 to 20 minutes.
     const partial = !metar.ok || (Boolean(cpcbKey) && !localDev && !cpcbState?.snapshot);
@@ -242,6 +250,7 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
       'netlify-cdn-cache-control': partial ? 'public, s-maxage=60' : 'public, s-maxage=600, stale-while-revalidate=600',
       'netlify-vary': 'query=lat|lon',
       'x-halcyon-cpcb': headerSafe(localDev ? `local: ${devStations ? `${devStations.length} stations` : 'unavailable'}` : describeCpcb(Boolean(cpcbKey), cpcbState)),
+      ...(india ? { 'x-halcyon-warnings': headerSafe(describeSachet(sachet)) } : {}),
     });
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);

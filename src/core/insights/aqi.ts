@@ -1,3 +1,5 @@
+import type { Dict } from '../../i18n/en.ts';
+import { t } from '../../i18n/active.ts';
 import type { AirQuality } from '../weather/model.ts';
 import type { Level } from './comfort.ts';
 
@@ -11,11 +13,8 @@ import type { Level } from './comfort.ts';
  */
 export type AqiScale = 'in' | 'eu' | 'us';
 
-export const AQI_SCALE_NAME: Record<AqiScale, string> = {
-  in: 'India AQI (CPCB)',
-  eu: 'European AQI',
-  us: 'US AQI',
-};
+/** The scale's full name in the active language. */
+export const aqiScaleName = (scale: AqiScale): string => t().aqi.scale[scale];
 
 const EU_COUNTRIES = new Set([
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO',
@@ -29,43 +28,62 @@ export function scaleForCountry(countryCode: string | undefined): AqiScale {
   return 'us';
 }
 
+type BandId = keyof Dict['aqi']['in'] | keyof Dict['aqi']['eu'] | keyof Dict['aqi']['us'];
+
+interface BandSpec {
+  id: BandId;
+  max: number;
+  tone: Level['tone'];
+  color: string;
+}
+
 interface Band extends Level {
+  /** Stable name of the band, the same in every language. */
+  id: BandId;
   max: number;
   color: string;
 }
 
-const BANDS: Record<AqiScale, Band[]> = {
+const BANDS: Record<AqiScale, BandSpec[]> = {
   in: [
-    { max: 50, label: 'Good', tone: 'calm', color: '#4fbf7f', advice: 'Minimal impact. A good day to be outdoors.' },
-    { max: 100, label: 'Satisfactory', tone: 'calm', color: '#a3d65c', advice: 'Minor breathing discomfort is possible for sensitive people.' },
-    { max: 200, label: 'Moderate', tone: 'fair', color: '#f0d24a', advice: 'People with lung or heart conditions, children and older adults may feel breathing discomfort.' },
-    { max: 300, label: 'Poor', tone: 'notable', color: '#f39a3c', advice: 'Most people may feel breathing discomfort on prolonged exposure. Keep outdoor exertion short.' },
-    { max: 400, label: 'Very poor', tone: 'high', color: '#e5534b', advice: 'Prolonged exposure can cause respiratory illness. Stay indoors where possible and consider an N95 mask.' },
-    { max: Infinity, label: 'Severe', tone: 'severe', color: '#a8323a', advice: 'Affects healthy people and seriously affects those with existing conditions. Avoid going outside.' },
+    { id: 'good', max: 50, tone: 'calm', color: '#4fbf7f' },
+    { id: 'satisfactory', max: 100, tone: 'calm', color: '#a3d65c' },
+    { id: 'moderate', max: 200, tone: 'fair', color: '#f0d24a' },
+    { id: 'poor', max: 300, tone: 'notable', color: '#f39a3c' },
+    { id: 'veryPoor', max: 400, tone: 'high', color: '#e5534b' },
+    { id: 'severe', max: Infinity, tone: 'severe', color: '#a8323a' },
   ],
   eu: [
-    { max: 20, label: 'Good', tone: 'calm', color: '#50c8be', advice: 'Air quality is good. Enjoy your usual outdoor activities.' },
-    { max: 40, label: 'Fair', tone: 'calm', color: '#58b48f', advice: 'Enjoy your usual outdoor activities.' },
-    { max: 60, label: 'Moderate', tone: 'fair', color: '#e7cf4a', advice: 'Sensitive people should consider reducing intense outdoor activity.' },
-    { max: 80, label: 'Poor', tone: 'notable', color: '#ef6b5d', advice: 'Consider reducing intense activities outdoors, especially if you have symptoms.' },
-    { max: 100, label: 'Very poor', tone: 'high', color: '#b3315a', advice: 'Reduce physical activity outdoors; sensitive groups should avoid it.' },
-    { max: Infinity, label: 'Extremely poor', tone: 'severe', color: '#7d2a7e', advice: 'Avoid physical activity outdoors.' },
+    { id: 'good', max: 20, tone: 'calm', color: '#50c8be' },
+    { id: 'fair', max: 40, tone: 'calm', color: '#58b48f' },
+    { id: 'moderate', max: 60, tone: 'fair', color: '#e7cf4a' },
+    { id: 'poor', max: 80, tone: 'notable', color: '#ef6b5d' },
+    { id: 'veryPoor', max: 100, tone: 'high', color: '#b3315a' },
+    { id: 'extremelyPoor', max: Infinity, tone: 'severe', color: '#7d2a7e' },
   ],
   us: [
-    { max: 50, label: 'Good', tone: 'calm', color: '#7fd1a0', advice: 'Air is clean; enjoy time outside.' },
-    { max: 100, label: 'Moderate', tone: 'fair', color: '#f0d26e', advice: 'Fine for most; unusually sensitive people may notice it.' },
-    { max: 150, label: 'Unhealthy for sensitive groups', tone: 'notable', color: '#f5a65d', advice: 'Children, older adults and people with asthma should limit long exertion outdoors.' },
-    { max: 200, label: 'Unhealthy', tone: 'high', color: '#ef7470', advice: 'Reduce outdoor exercise; consider an N95 mask outside.' },
-    { max: 300, label: 'Very unhealthy', tone: 'severe', color: '#b680d8', advice: 'Stay indoors with windows closed where possible.' },
-    { max: Infinity, label: 'Hazardous', tone: 'severe', color: '#a2506a', advice: 'Health alert: avoid all outdoor activity.' },
+    { id: 'good', max: 50, tone: 'calm', color: '#7fd1a0' },
+    { id: 'moderate', max: 100, tone: 'fair', color: '#f0d26e' },
+    { id: 'sensitive', max: 150, tone: 'notable', color: '#f5a65d' },
+    { id: 'unhealthy', max: 200, tone: 'high', color: '#ef7470' },
+    { id: 'veryUnhealthy', max: 300, tone: 'severe', color: '#b680d8' },
+    { id: 'hazardous', max: Infinity, tone: 'severe', color: '#a2506a' },
   ],
 };
+
+/** A band's words in the active language: [label, advice]. */
+function bandWords(scale: AqiScale, id: BandId): readonly [string, string] {
+  const words = t().aqi[scale] as Record<string, readonly [string, string]>;
+  return words[id] ?? ['', ''];
+}
 
 export const SCALE_MAX: Record<AqiScale, number> = { in: 500, eu: 120, us: 300 };
 
 export function bandFor(scale: AqiScale, value: number): Band {
   const bands = BANDS[scale];
-  return bands.find((b) => value <= b.max) ?? (bands[bands.length - 1] as Band);
+  const spec = bands.find((b) => value <= b.max) ?? (bands[bands.length - 1] as BandSpec);
+  const [label, advice] = bandWords(scale, spec.id);
+  return { ...spec, label, advice };
 }
 
 /** How far a reading sits through its band: 0 at the cleaner edge, 1 at the dirtier one. */
@@ -73,8 +91,8 @@ export function bandPosition(scale: AqiScale, value: number): number {
   const bands = BANDS[scale];
   const index = bands.findIndex((b) => value <= b.max);
   if (index === -1) return 1;
-  const low = index === 0 ? 0 : (bands[index - 1] as Band).max;
-  const band = bands[index] as Band;
+  const low = index === 0 ? 0 : (bands[index - 1] as BandSpec).max;
+  const band = bands[index] as BandSpec;
   const high = Number.isFinite(band.max) ? band.max : SCALE_MAX[scale];
   return high > low ? Math.max(0, Math.min(1, (value - low) / (high - low))) : 0;
 }
@@ -119,7 +137,7 @@ export function indiaSubIndex(pollutant: keyof typeof INDIA_BREAKPOINTS, concent
   return 500;
 }
 
-const POLLUTANT_LABEL = { pm2_5: 'PM2.5', pm10: 'PM10', no2: 'NO₂', so2: 'SO₂', o3: 'Ozone', co: 'CO' } as const;
+const POLLUTANT_LABEL = { pm2_5: 'PM2.5', pm10: 'PM10', no2: 'NO₂', so2: 'SO₂', o3: 'O₃', co: 'CO' } as const;
 
 function meanBefore(time: number[], values: (number | null)[], now: number, hours: number): number | null {
   let total = 0;
@@ -226,6 +244,8 @@ export interface AqiReading {
   scale: AqiScale;
   scaleName: string;
   value: number;
+  /** Stable band name, the same in every language. */
+  band: BandId;
   label: string;
   tone: Level['tone'];
   color: string;
@@ -246,14 +266,15 @@ function reading(scale: AqiScale, value: number, dominant: string | null, source
   const band = bandFor(scale, value);
   return {
     scale,
-    scaleName: AQI_SCALE_NAME[scale],
+    scaleName: aqiScaleName(scale),
     value: Math.round(value),
+    band: band.id,
     label: band.label,
     tone: band.tone,
     color: band.color,
     advice: band.advice,
     position: Math.min(1, value / SCALE_MAX[scale]),
-    dominant,
+    dominant: dominant === 'Ozone' ? 'O₃' : dominant,
     source,
     basis,
     ...(station ? { station: { name: station.name, distanceKm: station.distanceKm, observedAt: station.observedAt } } : {}),

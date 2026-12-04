@@ -1,6 +1,7 @@
-import { BookOpen, ChevronRight, Download, FileText, Gift, HelpCircle, LocateFixed, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, Download, FileText, Gift, HelpCircle, Languages, LocateFixed, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AI_LANGUAGE_LABELS, AI_LANGUAGES, type AiLanguage } from '@shared/ai-contract.ts';
+import { LANG_INFO } from '@shared/langs.ts';
 import { checkForUpdates, installUpdate, useUpdates } from '@/app/updates.ts';
 import { alertsSupport, disableAlerts, notificationPermission } from '@/core/notify/push.ts';
 import { turnOnAlerts, useAlertPlace, useNotifyStatus } from '@/hooks/useAlerts.ts';
@@ -20,6 +21,11 @@ import { Field, Segmented, Switch } from '@/ui/Controls.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import { Screen } from '../shell/Screen.tsx';
 import styles from './Settings.module.css';
+import { fill } from '@/i18n/active.ts';
+import { languageName } from '@/i18n/names.ts';
+import { useLang, useT } from '@/i18n/react.ts';
+import { unitLabel } from '@/core/weather/units.ts';
+import { Linked } from '@/ui/Linked.tsx';
 
 function Group({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
   return (
@@ -83,12 +89,24 @@ function ConfirmRow({ label, confirmLabel, done, onConfirm }: { label: string; c
   );
 }
 
-const ACCENTS: { id: Accent; name: string; color: string }[] = [
-  { id: 'halo', name: 'Halo', color: '#f2c98b' },
-  { id: 'platinum', name: 'Platinum', color: '#dbe3ec' },
-  { id: 'rose', name: 'Rose', color: '#f2b8ae' },
-  { id: 'jade', name: 'Jade', color: '#9fd9c3' },
+const ACCENTS: { id: Accent; color: string }[] = [
+  { id: 'halo', color: '#f2c98b' },
+  { id: 'platinum', color: '#dbe3ec' },
+  { id: 'rose', color: '#f2b8ae' },
+  { id: 'jade', color: '#9fd9c3' },
 ];
+
+/** The app's language, at the top of Settings: opens the full list. */
+function LanguageGroup() {
+  const openSheet = useNav((s) => s.openSheet);
+  const lang = useLang();
+  const w = useT().settings;
+  return (
+    <Group title={w.languageTitle} note={w.languageNote}>
+      <LinkRow icon={<Languages />} label={LANG_INFO[lang].name} detail={lang === 'en' ? undefined : languageName(lang, 'en')} onClick={() => openSheet({ kind: 'language' })} />
+    </Group>
+  );
+}
 
 function LocationGroup() {
   const permission = useLocationPermission();
@@ -97,41 +115,32 @@ function LocationGroup() {
   const gps = usePlaces((s) => s.gps);
   const updatedAt = usePlaces((s) => s.gpsUpdatedAt);
   const geo = useGeolocation();
+  const w = useT().settings;
+  const words = useT();
 
   const status =
-    permission === 'granted'
-      ? 'Allowed'
-      : permission === 'denied'
-        ? 'Blocked in this browser'
-        : permission === 'unsupported'
-          ? 'Not available in this browser'
-          : 'Not allowed yet';
+    permission === 'granted' ? w.allowed : permission === 'denied' ? w.blocked : permission === 'unsupported' ? w.unsupported : w.notYet;
 
   return (
-    <Group title="Location">
+    <Group title={w.locationTitle}>
       <div className={styles.locationRow}>
         <div>
-          <p className={styles.locationTitle}>{gps ? gps.name : 'Current location'}</p>
-          <p className={styles.locationStatus}>
-            {status}
-            {gps && updatedAt ? `, updated ${relativeFromNow(updatedAt)}` : ''}
-          </p>
+          <p className={styles.locationTitle}>{gps ? gps.name : words.places.current}</p>
+          <p className={styles.locationStatus}>{gps && updatedAt ? fill(w.updatedAgo, { status, time: relativeFromNow(updatedAt) }) : status}</p>
         </div>
         <Button size="sm" icon={<LocateFixed />} onClick={() => void geo.locate()} disabled={geo.status === 'locating' || permission === 'unsupported'}>
-          {geo.status === 'locating' ? 'Locating…' : 'Locate me'}
+          {geo.status === 'locating' ? w.locating : w.locateMe}
         </Button>
       </div>
       {geo.message ? <p className={styles.locationHelp}>{geo.message}</p> : null}
       {permission === 'denied' ? (
         <p className={styles.locationHelp}>
-          {isIos()
-            ? 'To allow it: open iPhone Settings, then Privacy & Security, then Location Services, and set Safari Websites (or Halcyon) to “While Using”.'
-            : 'To allow it: tap the icon at the left of the address bar, open Permissions (or Site settings), and set Location to Allow. For the installed app: long-press the Halcyon icon, then App info, then Permissions.'}
+          {isIos() ? w.iosHelp : w.androidHelp}
         </p>
       ) : null}
       <Switch
-        label="Update automatically"
-        description="Refresh your position every time Halcyon opens, so the forecast always matches where you are."
+        label={w.autoLocate}
+        description={w.autoLocateHint}
         checked={autoLocate}
         onChange={setAutoLocate}
       />
@@ -150,21 +159,23 @@ function AlertsGroup() {
   const support = alertsSupport();
   const permission = notificationPermission();
   const configured = status.data?.enabled === true && Boolean(status.data.publicKey);
+  const words = useT();
+  const w = words.settings;
 
-  const note = 'At most two briefs a day. Rain, storm and air alerts only when something is about to happen, and nothing between 10 PM and 7 AM except storms.';
+  const note = w.alertsNote;
 
   if (support === 'unsupported') {
     return (
-      <Group title="Alerts">
-        <p className={styles.locationHelp}>This browser can’t show notifications. Install Halcyon from Chrome, Edge, Firefox or Safari to get alerts.</p>
+      <Group title={w.alertsTitle}>
+        <p className={styles.locationHelp}>{w.alertsUnsupported}</p>
       </Group>
     );
   }
   if (support === 'needs-install') {
     return (
-      <Group title="Alerts">
-        <p className={styles.locationHelp}>On iPhone and iPad, alerts work once Halcyon is on your Home Screen. Add it, open it from there, then turn alerts on here.</p>
-        <LinkRow icon={<Download />} label="Add Halcyon to your Home Screen" onClick={() => openSheet({ kind: 'install' })} />
+      <Group title={w.alertsTitle}>
+        <p className={styles.locationHelp}>{w.alertsNeedInstall}</p>
+        <LinkRow icon={<Download />} label={w.addToHome} onClick={() => openSheet({ kind: 'install' })} />
       </Group>
     );
   }
@@ -178,21 +189,21 @@ function AlertsGroup() {
       setAlertsSynced(null);
       usePrefs.getState().setAlertsOptedOut(true);
       setWorking(false);
-      toast('Alerts turned off');
+      toast(w.alertsOff);
       return;
     }
     if (!place) {
-      toast('Add a place or use your location first, so Halcyon knows where to watch.', 'warning');
+      toast(words.alertsOn.noPlace, 'warning');
       return;
     }
     if (status.data && !configured) {
-      toast('Alerts aren’t available on this server yet.', 'warning');
+      toast(words.alertsOn.notOnServer, 'warning');
       return;
     }
     setWorking(true);
     try {
       const result = await turnOnAlerts(status.data?.enabled ? status.data.publicKey : undefined);
-      if (result.ok) toast(`Alerts are on for ${result.placeName}`, 'success');
+      if (result.ok) toast(fill(w.alertsOnFor, { place: result.placeName }), 'success');
       else toast(result.message, 'warning');
     } finally {
       setWorking(false);
@@ -200,36 +211,33 @@ function AlertsGroup() {
   };
 
   return (
-    <Group title="Alerts" note={note}>
+    <Group title={w.alertsTitle} note={note}>
       <Switch
-        label="Weather alerts"
+        label={w.weatherAlerts}
         description={
           !status.data && status.isError
-            ? 'Can’t reach Halcyon’s server right now. It keeps trying by itself.'
+            ? w.serverDown
             : !status.data
-              ? 'Checking availability…'
+              ? w.checking
               : !configured
-                ? 'Alerts aren’t set up on this server yet.'
+                ? w.notSetUp
                 : place
-                ? `For ${place.name}. A morning and evening brief, plus rain, storms and poor air when they matter.`
-                : 'Add a place or use your location first.'
+                ? fill(w.alertsFor, { place: place.name })
+                : w.addPlaceFirst
         }
         checked={alerts.enabled && permission === 'granted'}
         disabled={working || (status.data !== undefined && !configured && !alerts.enabled)}
         onChange={(on) => void toggle(on)}
       />
       {permission === 'denied' ? (
-        <p className={styles.locationHelp}>
-          Notifications are blocked. Allow them from the lock icon in the address bar, or for the installed app: long-press the Halcyon icon, then App info, then
-          Notifications.
-        </p>
+        <p className={styles.locationHelp}>{w.notificationsBlocked}</p>
       ) : null}
       {alerts.enabled && permission === 'granted' ? (
         <>
-          <Switch label="Morning and evening brief" description="7 AM: today’s weather. 6 PM: tomorrow’s outlook." checked={alerts.briefs} onChange={(briefs) => setAlerts({ briefs })} />
-          <Switch label="Rain within the hour" description="A heads-up about 15 to 75 minutes before rain starts." checked={alerts.rain} onChange={(rain) => setAlerts({ rain })} />
-          <Switch label="Storms and strong winds" description="Thunderstorms within two hours, or gusts above 70 km/h." checked={alerts.severe} onChange={(severe) => setAlerts({ severe })} />
-          <Switch label="Poor air quality" description="When the air turns poor or worse on your local scale." checked={alerts.air} onChange={(air) => setAlerts({ air })} />
+          <Switch label={w.briefs} description={w.briefsHint} checked={alerts.briefs} onChange={(briefs) => setAlerts({ briefs })} />
+          <Switch label={w.rainSoon} description={w.rainSoonHint} checked={alerts.rain} onChange={(rain) => setAlerts({ rain })} />
+          <Switch label={w.storms} description={w.stormsHint} checked={alerts.severe} onChange={(severe) => setAlerts({ severe })} />
+          <Switch label={w.poorAir} description={w.poorAirHint} checked={alerts.air} onChange={(air) => setAlerts({ air })} />
         </>
       ) : null}
     </Group>
@@ -243,21 +251,22 @@ function UpdatesGroup() {
   const openSheet = useNav((s) => s.openSheet);
   const haptic = useHaptics();
   const busy = status === 'checking' || status === 'updating';
+  const w = useT().settings;
 
   const detail =
     status === 'checking'
-      ? 'Checking for a new version…'
+      ? w.checkingVersion
       : status === 'updating'
-        ? 'Installing the update…'
+        ? w.installing
         : available
-          ? 'A new version is ready to install.'
+          ? w.ready
           : status === 'error'
-            ? 'Couldn’t reach the update server. Check your connection and try again.'
+            ? w.updateError
             : status === 'unsupported'
-              ? 'Updates install automatically in the installed app.'
+              ? w.autoInstalled
               : lastCheckedAt
-                ? `You’re up to date. Checked ${relativeFromNow(lastCheckedAt)}.`
-                : 'Updates install automatically.';
+                ? fill(w.upToDate, { time: relativeFromNow(lastCheckedAt) })
+                : w.autoUpdates;
 
   const onCheck = async () => {
     haptic('tap');
@@ -267,19 +276,19 @@ function UpdatesGroup() {
     }
     const result = await checkForUpdates({ manual: true });
     if (result === 'available') {
-      toast('New version found. Installing it now…', 'success');
+      toast(w.foundInstalling, 'success');
       void installUpdate();
     } else if (result === 'current') {
-      toast('You’re on the latest version', 'success');
+      toast(w.latest, 'success');
     } else if (result === 'unsupported') {
-      toast('Updates install automatically in the installed app');
+      toast(w.autoInstalled);
     } else if (result === 'error') {
-      toast('Couldn’t check for updates. Check your connection and try again.', 'warning');
+      toast(w.checkFailed, 'warning');
     }
   };
 
   return (
-    <Group title="App updates" note="New versions download in the background and install by themselves, usually the moment you open Halcyon.">
+    <Group title={w.updatesTitle} note={w.updatesNote}>
       <div className={styles.locationRow}>
         <div>
           <p className={styles.locationTitle}>Halcyon {__APP_VERSION__}</p>
@@ -288,10 +297,10 @@ function UpdatesGroup() {
           </p>
         </div>
         <Button size="sm" icon={<RefreshCw className={busy ? styles.spin : undefined} />} onClick={() => void onCheck()} disabled={busy}>
-          {status === 'checking' ? 'Checking…' : status === 'updating' ? 'Updating…' : available ? 'Update now' : 'Check for updates'}
+          {status === 'checking' ? w.checkingShort : status === 'updating' ? w.updatingShort : available ? w.updateNow : w.checkUpdates}
         </Button>
       </div>
-      <LinkRow icon={<Gift />} label="What’s new" detail={`Version ${__APP_VERSION__}`} onClick={() => openSheet({ kind: 'whatsnew' })} />
+      <LinkRow icon={<Gift />} label={w.whatsNew} detail={fill(w.version, { version: __APP_VERSION__ })} onClick={() => openSheet({ kind: 'whatsnew' })} />
     </Group>
   );
 }
@@ -306,85 +315,83 @@ export function SettingsScreen() {
   const install = useInstall();
   const haptic = useHaptics();
   const u = prefs.units;
+  const lang = useLang();
+  const w = useT().settings;
 
-  const cloudDescription = status.data?.enabled
-    ? 'Open-ended questions use the secure cloud model with your live forecast as context.'
-    : status.data
-      ? 'Cloud AI isn’t configured for this deployment, so the on-device engine answers everything.'
-      : status.isError
-        ? 'Can’t reach Halcyon’s server right now, so the on-device engine answers. Cloud AI comes back by itself.'
-        : 'Checking availability…';
+  const cloudDescription = status.data?.enabled ? w.cloudOn : status.data ? w.cloudMissing : status.isError ? w.cloudDown : w.checking;
 
   return (
-    <Screen label="Settings">
+    <Screen label={w.title}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Settings</h1>
-        <p className={styles.subtitle}>Make Halcyon yours. Changes apply instantly and stay on this device.</p>
+        <h1 className={styles.title}>{w.title}</h1>
+        <p className={styles.subtitle}>{w.subtitle}</p>
       </header>
+
+      <LanguageGroup />
 
       <LocationGroup />
 
       <AlertsGroup />
 
-      <Group title="Units">
-        <Field label="Temperature">
-          <Segmented label="Temperature unit" value={u.temperature} onChange={(temperature) => prefs.setUnits({ temperature })} options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />
+      <Group title={w.unitsTitle}>
+        <Field label={w.temperature}>
+          <Segmented label={w.temperatureUnit} value={u.temperature} onChange={(temperature) => prefs.setUnits({ temperature })} options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />
         </Field>
-        <Field label="Wind">
+        <Field label={w.wind}>
           <Segmented
-            label="Wind unit"
+            label={w.windUnit}
             value={u.wind}
             onChange={(wind) => prefs.setUnits({ wind })}
             options={[
-              { value: 'kmh', label: 'km/h' },
-              { value: 'mph', label: 'mph' },
-              { value: 'ms', label: 'm/s' },
-              { value: 'kn', label: 'knots' },
+              { value: 'kmh', label: unitLabel('kmh') },
+              { value: 'mph', label: unitLabel('mph') },
+              { value: 'ms', label: unitLabel('ms') },
+              { value: 'kn', label: w.knots },
             ]}
           />
         </Field>
-        <Field label="Rain">
-          <Segmented label="Rain unit" value={u.precipitation} onChange={(precipitation) => prefs.setUnits({ precipitation })} options={[{ value: 'mm', label: 'Millimetres' }, { value: 'in', label: 'Inches' }]} />
+        <Field label={w.rain}>
+          <Segmented label={w.rainUnit} value={u.precipitation} onChange={(precipitation) => prefs.setUnits({ precipitation })} options={[{ value: 'mm', label: w.millimetres }, { value: 'in', label: w.inches }]} />
         </Field>
-        <Field label="Pressure">
-          <Segmented label="Pressure unit" value={u.pressure} onChange={(pressure) => prefs.setUnits({ pressure })} options={[{ value: 'hpa', label: 'hPa' }, { value: 'inhg', label: 'inHg' }, { value: 'mmhg', label: 'mmHg' }]} />
+        <Field label={w.pressure}>
+          <Segmented label={w.pressureUnit} value={u.pressure} onChange={(pressure) => prefs.setUnits({ pressure })} options={[{ value: 'hpa', label: unitLabel('hpa') }, { value: 'inhg', label: unitLabel('inhg') }, { value: 'mmhg', label: unitLabel('mmhg') }]} />
         </Field>
-        <Field label="Distance">
-          <Segmented label="Distance unit" value={u.distance} onChange={(distance) => prefs.setUnits({ distance })} options={[{ value: 'km', label: 'Kilometres' }, { value: 'mi', label: 'Miles' }]} />
+        <Field label={w.distance}>
+          <Segmented label={w.distanceUnit} value={u.distance} onChange={(distance) => prefs.setUnits({ distance })} options={[{ value: 'km', label: w.kilometres }, { value: 'mi', label: w.miles }]} />
         </Field>
-        <Field label="Air quality scale" hint={prefs.aqiScale === 'auto' ? 'Matches the official index of each place' : undefined}>
+        <Field label={w.aqiScale} hint={prefs.aqiScale === 'auto' ? w.aqiAutoHint : undefined}>
           <Segmented
-            label="Air quality scale"
+            label={w.aqiScale}
             value={prefs.aqiScale}
             onChange={prefs.setAqiScale}
             options={[
-              { value: 'auto', label: 'Auto' },
-              { value: 'in', label: 'India' },
-              { value: 'eu', label: 'Europe' },
-              { value: 'us', label: 'US' },
+              { value: 'auto', label: w.auto },
+              { value: 'in', label: w.india },
+              { value: 'eu', label: w.europe },
+              { value: 'us', label: w.us },
             ]}
           />
         </Field>
-        <Field label="Clock">
-          <Segmented label="Clock format" value={u.timeFormat} onChange={(timeFormat) => prefs.setUnits({ timeFormat })} options={[{ value: '12h', label: '12-hour' }, { value: '24h', label: '24-hour' }]} />
+        <Field label={w.clock}>
+          <Segmented label={w.clockFormat} value={u.timeFormat} onChange={(timeFormat) => prefs.setUnits({ timeFormat })} options={[{ value: '12h', label: w.hour12 }, { value: '24h', label: w.hour24 }]} />
         </Field>
       </Group>
 
-      <Group title="Appearance">
-        <Field label="Theme" hint={prefs.theme === 'device' ? 'Follows your phone’s light or dark mode' : undefined}>
+      <Group title={w.appearance}>
+        <Field label={w.theme} hint={prefs.theme === 'device' ? w.themeHint : undefined}>
           <Segmented
-            label="Theme"
+            label={w.theme}
             value={prefs.theme}
             onChange={prefs.setTheme}
             options={[
-              { value: 'device', label: 'Device' },
-              { value: 'day', label: 'Day' },
-              { value: 'night', label: 'Night' },
+              { value: 'device', label: w.device },
+              { value: 'day', label: w.day },
+              { value: 'night', label: w.night },
             ]}
           />
         </Field>
-        <Field label="Accent">
-          <div className={styles.swatches} role="radiogroup" aria-label="Accent colour">
+        <Field label={w.accent}>
+          <div className={styles.swatches} role="radiogroup" aria-label={w.accentColour}>
             {ACCENTS.map((accent) => (
               <button
                 key={accent.id}
@@ -398,26 +405,27 @@ export function SettingsScreen() {
                 }}
               >
                 <span className={styles.swatchColor} style={{ background: accent.color }} />
-                {accent.name}
+                {w.accents[accent.id]}
               </button>
             ))}
           </div>
         </Field>
-        <Field label="Sky" hint="Live adds rain, snow, stars and lightning">
-          <Segmented label="Sky style" value={prefs.sky} onChange={prefs.setSky} options={[{ value: 'live', label: 'Live' }, { value: 'still', label: 'Still' }]} />
+        <Field label={w.sky} hint={w.skyHint}>
+          <Segmented label={w.skyStyle} value={prefs.sky} onChange={prefs.setSky} options={[{ value: 'live', label: w.live }, { value: 'still', label: w.still }]} />
         </Field>
-        <Field label="Motion">
-          <Segmented label="Motion" value={prefs.motion} onChange={prefs.setMotion} options={[{ value: 'system', label: 'Follow device' }, { value: 'reduced', label: 'Reduced' }]} />
+        <Field label={w.motion}>
+          <Segmented label={w.motion} value={prefs.motion} onChange={prefs.setMotion} options={[{ value: 'system', label: w.followDevice }, { value: 'reduced', label: w.reduced }]} />
         </Field>
       </Group>
 
-      <Group title="Halcyon AI" note="On-device answers are always available, even offline. Nothing you ask is stored on a server.">
-        <Switch label="Cloud AI" description={cloudDescription} checked={prefs.ai.cloud && status.data?.enabled === true} disabled={!status.data?.enabled} onChange={(cloud) => prefs.setAi({ cloud })} />
-        <Field label="Tone">
-          <Segmented label="Assistant tone" value={prefs.ai.tone} onChange={(tone) => prefs.setAi({ tone })} options={[{ value: 'concise', label: 'Concise' }, { value: 'warm', label: 'Warm' }, { value: 'poetic', label: 'Poetic' }]} />
+      <Group title={w.aiTitle} note={w.aiNote}>
+        <Switch label={w.cloudAi} description={cloudDescription} checked={prefs.ai.cloud && status.data?.enabled === true} disabled={!status.data?.enabled} onChange={(cloud) => prefs.setAi({ cloud })} />
+        <Field label={w.tone}>
+          <Segmented label={w.assistantTone} value={prefs.ai.tone} onChange={(tone) => prefs.setAi({ tone })} options={[{ value: 'concise', label: w.tones.concise }, { value: 'warm', label: w.tones.warm }, { value: 'poetic', label: w.tones.poetic }]} />
         </Field>
-        <Field label="Reply language" hint="Cloud AI">
-          <select className={styles.select} value={prefs.ai.language} onChange={(event) => prefs.setAi({ language: event.target.value as AiLanguage })} aria-label="Reply language">
+        <Field label={w.replyLanguage}>
+          <select className={styles.select} value={prefs.ai.language} onChange={(event) => prefs.setAi({ language: event.target.value as AiLanguage | 'app' })} aria-label={w.replyLanguage}>
+            <option value="app">{fill(w.sameAsApp, { language: LANG_INFO[lang].name })}</option>
             {AI_LANGUAGES.map((code) => (
               <option key={code} value={code}>
                 {AI_LANGUAGE_LABELS[code]}
@@ -425,38 +433,33 @@ export function SettingsScreen() {
             ))}
           </select>
         </Field>
-        <Switch label="Read replies aloud" description="Uses your device’s built-in voices." checked={prefs.ai.speakReplies} onChange={(speakReplies) => prefs.setAi({ speakReplies })} />
+        <Switch label={w.readAloud} description={w.readAloudHint} checked={prefs.ai.speakReplies} onChange={(speakReplies) => prefs.setAi({ speakReplies })} />
       </Group>
 
-      <Group title="Feel">
-        <Switch label="Haptic feedback" description="Subtle vibrations on taps, on devices that support it." checked={prefs.haptics} onChange={prefs.setHaptics} />
+      <Group title={w.feel}>
+        <Switch label={w.haptics} description={w.hapticsHint} checked={prefs.haptics} onChange={prefs.setHaptics} />
       </Group>
 
       <UpdatesGroup />
 
-      <Group title="Help">
-        {!install.installed ? <LinkRow icon={<Download />} label="Install Halcyon" detail="Full-screen, offline, on your home screen" onClick={() => openSheet({ kind: 'install' })} /> : null}
-        <LinkRow icon={<HelpCircle />} label="Help centre" detail="Answers to common questions" onClick={() => openSheet({ kind: 'help' })} />
-        <LinkRow icon={<BookOpen />} label="Weather glossary" detail="Every reading, explained simply" onClick={() => openSheet({ kind: 'glossary' })} />
-        <LinkRow icon={<PlayCircle />} label="Replay introduction" onClick={prefs.restartOnboarding} />
+      <Group title={w.helpTitle}>
+        {!install.installed ? <LinkRow icon={<Download />} label={w.install} detail={w.installHint} onClick={() => openSheet({ kind: 'install' })} /> : null}
+        <LinkRow icon={<HelpCircle />} label={w.helpCentre} detail={w.helpCentreHint} onClick={() => openSheet({ kind: 'help' })} />
+        <LinkRow icon={<BookOpen />} label={w.glossary} detail={w.glossaryHint} onClick={() => openSheet({ kind: 'glossary' })} />
+        <LinkRow icon={<PlayCircle />} label={w.replay} onClick={prefs.restartOnboarding} />
       </Group>
 
-      <Group title="Privacy & data">
-        <LinkRow icon={<ShieldCheck />} label="Privacy & security" detail="What Halcyon stores and why" onClick={() => openSheet({ kind: 'privacy' })} />
-        <LinkRow icon={<FileText />} label="Privacy policy" detail="The full policy, on halcyonweather.com" onClick={() => window.open('/privacy', '_blank', 'noopener')} />
-        <Switch
-          label="Anonymous usage and crash reports"
-          description="Once a day Halcyon counts that it was opened, with no name, location or ID, and reports crashes so they get fixed."
-          checked={prefs.usageStats !== false}
-          onChange={prefs.setUsageStats}
-        />
+      <Group title={w.privacyTitle}>
+        <LinkRow icon={<ShieldCheck />} label={w.privacySecurity} detail={w.privacySecurityHint} onClick={() => openSheet({ kind: 'privacy' })} />
+        <LinkRow icon={<FileText />} label={w.policy} detail={w.policyHint} onClick={() => window.open('/privacy', '_blank', 'noopener')} />
+        <Switch label={w.usage} description={w.usageHint} checked={prefs.usageStats !== false} onChange={prefs.setUsageStats} />
         <div className={styles.dangerZone}>
-          <ConfirmRow label="Clear conversation" confirmLabel="Tap again to clear the conversation" done="Conversation cleared" onConfirm={clearChat} />
-          <ConfirmRow label="Remove all places" confirmLabel="Tap again to remove every place" done="Places removed" onConfirm={clearPlaces} />
+          <ConfirmRow label={w.clearChat} confirmLabel={w.clearChatConfirm} done={w.chatCleared} onConfirm={clearChat} />
+          <ConfirmRow label={w.removePlaces} confirmLabel={w.removePlacesConfirm} done={w.placesRemoved} onConfirm={clearPlaces} />
           <ConfirmRow
-            label="Reset Halcyon"
-            confirmLabel="Tap again to erase everything on this device"
-            done="Halcyon has been reset"
+            label={w.reset}
+            confirmLabel={w.resetConfirm}
+            done={w.resetDone}
             onConfirm={() => {
               queryClient.clear();
               clearAllAppData();
@@ -469,30 +472,18 @@ export function SettingsScreen() {
       <footer className={styles.about}>
         <img src="/logo-mark.png" alt="" width={44} height={44} className={styles.aboutMark} />
         <p className={styles.aboutName}>Halcyon {__APP_VERSION__}</p>
-        <p>Designed and engineered by Bapan Ghosh.</p>
+        <p>{w.madeBy}</p>
         <p className={styles.aboutSources}>
-          Forecasts and air quality from{' '}
-          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
-            Open-Meteo
-          </a>{' '}
-          (CC BY 4.0), including CAMS atmospheric data. Live readings from airport weather stations (METAR, NOAA Aviation
-          Weather Center), the Central Pollution Control Board via{' '}
-          <a href="https://data.gov.in/" target="_blank" rel="noopener noreferrer">
-            data.gov.in
-          </a>{' '}
-          (Government Open Data License – India) and official air monitors through the{' '}
-          <a href="https://waqi.info/" target="_blank" rel="noopener noreferrer">
-            World Air Quality Index
-          </a>{' '}
-          project. Place names from{' '}
-          <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener noreferrer">
-            BigDataCloud
-          </a>
-          , GeoNames and{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-            © OpenStreetMap contributors
-          </a>
-          .
+          <Linked
+            template={w.sources}
+            links={{
+              openMeteo: ['https://open-meteo.com/', 'Open-Meteo'],
+              dataGov: ['https://data.gov.in/', 'data.gov.in'],
+              waqi: ['https://waqi.info/', 'World Air Quality Index'],
+              bigDataCloud: ['https://www.bigdatacloud.com/', 'BigDataCloud'],
+              osm: ['https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors'],
+            }}
+          />
         </p>
       </footer>
     </Screen>

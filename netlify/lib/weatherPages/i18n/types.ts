@@ -77,6 +77,11 @@ export interface PageDict {
   /** Footer credits: {openMeteo}, {geonames} and {wikidata} become links. */
   credits: string;
   appName: string;
+  /** Footer links to the site pages (English-only pages, named in the reader's language). */
+  footAbout: string;
+  footPrivacy: string;
+  footTerms: string;
+  footContact: string;
   /** Heading of the list of the same page in other languages. */
   languages: string;
   /** Offered to visitors whose browser prefers this language: "Read this page in {language}". */
@@ -102,6 +107,15 @@ export interface PageDict {
 
   /* Air quality */
   airTitle: string;
+  /** The air quality page (/aqi/<city>). */
+  aqiTitle: string;
+  aqiDescription: string;
+  aqiH1: string;
+  aqiHourly: string;
+  pollutantsTitle: string;
+  thPollutant: string;
+  thLevel: string;
+  thGuide: string;
   airIs: string;
   airMain: string;
   airLatest: string;
@@ -188,6 +202,22 @@ export interface PageDict {
   regionDescription: string;
   regionH1: string;
   allIn: string;
+  /** The heat, cold and rain watch pages (/weather/heatwave/<country>…). */
+  heatH1: string;
+  coldH1: string;
+  rainH1: string;
+  monsoonH1: string;
+  seasonTitle: string;
+  seasonDescription: string;
+  seasonSub: string;
+  thPlace: string;
+  thToday: string;
+  thWeek: string;
+  heatCount: string;
+  coldCount: string;
+  rainCount: string;
+  officialNote: string;
+  watchTitle: string;
 
   /* Errors */
   notFoundTitle: string;

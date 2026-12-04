@@ -17,7 +17,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['logo-mark.png', 'favicon.ico', 'apple-touch-icon-180x180.png', 'badge-96x96.png', 'splash.css', 'seo.css', 'og-image.png'],
+      // The glob below already picks up everything the app shell needs offline.
+      includeAssets: [],
       manifest: {
         id: '/',
         name: 'Halcyon — AI Weather',
@@ -49,13 +50,24 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
+        // Each language is its own file, fetched only by people who choose it (cached below),
+        // so installing the app never downloads all 30.
+        // Share images and the large install icons are fetched by browsers and social apps themselves,
+        // so they stay out of the offline copy too (about 600 KB less on a slow connection).
+        globIgnores: ['**/assets/lang-*.js', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
         navigateFallback: '/index.html',
         // Server-rendered and static pages load from the network, never as the app shell.
-        navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/privacy/, /^\/about/, /^\/sitemaps?/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/aqi/, /^\/[a-z]{2}\/aqi/, /^\/[a-z]{2}\/?$/, /^\/privacy/, /^\/about/, /^\/terms/, /^\/contact/, /^\/sitemaps?/],
         cleanupOutdatedCaches: true,
         // Push alerts: shows notifications and opens the app when one is tapped.
         importScripts: ['push-sw.js'],
         runtimeCaching: [
+          {
+            // File names change with their content, so a cached language is never stale.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/lang-[\w-]+\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'halcyon-languages', expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.woff2'),
             handler: 'CacheFirst',
@@ -83,9 +95,14 @@ export default defineConfig({
       output: {
         // Stable vendor chunks: app updates don't invalidate cached libraries.
         manualChunks(id) {
+          const dictionary = /[\\/]src[\\/]i18n[\\/]dicts[\\/](\w+)\.ts$/.exec(id);
+          if (dictionary) return `lang-${dictionary[1]}`;
+          // English ships with the app (and offline), never inside another language's file.
+          if (/[\\/]src[\\/]i18n[\\/]en\.ts$/.test(id)) return 'i18n-en';
           if (!id.includes('node_modules')) return undefined;
           if (/[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react';
-          if (/[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/.test(id)) return 'motion';
+          // Motion is left to Rollup, so the features loaded later (src/ui/motionFeatures.ts) get their own file.
+          if (/[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/.test(id)) return undefined;
           if (id.includes('@tanstack')) return 'query';
           if (id.includes('lucide-react')) return 'icons';
           return 'vendor';

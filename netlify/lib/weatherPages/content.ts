@@ -7,6 +7,7 @@ import { apparentTemperature, humidityFrom } from '../../../src/core/insights/ob
 import { planOutfit, type AirHour, type Outfit } from '../../../src/core/insights/outfit.ts';
 import type { HourPoint } from '../../../src/core/weather/derive.ts';
 import { airQuality, hourPoints, type PageData } from './data.ts';
+import type { Pollutants } from '../../../src/core/weather/model.ts';
 import type { PageFormat } from './format.ts';
 
 /**
@@ -55,6 +56,8 @@ export interface PageContent {
   sunrise: number | null;
   sunset: number | null;
   aqi: AqiReading | null;
+  /** Pollutant concentrations now (µg/m³), for the air quality page. */
+  pollutants: Pollutants | null;
   aqiAhead: AqiForecast | null;
   outfit: Outfit;
   plans: ActivityResult[];
@@ -114,7 +117,7 @@ export function pageContent(city: City, data: PageData, fmt: PageFormat, nowMs =
     if (key < todayKey) continue;
     let day = days[days.length - 1];
     if (!day || day.key !== key) {
-      if (days.length === 7) break;
+      if (days.length === 14) break;
       day = { t: p.time, key, code: p.weatherCode, max: p.temperature, min: p.temperature, rain: p.precipProbability, sum: 0, uv: p.uvIndex };
       days.push(day);
     }
@@ -183,6 +186,7 @@ export function pageContent(city: City, data: PageData, fmt: PageFormat, nowMs =
     sunrise: sun.sunrise,
     sunset: sun.sunset,
     aqi,
+    pollutants: air?.pollutants ?? null,
     aqiAhead,
     outfit,
     plans,

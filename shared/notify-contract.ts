@@ -3,6 +3,7 @@
  * Shared by the app and the server so both validate the same shapes.
  */
 import { boolean, literal, nullable, number, object, optional, string, type Infer } from './schema.ts';
+import { LANGS } from './langs.ts';
 
 export const NOTIFY_ENDPOINT = '/api/notify';
 
@@ -40,6 +41,8 @@ export const subscribeSchema = object({
   prefs: alertPrefsSchema,
   temperatureUnit: literal('c', 'f'),
   aqiScale: literal('auto', 'in', 'eu', 'us'),
+  /** The language alerts are written in; older subscriptions without it get English. */
+  language: optional(literal(...LANGS)),
 });
 
 export const unsubscribeSchema = object({

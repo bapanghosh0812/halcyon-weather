@@ -3,6 +3,9 @@ import type { RainKind, RainLabel, RainReport, RainResponse } from '../../shared
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { distanceKm, getJson, num } from './station.ts';
 import { recordServerError } from './usage.ts';
+import type { City } from '../../shared/cities.ts';
+import { isPageLang, type Lang } from '../../shared/langs.ts';
+import { cityName } from './weatherPages/catalog.ts';
 
 const METAR_URL = 'https://aviationweather.gov/api/data/metar';
 /** Reports older than this are not "now" any more (most airports report hourly, some every half hour). */
@@ -114,13 +117,13 @@ export interface LabelPlace {
 }
 
 /** The biggest towns inside the map's square, for labels. */
-export function nearbyLabels(lat: number, lon: number, places: readonly LabelPlace[] = CITIES): RainLabel[] {
+export function nearbyLabels(lat: number, lon: number, places: readonly LabelPlace[] = CITIES, nameOf: (place: LabelPlace) => string = (p) => p.name): RainLabel[] {
   const kmPerLon = 111.32 * Math.cos((lat * Math.PI) / 180);
   return places
     .filter((p) => Math.abs(p.latitude - lat) * 110.57 <= LABEL_REACH_KM && Math.abs(p.longitude - lon) * kmPerLon <= LABEL_REACH_KM)
     .sort((a, b) => b.population - a.population)
     .slice(0, MAX_LABELS)
-    .map((p) => ({ name: p.name.slice(0, 80), latitude: p.latitude, longitude: p.longitude, population: Math.max(0, Math.round(p.population)) }));
+    .map((p) => ({ name: nameOf(p).slice(0, 80), latitude: p.latitude, longitude: p.longitude, population: Math.max(0, Math.round(p.population)) }));
 }
 
 /** Airport reports in a box around the place: about 165 km north and south, and as far east and west. */
@@ -149,12 +152,14 @@ export async function handleRainRequest(request: Request): Promise<Response> {
     }
     const cLat = snap(lat);
     const cLon = snap(lon);
+    const asked = url.searchParams.get('lang') ?? 'en';
+    const lang: Lang = isPageLang(asked) ? asked : 'en';
     const { ok, reports } = await rainReports(cLat, cLon);
-    const body: RainResponse = { live: ok, reports, labels: nearbyLabels(cLat, cLon) };
+    const body: RainResponse = { live: ok, reports, labels: nearbyLabels(cLat, cLon, CITIES, (p) => ('id' in p ? cityName(p as City, lang) : p.name)) };
     return json(200, body, {
       'cache-control': ok ? 'public, max-age=300' : 'public, max-age=60',
       'netlify-cdn-cache-control': ok ? 'public, s-maxage=600, stale-while-revalidate=300' : 'public, s-maxage=60',
-      'netlify-vary': 'query=lat|lon',
+      'netlify-vary': 'query=lat|lon|lang',
     });
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);

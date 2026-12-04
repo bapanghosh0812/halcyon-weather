@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { reportCrash } from '@/core/usage.ts';
 import { clearAllAppData } from '@/state/storage.ts';
 import styles from './ErrorBoundary.module.css';
+import { t } from '@/i18n/active.ts';
 
 interface State {
   failed: boolean;
@@ -22,14 +23,15 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   override render() {
     if (!this.state.failed) return this.props.children;
+    const w = t().shell;
     return (
       <div className={styles.wrap} role="alert">
         <img src="/logo-mark.png" alt="" width={64} height={64} className={styles.mark} />
-        <h1 className={styles.title}>Halcyon hit a patch of turbulence</h1>
-        <p className={styles.text}>Reloading usually fixes it. If it keeps happening, resetting clears saved data on this device and starts fresh.</p>
+        <h1 className={styles.title}>{w.crashTitle}</h1>
+        <p className={styles.text}>{w.crashText}</p>
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={() => window.location.reload()}>
-            Reload Halcyon
+            {w.reload}
           </button>
           <button
             type="button"
@@ -39,7 +41,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
               window.location.reload();
             }}
           >
-            Reset and reload
+            {w.resetReload}
           </button>
         </div>
       </div>

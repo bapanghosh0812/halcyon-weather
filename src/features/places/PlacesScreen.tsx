@@ -18,6 +18,8 @@ import { toast } from '@/ui/toast-store.ts';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import { Screen } from '../shell/Screen.tsx';
 import styles from './Places.module.css';
+import { fill } from '@/i18n/active.ts';
+import { useT } from '@/i18n/react.ts';
 
 function localeRegion(): string | undefined {
   const region = (typeof navigator !== 'undefined' ? navigator.language : '').split('-')[1];
@@ -32,19 +34,20 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
   const haptic = useHaptics();
   const isGps = place.id === 'gps';
   const localTime = snapshot ? createClock(snapshot.timezone, units.timeFormat).time(now) : null;
+  const w = useT().places;
 
   return (
     <li className={active ? `${styles.row} ${styles.rowActive}` : styles.row} data-shimmer="">
-      <button type="button" className={styles.rowMain} onClick={onOpen} aria-label={`Show weather for ${place.name}${active ? ' (selected)' : ''}`}>
+      <button type="button" className={styles.rowMain} onClick={onOpen} aria-label={fill(active ? w.showSelected : w.show, { place: place.name })}>
         <span className={styles.rowText}>
           <span className={styles.rowName}>
             {isGps ? <Navigation aria-hidden="true" className={styles.rowGlyph} /> : null}
             {place.name}
           </span>
           <span className={styles.rowSub}>
-            {[isGps ? 'Current location' : null, place.region, place.country].filter(Boolean).join(', ')}
+            {[isGps ? w.current : null, place.region, place.country].filter(Boolean).join(', ')}
           </span>
-          {localTime ? <span className={styles.rowTime}>{localTime} local time</span> : null}
+          {localTime ? <span className={styles.rowTime}>{fill(w.localTime, { time: localTime })}</span> : null}
         </span>
         {snapshot ? (
           <span className={styles.rowWeather}>
@@ -63,10 +66,10 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
       </button>
       {!isGps ? (
         <div className={styles.rowActions}>
-          <button type="button" className={styles.iconAction} onClick={() => move(place.id, -1)} disabled={index === 0} aria-label={`Move ${place.name} up`}>
+          <button type="button" className={styles.iconAction} onClick={() => move(place.id, -1)} disabled={index === 0} aria-label={fill(w.moveUp, { place: place.name })}>
             <ArrowUp aria-hidden="true" />
           </button>
-          <button type="button" className={styles.iconAction} onClick={() => move(place.id, 1)} disabled={index === count - 1} aria-label={`Move ${place.name} down`}>
+          <button type="button" className={styles.iconAction} onClick={() => move(place.id, 1)} disabled={index === count - 1} aria-label={fill(w.moveDown, { place: place.name })}>
             <ArrowDown aria-hidden="true" />
           </button>
           <button
@@ -75,9 +78,9 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
             onClick={() => {
               haptic('warning');
               remove(place.id);
-              toast(`${place.name} removed`);
+              toast(fill(w.removed, { place: place.name }));
             }}
-            aria-label={`Remove ${place.name}`}
+            aria-label={fill(w.remove, { place: place.name })}
           >
             <Trash2 aria-hidden="true" />
           </button>
@@ -102,6 +105,7 @@ export function PlacesScreen() {
   const geo = useGeolocation();
   const haptic = useHaptics();
   const showResults = query.trim().length >= 2;
+  const w = useT().places;
 
   const open = (id: string) => {
     haptic('select');
@@ -111,28 +115,28 @@ export function PlacesScreen() {
 
   const choose = (place: Place) => {
     if (!saved.some((p) => p.id === place.id) && saved.length >= MAX_SAVED_PLACES) {
-      toast(`You can save up to ${MAX_SAVED_PLACES} places. Remove one to add another.`, 'warning');
+      toast(fill(w.full, { max: MAX_SAVED_PLACES }), 'warning');
       return;
     }
     add(place);
     if (!gps) usePrefs.getState().applyRegionalUnits(place.countryCode);
     setQuery('');
     haptic('success');
-    toast(`${place.name} added`, 'success');
+    toast(fill(w.added, { place: place.name }), 'success');
     setTab('today');
   };
 
   return (
-    <Screen label="Places" onRefresh={all.length ? () => snapshots.refetch() : undefined}>
+    <Screen label={w.title} onRefresh={all.length ? () => snapshots.refetch() : undefined}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Places</h1>
-        <p className={styles.subtitle}>Search any city, neighbourhood, landmark or PIN code worldwide.</p>
+        <h1 className={styles.title}>{w.title}</h1>
+        <p className={styles.subtitle}>{w.subtitle}</p>
       </header>
 
       <div className={styles.search} role="search">
         <Search aria-hidden="true" className={styles.searchIcon} />
         <label htmlFor="place-search" className="visually-hidden">
-          Search for a place
+          {w.searchLabel}
         </label>
         <input
           id="place-search"
@@ -142,23 +146,23 @@ export function PlacesScreen() {
           autoComplete="off"
           spellCheck={false}
           maxLength={80}
-          placeholder="City, area or PIN code"
+          placeholder={w.placeholder}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         {query ? (
-          <button type="button" className={styles.searchClear} onClick={() => setQuery('')} aria-label="Clear search">
+          <button type="button" className={styles.searchClear} onClick={() => setQuery('')} aria-label={w.clear}>
             <X aria-hidden="true" />
           </button>
         ) : null}
       </div>
 
       {showResults ? (
-        <section className={styles.results} aria-label="Search results" aria-busy={search.isFetching}>
+        <section className={styles.results} aria-label={w.results} aria-busy={search.isFetching}>
           {search.isError ? (
             <p className={styles.message}>{describeFailure(search.error)}</p>
           ) : search.data && search.data.length === 0 && !search.isFetching ? (
-            <p className={styles.message}>No places match “{query.trim()}”. Check the spelling or try a nearby larger town.</p>
+            <p className={styles.message}>{fill(w.noMatch, { query: query.trim() })}</p>
           ) : (
             <ul>
               {(search.data ?? []).map((place) => (
@@ -176,7 +180,7 @@ export function PlacesScreen() {
             </ul>
           )}
           {search.isFetching && !search.data ? (
-            <ul className={styles.searching} aria-label="Searching">
+            <ul className={styles.searching} aria-label={w.searching}>
               {[0, 1, 2].map((i) => (
                 <li key={i} className={styles.searchingRow}>
                   <Skeleton width={18} height={18} radius={9} />
@@ -188,22 +192,22 @@ export function PlacesScreen() {
               ))}
             </ul>
           ) : null}
-          <p className={styles.attribution}>Search by Open-Meteo and © OpenStreetMap contributors</p>
+          <p className={styles.attribution}>{w.attribution}</p>
         </section>
       ) : null}
 
       {!gps ? (
         <div className={styles.locate}>
           <Button block icon={<LocateFixed />} onClick={() => void geo.locate().then((p) => p && setTab('today'))} disabled={geo.status === 'locating'}>
-            {geo.status === 'locating' ? 'Finding you…' : 'Use my current location'}
+            {geo.status === 'locating' ? w.findingYou : w.useCurrent}
           </Button>
           {geo.message ? <p className={styles.error}>{geo.message}</p> : null}
         </div>
       ) : null}
 
       {all.length > 0 ? (
-        <section aria-label="Your places">
-          <h2 className={styles.sectionTitle}>Your places</h2>
+        <section aria-label={w.yours}>
+          <h2 className={styles.sectionTitle}>{w.yours}</h2>
           <ul className={styles.list}>
             {gps ? <PlaceRow place={gps} snapshot={snapshots.data?.[gps.id]} active={activeId === 'gps'} index={0} count={1} onOpen={() => open('gps')} /> : null}
             {saved.map((place, i) => (
@@ -213,13 +217,13 @@ export function PlacesScreen() {
           {gps ? (
             <button type="button" className={styles.refreshGps} onClick={() => void geo.locate()} disabled={geo.status === 'locating'}>
               <LocateFixed aria-hidden="true" />
-              {geo.status === 'locating' ? 'Updating your location…' : 'Update current location'}
+              {geo.status === 'locating' ? w.updatingLocation : w.updateLocation}
             </button>
           ) : null}
           {geo.message && gps ? <p className={styles.error}>{geo.message}</p> : null}
         </section>
       ) : !showResults ? (
-        <p className={styles.empty}>Saved places appear here with their live temperature and local time. Swipe across the forecast on Today to move between them.</p>
+        <p className={styles.empty}>{w.empty}</p>
       ) : null}
     </Screen>
   );

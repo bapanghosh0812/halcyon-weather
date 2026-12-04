@@ -98,6 +98,7 @@ ${
 <footer class="foot">
   <p>${fillHtml(t.credits, {}, { openMeteo: link('https://open-meteo.com/', 'Open-Meteo.com'), geonames: link('https://www.geonames.org/', 'GeoNames'), wikidata: link('https://www.wikidata.org/', 'Wikidata') })}</p>
   <p><a href="${esc(indexPath(o.lang))}">${esc(t.byCity)}</a> (${esc(count)})  <a href="/">${esc(t.appName)}</a></p>
+  <p><a href="/about">${esc(t.footAbout)}</a>  <a href="/privacy">${esc(t.footPrivacy)}</a>  <a href="/terms">${esc(t.footTerms)}</a>  <a href="/contact">${esc(t.footContact)}</a></p>
 </footer>
 </body>
 </html>`;

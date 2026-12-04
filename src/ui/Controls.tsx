@@ -24,7 +24,11 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
       className={styles.segmented}
       onKeyDown={(event) => {
         const index = options.findIndex((o) => o.value === value);
-        const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+        // In right-to-left languages the row runs the other way, so the arrows do too.
+        const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+        const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+        const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+        const delta = event.key === forward || event.key === 'ArrowDown' ? 1 : event.key === back || event.key === 'ArrowUp' ? -1 : 0;
         if (!delta) return;
         event.preventDefault();
         const next = options[(index + delta + options.length) % options.length];

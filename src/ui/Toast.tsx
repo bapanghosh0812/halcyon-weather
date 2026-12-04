@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { useToasts } from './toast-store.ts';
 import styles from './Toast.module.css';
 
@@ -9,7 +9,7 @@ export function ToastHost() {
     <div className={styles.host} role="status" aria-live="polite">
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
-          <motion.button
+          <m.button
             key={t.id}
             type="button"
             layout
@@ -21,7 +21,7 @@ export function ToastHost() {
             onClick={() => dismiss(t.id)}
           >
             {t.message}
-          </motion.button>
+          </m.button>
         ))}
       </AnimatePresence>
     </div>

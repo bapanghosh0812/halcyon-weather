@@ -1,6 +1,7 @@
 import { Bike, Camera, Footprints, Mountain, PersonStanding, Telescope, UtensilsCrossed, WashingMachine, Waves } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import type { ActivityId, Verdict } from '@/core/insights/activities.ts';
+import { t } from '@/i18n/active.ts';
 
 export const ACTIVITY_ICON: Record<ActivityId, ComponentType<SVGProps<SVGSVGElement>>> = {
   walk: PersonStanding,
@@ -14,18 +15,11 @@ export const ACTIVITY_ICON: Record<ActivityId, ComponentType<SVGProps<SVGSVGElem
   beach: Waves,
 };
 
-/** The question each plan sends to Halcyon. */
-export const ACTIVITY_PROMPT: Record<ActivityId, string> = {
-  walk: 'When is the best time for a walk?',
-  run: 'When is the best time for a run?',
-  cycle: 'Is it a good day for cycling?',
-  hike: 'Is it a good day for a hike?',
-  photo: 'When is the best light for photography?',
-  stargaze: 'Is tonight good for stargazing?',
-  laundry: 'Is it a good day to dry laundry outside?',
-  dine: 'Is it nice enough to eat outdoors?',
-  beach: 'Is it a good beach day?',
-};
+/** The question each plan sends to Halcyon, in the active language. */
+export const activityPrompt = (id: ActivityId): string => t().plans.ask[id];
+
+/** A verdict in the active language. */
+export const verdictLabel = (verdict: Verdict): string => t().activities.verdicts[verdict];
 
 /** Colour for a verdict, from the theme's status tokens. */
 export const VERDICT_COLOR: Record<Verdict, string> = {
@@ -35,4 +29,4 @@ export const VERDICT_COLOR: Record<Verdict, string> = {
   Poor: 'var(--danger)',
 };
 
-export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+export { capitalise as capitalize } from '@/i18n/active.ts';

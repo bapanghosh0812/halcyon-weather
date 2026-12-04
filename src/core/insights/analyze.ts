@@ -15,7 +15,9 @@ import {
 import { scoreActivities, type ActivityResult } from './activities.ts';
 import { deriveAlerts, type WeatherAlert } from './alerts.ts';
 import { composeBriefing, type Briefing } from './briefing.ts';
-import type { StationResponse } from '@shared/station-contract.ts';
+import type { OfficialWarning, StationResponse } from '@shared/station-contract.ts';
+import { activeLang } from '../../i18n/active.ts';
+import { pickWarnings } from './warnings.ts';
 import { bandPosition, resolveAqi, scaleForCountry, type AqiReading, type AqiScale } from './aqi.ts';
 import { forecastAqi, type AqiForecast } from './aqiForecast.ts';
 import { dominantPollutant, pressureTrend, uvWindow, type PollutantReading, type PressureTrend } from './comfort.ts';
@@ -61,6 +63,8 @@ export interface Analysis {
   hours48: HourPoint[];
   days: DayPoint[];
   alerts: WeatherAlert[];
+  /** Warnings issued by government agencies for this spot, as published. */
+  officialWarnings: OfficialWarning[];
   briefing: Briefing;
   outfit: Outfit;
   activities: ActivityResult[];
@@ -134,6 +138,7 @@ export function analyze(
     hours48,
     days,
     alerts: deriveAlerts(forecast, aqi, now, fmt),
+    officialWarnings: pickWarnings(station?.warnings ?? [], now, activeLang()),
     briefing: composeBriefing(forecast, now, fmt),
     outfit: planOutfit({ hours, fmt, clock, now, airAt: airHourAt }),
     activities: scoreActivities({ hours: hours48, now, latitude: lat, longitude: lon, airAt: airHourAt, clock, fmt }),

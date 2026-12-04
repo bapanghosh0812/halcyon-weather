@@ -16,6 +16,7 @@ import {
 } from './catalog.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml } from './i18n/index.ts';
 import { joinPlace } from './render.ts';
+import { watchLinks } from './season.ts';
 import { shell, type Alternate } from './shell.ts';
 
 /**
@@ -109,6 +110,7 @@ export function renderCountry(lang: Lang, country: CountryEntry, site: string): 
 ${crumbsHtml(crumbs, label)}
 <h1>${esc(h1)}</h1>
 <p class="sub">${esc(description)}</p>
+${watchLinks(country, lang)}
 ${regions
   .map(({ index, name, list }) => {
     const all = index >= 0 ? regionPath(country, index, lang) : '';

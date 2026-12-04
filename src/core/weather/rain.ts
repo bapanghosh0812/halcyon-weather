@@ -1,4 +1,5 @@
-import { RAIN_ENDPOINT, RAIN_VIEW_KM, rainResponseSchema, type RainKind, type RainReport, type RainResponse } from '@shared/rain-contract.ts';
+import { fill, t } from '../../i18n/active.ts';
+import { RAIN_ENDPOINT, RAIN_VIEW_KM, rainResponseSchema, type RainReport, type RainResponse } from '@shared/rain-contract.ts';
 import { numberSeries, object, safeParse } from '@shared/schema.ts';
 import { getJson, RequestFailure } from '../lib/http.ts';
 
@@ -100,15 +101,16 @@ export async function fetchRainGrid(latitude: number, longitude: number, now = D
     });
   }
   // Most of the grid must be there; a map with holes would show rain-free gaps that aren't real.
-  if (filled < cells * RAIN_STEPS * 0.9) throw new RequestFailure('invalid', 'The rain forecast came back incomplete.');
+  if (filled < cells * RAIN_STEPS * 0.9) throw new RequestFailure('invalid', t().errors.rainIncomplete);
   const { points: _points, ...frame } = grid;
   return { ...frame, times, rain, codes };
 }
 
 /** Airport reports and town names around a place, via Halcyon's own backend; null when unavailable. */
-export async function fetchRainReports(latitude: number, longitude: number, signal?: AbortSignal): Promise<RainResponse | null> {
+export async function fetchRainReports(latitude: number, longitude: number, lang = 'en', signal?: AbortSignal): Promise<RainResponse | null> {
   const snap = (value: number) => (Math.round(value * 4) / 4).toFixed(2);
-  const params = new URLSearchParams({ lat: snap(latitude), lon: snap(longitude) });
+  // Town names come back in the app's language where the catalogue has them.
+  const params = new URLSearchParams({ lat: snap(latitude), lon: snap(longitude), ...(lang !== 'en' ? { lang } : {}) });
   try {
     const response = await fetch(`${RAIN_ENDPOINT}?${params}`, {
       credentials: 'same-origin',
@@ -264,8 +266,9 @@ export function readOutlook(grid: RainGrid, place: Point, viewKm = RAIN_VIEW_KM)
 
 /* ---------------- Words ---------------- */
 
-const DIRECTIONS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
-export const directionName = (bearing: number) => DIRECTIONS[Math.round((((bearing % 360) + 360) % 360) / 45) % 8] as string;
+const directionIndex = (bearing: number) => Math.round((((bearing % 360) + 360) % 360) / 45) % 8;
+/** "northeast", in the active language. */
+export const directionName = (bearing: number) => t().rain.directions[directionIndex(bearing)] ?? '';
 
 export interface RainWords {
   /** Distance in metres, written in the user's units. */
@@ -279,49 +282,40 @@ const roughly = (km: number, words: RainWords) => words.distance((km < 20 ? Math
 
 /** The map's summary: a headline about the place and a line about what is around it. */
 export function outlookText(o: RainOutlook, times: readonly number[], words: RainWords, viewKm = RAIN_VIEW_KM): { headline: string; detail: string } {
-  const at = (step: number) => (step === 0 ? 'now' : `around ${words.hour(times[step] as number)}`);
-  const where = (spot: RainSpot) => `${roughly(spot.distanceKm, words)} to the ${directionName(spot.bearing)}`;
-  const storm = o.thunder ? ` Thunderstorms are possible ${where(o.thunder)} ${at(o.thunder.step)}.` : '';
+  const w = t().rain;
+  const at = (step: number) => (step === 0 ? w.now : fill(w.around, { time: words.hour(times[step] as number) }));
+  const where = (spot: RainSpot) => fill(w.where, { distance: roughly(spot.distanceKm, words), direction: directionName(spot.bearing) });
+  const storm = o.thunder ? ` ${fill(w.storm, { where: where(o.thunder), when: at(o.thunder.step) })}` : '';
 
   if (o.startsStep === 0) {
-    const ends = o.stopsStep !== null ? `It should ease off ${at(o.stopsStep)}.` : 'It looks set to continue for the next 12 hours.';
-    return { headline: 'Rain is likely here now', detail: `${ends}${storm}` };
+    const ends = o.stopsStep !== null ? fill(w.easeOff, { when: at(o.stopsStep) }) : w.continues;
+    return { headline: w.hereNow, detail: `${ends}${storm}` };
   }
   if (o.startsStep !== null) {
-    const now = o.nearest && o.nearest.step === 0 ? ` Right now the nearest rain is ${where(o.nearest)}.` : '';
-    return { headline: `Rain likely here from ${at(o.startsStep)}`, detail: `${now.trim()}${storm}`.trim() || 'Dry until then.' };
+    const now = o.nearest && o.nearest.step === 0 ? fill(w.nearestNow, { where: where(o.nearest) }) : '';
+    return { headline: fill(w.likelyFrom, { when: at(o.startsStep) }), detail: `${now}${storm}`.trim() || w.dryUntilThen };
   }
   if (o.nearest) {
-    const move = o.trend === 'closer' ? ', moving closer' : o.trend === 'away' ? ', moving away' : '';
-    const line = o.nearest.step === 0 ? `The nearest rain is ${where(o.nearest)}${move}.` : `Rain may pass ${where(o.nearest)} ${at(o.nearest.step)}.`;
-    return { headline: 'No rain expected here in the next 12 hours', detail: `${line}${storm}` };
+    const nearest = o.trend === 'closer' ? w.nearestCloser : o.trend === 'away' ? w.nearestAway : w.nearest;
+    const line = o.nearest.step === 0 ? fill(nearest, { where: where(o.nearest) }) : fill(w.mayPass, { where: where(o.nearest), when: at(o.nearest.step) });
+    return { headline: w.noneHere, detail: `${line}${storm}` };
   }
   return {
-    headline: 'No rain expected nearby',
-    detail: `The models see no rain within ${words.distance(viewKm * 1000)} for the next 12 hours.${storm}`,
+    headline: w.noneNearby,
+    detail: `${fill(w.noneWithin, { distance: words.distance(viewKm * 1000) })}${storm}`,
   };
 }
 
-const KIND_TEXT: Record<RainKind, string> = {
-  thunder: 'Thunderstorm',
-  hail: 'Hail',
-  snow: 'Snow',
-  rain: 'Rain',
-  showers: 'Showers',
-  drizzle: 'Drizzle',
-  dry: 'No rain',
-};
-
 /** An airport's weather in words: "Light rain", "Showers nearby", "No rain, mist". */
 export function reportText(r: Pick<RainReport, 'kind' | 'intensity' | 'nearby' | 'code'>): string {
+  const w = t().rain;
   if (r.kind === 'dry') {
     const code = r.code ?? '';
     const extra = /FG/.test(code) ? 'fog' : /BR/.test(code) ? 'mist' : /HZ/.test(code) ? 'haze' : /FU/.test(code) ? 'smoke' : /DU|SA|SS|DS/.test(code) ? 'dust' : null;
-    return extra ? `No rain, ${extra}` : 'No rain';
+    return extra ? fill(w.noRainWith, { extra: w.extras[extra] }) : w.noRain;
   }
-  const base = KIND_TEXT[r.kind];
-  if (r.nearby) return `${base} nearby`;
-  if (r.intensity === 'light') return `Light ${base.toLowerCase()}`;
-  if (r.intensity === 'heavy') return `Heavy ${base.toLowerCase()}`;
-  return base;
+  if (r.nearby) return fill(w.nearby, { kind: w.kinds[r.kind] });
+  if (r.intensity === 'light') return w.kindsLight[r.kind];
+  if (r.intensity === 'heavy') return w.kindsHeavy[r.kind];
+  return w.kinds[r.kind];
 }
