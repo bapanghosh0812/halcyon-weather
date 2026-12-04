@@ -12,6 +12,9 @@ import { DICTS, fill, fillHtml, placeholders } from './i18n/index.ts';
 import { condKey, renderAqiPage, renderCityPage } from './render.ts';
 import { rankPlaces, readWatch, renderWatch, watchLangs, type WatchData } from './season.ts';
 import { countryBySlug } from './catalog.ts';
+import { renderCountry, renderIndex } from './hubs.ts';
+import { renderLanding } from './landing.ts';
+import { fitDescription, fitTitle } from './shell.ts';
 
 const SITE = 'https://halcyonweather.com';
 
@@ -443,5 +446,56 @@ describe('front page in each language', () => {
     const html = renderCityPage(city, 'hi', pageContent(city, data, fmt, NOW)!, fmt, SITE);
     expect(html).toContain('lang=hi');
     expect(html).toContain('href="/contact"');
+  });
+});
+
+/* ---------------- Titles and descriptions ---------------- */
+
+describe('titles and descriptions', () => {
+  const NOW = Date.UTC(2026, 11, 3, 6, 30);
+  const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const head = (html: string) => ({
+    title: decode(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? ''),
+    description: decode(/<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? ''),
+  });
+  // Bing flags titles over 70 characters and descriptions over 160.
+  const check = (html: string, label: string) => {
+    const { title, description } = head(html);
+    expect([...title].length, `${label} title: ${title}`).toBeLessThanOrEqual(70);
+    expect([...title].length, `${label} title`).toBeGreaterThan(10);
+    expect([...description].length, `${label} description: ${description}`).toBeLessThanOrEqual(160);
+    expect([...description].length, `${label} description`).toBeGreaterThan(25);
+  };
+
+  it('keeps every kind of page within what search engines show, in every language', () => {
+    const india = countryBySlug('india')!;
+    // The longest names are the hardest case.
+    const long = CITIES.filter((c) => c.langs.length >= 5).sort((a, b) => b.name.length - a.name.length)[0]!;
+    const data = pageData(NOW);
+    const cities = india.cities.slice(0, 40);
+    const watch: WatchData = { fetchedAt: NOW, places: readWatch(watchFixture(cities.length, NOW), cities)! };
+    for (const lang of LANGS) {
+      check(renderIndex(lang, SITE), `${lang} index`);
+      if (lang !== 'en') check(renderLanding(lang, SITE), `${lang} landing`);
+      const country = renderCountry(lang, india, SITE);
+      if (country) check(country, `${lang} country`);
+      if (lang === 'en' || long.langs.includes(lang)) {
+        const fmt = pageFormat(lang, long.countryCode, data.forecast.timezone);
+        const content = pageContent(long, data, fmt, NOW)!;
+        check(renderCityPage(long, lang, content, fmt, SITE), `${lang} city ${long.slug}`);
+        check(renderAqiPage(long, lang, content, fmt, SITE), `${lang} aqi ${long.slug}`);
+      }
+      if (watchLangs(india).includes(lang)) for (const kind of ['heat', 'cold', 'rain'] as const) check(renderWatch(kind, india, lang, watch, SITE, NOW)!, `${lang} ${kind}`);
+    }
+  });
+
+  it('cuts long descriptions at a whole sentence or word', () => {
+    expect(fitDescription('Short one.')).toBe('Short one.');
+    const long = `${'A sentence about the weather today. '.repeat(3)}${'word '.repeat(40)}`;
+    const cut = fitDescription(long);
+    expect([...cut].length).toBeLessThanOrEqual(160);
+    expect(cut.endsWith('today.')).toBe(true);
+    expect(fitDescription('word '.repeat(60)).endsWith('word…')).toBe(true);
+    expect(fitTitle('Kolkata Weather Today: 23°C, Partly cloudy with light rain | Live Forecast & AQI')).toBe('Kolkata Weather Today: 23°C, Partly cloudy with light rain');
   });
 });

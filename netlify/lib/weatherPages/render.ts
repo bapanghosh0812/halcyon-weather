@@ -193,6 +193,8 @@ export function renderCityPage(city: City, lang: Lang, c: PageContent, fmt: Page
   const countryLabel = countryName(city.countryCode, lang);
   const regionLabel = city.regionIndex >= 0 ? regionName(city.regionIndex, lang) : '';
   const place = joinPlace(lang, [regionLabel, countryLabel]);
+  // "Delhi, Delhi, India" reads oddly: after the city's own name, a state of the same name is left out.
+  const namedPlace = joinPlace(lang, [regionLabel === name ? '' : regionLabel, countryLabel]);
   const path = cityPath(city, lang);
   const cond = condition(t, c.code, c.isDay);
   const temp = fmt.tempWithUnit(c.temperature);
@@ -201,7 +203,7 @@ export function renderCityPage(city: City, lang: Lang, c: PageContent, fmt: Page
   const title = fill(t.title, { city: name, temp, cond });
   const description = fill(t.description, {
     city: name,
-    place,
+    place: namedPlace,
     temp,
     cond,
     high: fmt.temp(c.high),
@@ -345,11 +347,13 @@ export function renderAqiPage(city: City, lang: Lang, c: PageContent, fmt: PageF
   const countryLabel = countryName(city.countryCode, lang);
   const regionLabel = city.regionIndex >= 0 ? regionName(city.regionIndex, lang) : '';
   const place = joinPlace(lang, [regionLabel, countryLabel]);
+  // "Delhi, Delhi, India" reads oddly: after the city's own name, a state of the same name is left out.
+  const namedPlace = joinPlace(lang, [regionLabel === name ? '' : regionLabel, countryLabel]);
   const path = aqiPath(city, lang);
   const aqi = c.aqi;
   const label = aqi ? aqiLabel(t, aqi.label) : '';
   const title = aqi ? fill(t.aqiTitle, { city: name, value: fmt.number(aqi.value), label }) : `${fill(t.aqiH1, { city: name })} | Halcyon`;
-  const description = aqi ? fill(t.aqiDescription, { city: name, place, value: fmt.number(aqi.value), label }) : fill(t.aAirNone, { city: name });
+  const description = aqi ? fill(t.aqiDescription, { city: name, place: namedPlace, value: fmt.number(aqi.value), label }) : fill(t.aAirNone, { city: name });
 
   const crumbs: [string, string][] = [
     [t.home, '/'],

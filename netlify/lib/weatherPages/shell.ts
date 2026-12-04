@@ -35,7 +35,38 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 
 const link = (href: string, text: string) => `<a href="${esc(href)}" rel="noopener">${esc(text)}</a>`;
 
-export function shell(o: ShellOptions): string {
+/** Search results show about 60 characters of a title and Bing flags more than 70: long titles drop their last " | …" part. */
+export const TITLE_MAX = 65;
+export function fitTitle(title: string, max = TITLE_MAX): string {
+  let out = title;
+  while ([...out].length > max && out.includes(' | ')) out = out.slice(0, out.lastIndexOf(' | '));
+  // Still too long: drop the last item of a list ("…, rain alerts, air quality").
+  for (const sep of [', ', '، ', '，', '、']) {
+    while ([...out].length > max && out.includes(sep)) out = out.slice(0, out.lastIndexOf(sep));
+  }
+  return out;
+}
+
+/** Search results show about 160 characters of a description: longer ones end at the last whole sentence, or word, that fits. */
+export const DESCRIPTION_MAX = 160;
+export function fitDescription(text: string, max = DESCRIPTION_MAX): string {
+  const chars = [...text];
+  if (chars.length <= max) return text;
+  const head = chars.slice(0, max).join('');
+  // A full stop in any of the pages' scripts, followed by a space or the end (so 23.5° is never cut).
+  let cut = -1;
+  for (const m of head.matchAll(/[.!?।۔。！？]/g)) {
+    const next = head[m.index + m[0].length];
+    if (next === undefined || /\s/.test(next) || /[。！？]/.test(m[0])) cut = m.index + m[0].length;
+  }
+  if (cut >= 60) return head.slice(0, cut).trim();
+  const space = head.lastIndexOf(' ', max - 2);
+  const words = space >= 60 ? head.slice(0, space) : chars.slice(0, max - 1).join('');
+  return `${words.replace(/[\s,;:–—-]+$/u, '')}…`;
+}
+
+export function shell(input: ShellOptions): string {
+  const o = { ...input, title: fitTitle(input.title), description: fitDescription(input.description) };
   const t = dictFor(o.lang);
   const info = LANG_INFO[o.lang];
   const url = `${o.site}${o.path}`;
