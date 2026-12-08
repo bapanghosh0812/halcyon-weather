@@ -280,6 +280,11 @@ export async function buildSachetIndex(previous: SachetIndex | null, fetchSachet
   const fresh = ids.filter((id) => !seen.has(id)).slice(0, MAX_NEW_PER_RUN);
 
   const caps = fresh.length ? await fetchSachet(fresh.map((id) => `${CAP_PATH}${id}`)) : {};
+  // Every new alert listed but none downloadable: the site is refusing this network, not quiet.
+  // Said as a problem, so the caller can try the Mumbai relay instead of storing an empty index.
+  if (fresh.length && fresh.every((id) => !caps[`${CAP_PATH}${id}`])) {
+    return { updatedAt: previous?.updatedAt ?? 0, via, alerts: keep(previous?.alerts ?? []), seen: previous?.seen ?? [], problem: `${fresh.length} alerts could not be downloaded` };
+  }
   const parsed = new Map<string, ParsedCap>();
   for (const id of fresh) {
     const xml = caps[`${CAP_PATH}${id}`];

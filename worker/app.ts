@@ -214,14 +214,15 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext, pages
 
 /* ---------------- Scheduled jobs ---------------- */
 
-async function runJob(cron: string, env: WorkerEnv, free: boolean): Promise<void> {
+async function runJob(cron: string, env: WorkerEnv): Promise<void> {
   const vars = stringEnv(env);
   const relayUrl = vars.CPCB_RELAY_URL?.trim() || undefined;
   const relayKey = vars.CPCB_API_KEY?.trim() || undefined;
   switch (cron) {
     case CRONS.warnings: {
-      // The relay sends polygons already thinned, which keeps a Free-plan run within its CPU time.
-      const index = await refreshSachet({ relayUrl, relayKey, relayFirst: free });
+      // The Mumbai relay first: SACHET does not always serve its alert files to Cloudflare's network,
+      // and the relay sends polygons already thinned, which keeps a Free-plan run within its CPU time.
+      const index = await refreshSachet({ relayUrl, relayKey, relayFirst: true });
       console.log(`[warnings] ${index.problem ?? `ok: ${index.alerts.length} alerts via ${index.via}`}`);
       return;
     }
@@ -260,7 +261,7 @@ export function createWorker(pages: PageHandler | null, socket: SocketOpener | n
     },
     async scheduled(event: ScheduledEvent, env: WorkerEnv, ctx: WorkerContext): Promise<void> {
       setUp(env, socket);
-      ctx.waitUntil(runJob(event.cron, env, pages === null).catch((error: unknown) => recordServerError(`cron ${event.cron}`, error)));
+      ctx.waitUntil(runJob(event.cron, env).catch((error: unknown) => recordServerError(`cron ${event.cron}`, error)));
     },
   };
 }

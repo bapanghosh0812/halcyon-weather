@@ -101,6 +101,12 @@ describe('official warnings', () => {
     expect(warningsAt(second, 30.9, 75.85, NOW / 1000).map((w) => w.event)).toEqual(['Very Dense Fog']);
   });
 
+  it('reports a problem, not an empty list, when listed alerts cannot be downloaded', async () => {
+    const blocked = await buildSachetIndex(null, fakeSachet({ '/cap_public_website/rss/rss_india.xml': feed('111111', '222222') }), 'direct', NOW);
+    expect(blocked.problem).toBe('2 alerts could not be downloaded');
+    expect(blocked.seen).toEqual([]);
+  });
+
   it('keeps the last index when the feed cannot be reached', async () => {
     const first = await buildSachetIndex(
       null,
