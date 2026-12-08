@@ -1,9 +1,9 @@
 import { LANGS, LANG_INFO, type Lang } from '../shared/langs.ts';
-import { CITIES, allCountries, citiesInRegion, cityPath, countryByCode, countryPath, hasLang, indexPath, regionPath } from '../netlify/lib/weatherPages/catalog.ts';
+import { CITIES, allCountries, citiesInRegion, cityPath, countryByCode, countryPath, hasLang, indexPath, regionPath } from '../server/weatherPages/catalog.ts';
 import { REGIONS } from '../shared/cities.ts';
-import { landingPath } from '../netlify/lib/weatherPages/landing.ts';
-import { aqiIndexed, aqiPath } from '../netlify/lib/weatherPages/render.ts';
-import { WATCH_SLUGS, watchLangs, watchPath, type WatchKind } from '../netlify/lib/weatherPages/season.ts';
+import { landingPath } from '../server/weatherPages/landing.ts';
+import { aqiIndexed, aqiPath } from '../server/weatherPages/render.ts';
+import { WATCH_SLUGS, watchLangs, watchPath, type WatchKind } from '../server/weatherPages/season.ts';
 
 /**
  * Sitemaps for every page: an index at /sitemap.xml pointing to one file of

@@ -1,7 +1,7 @@
 // Halcyon CPCB relay: a Supabase Edge Function invoked in Mumbai (ap-south-1).
 //
 // data.gov.in only accepts connections from Indian networks, so Halcyon's
-// scheduled job (on Netlify, in the US) asks this function, running in India,
+// scheduled job (on Cloudflare, outside India) asks this function, running in India,
 // to download the CPCB real-time network and hand back the rows.
 //
 // Setup (Supabase dashboard):
@@ -10,7 +10,7 @@
 //   2. Turn off "Verify JWT" for the function: requests are authenticated by the
 //      x-halcyon-relay token below instead.
 //   3. Edge Functions → Secrets → add CPCB_API_KEY (the data.gov.in key).
-//   4. Put the function URL into Netlify as CPCB_RELAY_URL.
+//   4. Put the function URL into the Cloudflare Worker as the secret CPCB_RELAY_URL.
 //
 // The token is SHA-256("halcyon-cpcb-relay:" + key): only a caller that knows
 // the key can produce it, and the key itself never travels. Any other request

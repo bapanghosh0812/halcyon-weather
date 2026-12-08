@@ -114,6 +114,6 @@ export default defineConfig({
   preview: { port: 4173 },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'shared/**/*.test.ts', 'netlify/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'shared/**/*.test.ts', 'server/**/*.test.ts', 'worker/**/*.test.ts'],
   },
 });

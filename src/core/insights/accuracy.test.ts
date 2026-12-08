@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { metarReports, nearestMetar, nearestWaqi } from '../../../netlify/lib/station.ts';
+import { metarReports, nearestMetar, nearestWaqi } from '../../../server/station.ts';
 import type { AirQuality } from '../weather/model.ts';
 import { bandPosition, indiaAqi, indiaSubIndex, resolveAqi, scaleForCountry, usIndexToConcentration } from './aqi.ts';
 import { apparentTemperature, applyObservation, humidityFrom } from './observe.ts';

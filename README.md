@@ -22,9 +22,9 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-0b1430?logo=typescript&logoColor=f2c98b)
 ![Vite](https://img.shields.io/badge/Vite-7-0b1430?logo=vite&logoColor=f2c98b)
 ![PWA](https://img.shields.io/badge/PWA-installable-0b1430?logo=pwa&logoColor=f2c98b)
-![Netlify](https://img.shields.io/badge/Netlify-Functions-0b1430?logo=netlify&logoColor=f2c98b)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-0b1430?logo=cloudflare&logoColor=f2c98b)
 ![Web Push](https://img.shields.io/badge/Alerts-Web%20Push-0b1430?logo=googlechrome&logoColor=f2c98b)
-![Tests](https://img.shields.io/badge/tests-208%20passing-0b1430)
+![Tests](https://img.shields.io/badge/tests-509%20passing-0b1430)
 ![License](https://img.shields.io/badge/license-MIT-0b1430)
 
 </div>
@@ -179,10 +179,10 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Typography | Bodoni Moda, Instrument Sans and Manrope (self-hosted) | Editorial headings, a clean interface face and light, highly legible numerals |
 | Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
 | Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
-| Backend | Netlify Functions (Node 24, streaming) and Scheduled Functions | AI gateway, live stations, rain reports, city pages in 30 languages, alert subscriptions, anonymous counts and crash reports, and the 15-minute alert and CPCB runs and the morning report |
+| Backend | One Cloudflare Worker (streaming) with Cron Triggers, Workers KV and the edge cache | AI gateway, live stations and official warnings, rain reports, weather pages in 30 languages, alert subscriptions, anonymous counts and crash reports, and the scheduled warnings, CPCB, alert and morning-report runs |
 | CPCB relay | Supabase Edge Functions (Deno), invoked in Mumbai | Reaches data.gov.in, which accepts only Indian networks; the key stays secret |
-| Alerts | Web Push with VAPID (`web-push`), Netlify Blobs | Standard browser push on Android, desktop and iOS Home Screen apps; subscriptions in a key-value store, no database to run |
-| Email | Nodemailer over Google Workspace Gmail (SMTP with an app password) | Issue reports to the team and branded confirmations to the reporter, with no email vendor |
+| Alerts | Web Push (RFC 8291 encryption and VAPID signing on the Web Crypto API), Workers KV | Standard browser push on Android, desktop and iOS Home Screen apps; no push library and no database to run |
+| Email | A small SMTP client over a TLS socket (Cloudflare `connect()`), Google Workspace Gmail with an app password | Issue reports, branded confirmations and the morning report, with no email vendor |
 | AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
 | Data | Open-Meteo forecast, air quality and geocoding; CPCB via data.gov.in; NOAA Aviation Weather Center (METAR); World Air Quality Index; BigDataCloud; OpenStreetMap Nominatim; GeoNames and Wikidata for the place catalogue | High-resolution models corrected by official measurements, and every place named in its own languages |
 | Quality | Vitest, ESLint, typescript-eslint, GitHub Actions | Tests, linting and CI on every push |
@@ -207,19 +207,19 @@ flowchart TB
     Hooks --> Cache
   end
 
-  subgraph Edge["Netlify"]
-    CDN["CDN with security headers<br/>netlify.toml"]
-    Fn["AI gateway function<br/>netlify/functions/ai.mts"]
-    St["Station function<br/>netlify/functions/station.mts"]
-    City["Weather pages in 30 languages<br/>netlify/functions/city.mts"]
-    Rain["Rain reports<br/>netlify/functions/rain.mts"]
-    Notify["Alert subscriptions<br/>netlify/functions/notify.mts"]
-    Alerts["Alert run, every 15 min<br/>netlify/functions/alerts.mts"]
-    Refresh["CPCB refresh, every 15 min<br/>netlify/functions/cpcb-refresh.mts"]
-    Report["Issue reports<br/>netlify/functions/report.mts"]
-    Usage["Anonymous counts and crashes<br/>netlify/functions/usage.mts"]
-    Daily["Morning report<br/>netlify/functions/daily-report.mts"]
-    Blobs[("Netlify Blobs<br/>subscriptions, CPCB snapshot, page data,<br/>daily counts, report limits")]
+  subgraph Edge["Cloudflare (one Worker, worker/app.ts)"]
+    CDN["Static files with security headers<br/>public/_headers"]
+    Fn["AI gateway<br/>/api/ai"]
+    St["Stations and official warnings<br/>/api/station"]
+    City["Weather pages in 30 languages<br/>/weather, /aqi (full build)"]
+    Rain["Rain reports<br/>/api/rain"]
+    Notify["Alert subscriptions<br/>/api/notify"]
+    Alerts["Alert run, every 15 min<br/>Cron Trigger"]
+    Refresh["CPCB and warnings refresh<br/>Cron Triggers, every 10 to 15 min"]
+    Report["Issue reports<br/>/api/report"]
+    Usage["Anonymous counts and crashes<br/>/api/pulse, /api/crash"]
+    Daily["Morning report, 09:00 IST<br/>Cron Trigger"]
+    Blobs[("Workers KV and the edge cache<br/>subscriptions, CPCB snapshot, warnings,<br/>page data, daily counts, report limits")]
   end
 
   Crawler["Search engines and link previews"]
@@ -281,7 +281,8 @@ flowchart TB
 | `src/hooks/`, `src/app/` | Wiring: queries, analysis memo, device APIs, providers | Everything above |
 | `src/ui/` | Design-system primitives: buttons, controls, panels, sheets, toasts | Hooks |
 | `src/features/` | Screens and feature components | Everything above |
-| `netlify/` | AI gateway, station and rain services, weather pages, alerts service, issue reports, anonymous counts, and the scheduled alert, CPCB and morning-report runs | `shared/`, pure modules of `src/core/` |
+| `server/` | AI gateway, station and rain services, official warnings, weather pages, alerts service, issue reports, anonymous counts, and the scheduled alert, CPCB, warnings and morning-report runs | `shared/`, pure modules of `src/core/` |
+| `worker/` | The Cloudflare Worker: routes, edge cache, Cron Triggers, KV storage and mail sockets, in a full and a Free-plan build | `server/` |
 
 ## How it works
 
@@ -393,12 +394,12 @@ sequenceDiagram
 
 - **Weather.** Temperature, dew point, wind, gusts, visibility, pressure and significant weather (rain, thunder, fog) come from the station. The difference between station and model at the time of the report, clamped to ±6 °C, is added to the next hours with a linearly decreasing weight, and today's high and low are widened to include the measurement. Humidity and feels-like are recomputed physically (Magnus and Steadman).
 - **Air.** In India the headline is the CPCB monitor's own 24-hour AQI: the highest pollutant sub-index, reported only when at least three pollutants including PM2.5 or PM10 are available, exactly as the national network publishes it. The latest hour comes from the World Air Quality Index feed, whose US-scale sub-indices are converted back to concentrations with the feed's own (2012 EPA) breakpoint table and re-expressed on the CPCB scale. Hourly and 24-hour values can differ widely in the evening; showing both, labelled, is what makes the number match official sources. Without any station, the CAMS model's hourly concentrations are averaged over the windows each scale requires.
-- **A snapshot from Mumbai, not a request per visitor.** data.gov.in (hosted by NIC) accepts connections only from Indian networks: tested from 40 countries, every foreign server was refused, while AWS Mumbai, AWS Hyderabad, Google Cloud Mumbai and Oracle Mumbai all connected. Netlify's functions run in the US and Netlify offers no Indian region, so a small relay on Supabase Edge Functions, invoked in Mumbai (`x-region: ap-south-1`), downloads the whole network (about 540 stations) in parallel pages with only the needed columns. A scheduled job calls it every 15 minutes and stores the result in Netlify Blobs; a request that finds the copy stale starts a refresh in the background. The key lives only in the relay's and Netlify's secrets. Every station response carries an `x-halcyon-cpcb` header describing the pipeline's health (for example `ok: 540 stations, 6 min old, via mumbai (ap-south-1)`), so it can be checked from outside without logs.
+- **A snapshot from Mumbai, not a request per visitor.** data.gov.in (hosted by NIC) accepts connections only from Indian networks: tested from 40 countries, every foreign server was refused, while AWS Mumbai, AWS Hyderabad, Google Cloud Mumbai and Oracle Mumbai all connected. Cloudflare's scheduled jobs do not run from an Indian network either, so a small relay on Supabase Edge Functions, invoked in Mumbai (`x-region: ap-south-1`), downloads the whole network (about 540 stations) in parallel pages with only the needed columns. A Cron Trigger calls it every 15 minutes and stores the result in Workers KV. The key lives only in the relay's and the Worker's secrets. Every station response carries an `x-halcyon-cpcb` header describing the pipeline's health (for example `ok: 540 stations, 6 min old, via mumbai (ap-south-1)`), so it can be checked from outside without logs.
 - **Honesty.** The interface always states the source: "Live from Kolkata/Bose Intl station, 12.5 km away", "Official CPCB monitor at Victoria, Kolkata (WBPCB), 3.5 km away" or "Estimated by the CAMS atmospheric model (about 40 km resolution)".
 
 ### 7. Search pages and link previews
 
-`/weather/…` in English and `/<lang>/weather/…` in 29 more languages are served by one Netlify Function. For a city it fetches the hourly forecast, air quality and nearest stations in parallel, reads the CPCB snapshot for Indian cities, and runs the app's own logic over them: the station correction, the local AQI scale and its forecast, the outfit planner and the walk and run scores. The data is kept in Netlify Blobs for half an hour per place, so a city's pages in every language share one set of upstream calls (and a failing upstream shows the last good data, with its own time, for up to six hours rather than an error). Each page is plain HTML written from that language's own templates, with dates, times, numbers, units, country and list formatting from the runtime's CLDR data and Latin digits throughout; English pages follow the country's units (°F and mph in the United States). Pages are cached at the edge for 15 minutes with a day of stale-while-revalidate, carry the same strict CSP as the app with one small first-party script (the language offer), give unknown places and languages a place has no page in a `noindex` 404, and answer other spellings of an address with a 301 to the one canonical form.
+`/weather/…` in English and `/<lang>/weather/…` in 29 more languages are rendered by the Cloudflare Worker (the full build, on the Workers Paid plan) and kept in the edge cache. For a city it fetches the hourly forecast, air quality and nearest stations in parallel, reads the CPCB snapshot for Indian cities, and runs the app's own logic over them: the station correction, the local AQI scale and its forecast, the outfit planner and the walk and run scores. The data is kept in the edge cache for half an hour per place, so a city's pages in every language share one set of upstream calls (and a failing upstream shows the last good data, with its own time, for up to six hours rather than an error). Each page is plain HTML written from that language's own templates, with dates, times, numbers, units, country and list formatting from the runtime's CLDR data and Latin digits throughout; English pages follow the country's units (°F and mph in the United States). Pages are cached at the edge for 15 minutes with a day of stale-while-revalidate, carry the same strict CSP as the app with one small first-party script (the language offer), give unknown places and languages a place has no page in a `noindex` 404, and answer other spellings of an address with a 301 to the one canonical form.
 
 The place catalogue (`shared/cities-data.js`, `shared/city-names-data.js`) is generated by `scripts/build-cities.mjs` from GeoNames' list of every town of 5,000 people or more, joined to Wikidata by GeoNames id (and, for towns GeoNames doesn't link, by English name in the same country within 10 km). Names come from Wikidata first, then GeoNames, cleaned of district words and asides; an item whose English name isn't the town's is not trusted, implausible district-sized populations are checked against Wikidata, and a page in a language with its own script exists only where the place has a real name in that script. Addresses in use never change: every rebuild keeps the slugs already published.
 
@@ -409,7 +410,7 @@ sequenceDiagram
   participant U as User
   participant App as App
   participant N as /api/notify
-  participant B as Netlify Blobs
+  participant B as Workers KV
   participant R as Alert run (every 15 min)
   participant P as Push service
   participant SW as Service worker
@@ -446,15 +447,15 @@ Each sheet and each move away from Today pushes a history entry that records its
 
 | Threat | Mitigation |
 | --- | --- |
-| Leaked API keys | Keys exist only as server-side secrets: Netlify environment variables read by the functions, and the CPCB key also as a Supabase secret for the Mumbai relay. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
+| Leaked API keys | Keys exist only as server-side secrets: Cloudflare Worker secrets, and the CPCB key also as a Supabase secret for the Mumbai relay. The client bundle contains no secrets, and the local development bridge reads keys only from the project's own `.env.local`. |
 | Cross-site scripting | Strict CSP with `script-src 'self'` and `style-src 'self'`; no inline scripts or styles; no `dangerouslySetInnerHTML`; AI replies rendered as React elements by `RichText`. Weather pages escape every value and every translated text before it reaches HTML; their one script (the language offer) builds its element with `textContent`, reads only the page's own links and sends nothing anywhere. |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
 | Abuse of the CPCB relay | The Mumbai relay answers only requests carrying a token derived from the CPCB key (SHA-256, so the key never travels); anything else gets a 404. It returns only the public station rows, never caches, and its URL is kept in a server-side variable. |
-| Abuse of the alerts service | Same-origin check, 4 KB JSON ceiling, strict schema, edge rate limit (12 per minute per IP), and push endpoints restricted to the known browser push services so the server can never be pointed at an arbitrary URL. Subscriptions are keyed by a hash of the endpoint; VAPID private key held only server-side. |
-| Abuse of the report form | Same-origin check, 8 KB JSON ceiling, strict schema, edge rate limit (5 per minute per IP), a hidden honeypot field and a minimum fill time, and at most 3 reports per address and 300 in total per day. The confirmation never repeats the message and keeps the name only when it reads like a name, so the form cannot carry text to someone else. Every value is HTML-escaped, and the mailbox's app password is a server-side secret. |
-| Abuse of the station and rain services and the weather pages | Edge rate limits (60 station, 60 rain and 120 page requests per minute per IP), coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, validated, size-limited upstream responses, and page data cached per place so repeated requests in any language never multiply upstream calls. |
-| Abuse of the usage and crash endpoints | Same-origin check, 512-byte and 2 KB ceilings, strict schemas with allow-listed values, an edge rate limit (30 per minute per IP), at most one count per visitor per day and capped crash storage, so the counters can't be flooded or used to store text. |
-| Abuse and runaway AI costs | Netlify edge rate limit (20 per minute per IP), an in-function limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
+| Abuse of the alerts service | Same-origin check, 4 KB JSON ceiling, strict schema, a Cloudflare rate-limiting rule on `/api/*` per IP, and push endpoints restricted to the known browser push services so the server can never be pointed at an arbitrary URL. Subscriptions are keyed by a hash of the endpoint; VAPID private key held only server-side. |
+| Abuse of the report form | Same-origin check, 8 KB JSON ceiling, strict schema, a Cloudflare rate-limiting rule on `/api/*` per IP, a hidden honeypot field and a minimum fill time, and at most 3 reports per address and 300 in total per day. The confirmation never repeats the message and keeps the name only when it reads like a name, so the form cannot carry text to someone else. Every value is HTML-escaped, and the mailbox's app password is a server-side secret. |
+| Abuse of the station and rain services and the weather pages | A Cloudflare rate-limiting rule on `/api/*` per IP, the edge cache in front of every page, coordinate validation, CDN caching keyed only on rounded coordinates, a server-side token that never reaches the browser, validated, size-limited upstream responses, and page data cached per place so repeated requests in any language never multiply upstream calls. |
+| Abuse of the usage and crash endpoints | Same-origin check, 512-byte and 2 KB ceilings, strict schemas with allow-listed values, an a Cloudflare rate-limiting rule on `/api/*` per IP, at most one count per visitor per day and capped crash storage, so the counters can't be flooded or used to store text. |
+| Abuse and runaway AI costs | A Cloudflare rate-limiting rule on `/api/*` per IP, an in-Worker limiter (8 per minute and 120 per day per IP), 32 KB body ceiling enforced while reading, 12-message and 800-character limits, upstream timeout and cancellation when the visitor leaves. |
 | Cross-origin misuse | The gateway rejects requests without an `Origin` header or from any origin other than the site itself or explicitly allowed ones. |
 | Prompt injection | Rules are server-side and separated from data; data fields are typed and range-checked; only `user` and `assistant` roles are accepted; the model is told to treat data and messages as information, not instructions. |
 | Tampered storage or API data | All persisted state and third-party responses pass schema validation. Unknown keys are dropped (blocking prototype pollution); control, zero-width and bidi-override characters are stripped. |
@@ -491,14 +492,14 @@ The full policy, including how to report a vulnerability, is in [SECURITY.md](SE
 | Weather pages written per language instead of a translation widget | Text translated in the browser is invisible to search engines and needs a third-party script; pages written in each language are found by people searching in it, carry `hreflang` so each searcher gets their own language, and keep the CSP strict. Sentences keep the place name in its dictionary form, so languages that decline names (Russian, Polish, Turkish, Tamil, Malayalam…) still read correctly. |
 | Pages in each place's own languages, all 30 only for big cities | A page in a language exists only where people search in it and where the place has a real name in that script; 138,410 meaningful pages instead of two million thin ones. |
 | Official CPCB data first in India | The national network's 24-hour AQI is what newspapers, government bulletins and most search results show. One shared snapshot of the whole network, refreshed every 15 minutes, serves every request and alert. |
-| Web Push with a scheduled function and Netlify Blobs | Standard, free push on every major platform without a notification vendor, a database or an always-on server. |
+| Web Push from a Cron Trigger, written on the Web Crypto API, with Workers KV | Standard, free push on every major platform without a notification vendor, a push library, a database or an always-on server. |
 | Updates installed at launch or when the app is left | Users always run the latest version without an update ever interrupting what they are doing. |
 | Hybrid geocoding | Open-Meteo resolves place names; OpenStreetMap covers postal codes, neighbourhoods and landmarks, throttled to its fair-use limit of one request per second. |
 | Custom schema toolkit instead of a validation library | Around 150 lines, no dependency, shared by the client and the server, and it sanitises strings as it validates. |
 | TanStack Query plus a persister | Mature caching semantics and offline-first start-up with very little code. |
 | Zustand | Minimal API, selector-based rendering and middleware for validated persistence. |
 | CSS Modules and tokens, no UI kit | A distinctive visual identity without fighting a framework's defaults. |
-| Vite 7 with Rollup's WebAssembly build | Identical, portable builds on Netlify, CI and developer machines where native binaries are restricted by application-control policies. |
+| Vite 7 with Rollup's WebAssembly build | Identical, portable builds on Cloudflare, CI and developer machines where native binaries are restricted by application-control policies. |
 | Pure `analyze()` function | Every screen reads one consistent interpretation; the logic is unit-tested without a browser. |
 
 ## Getting started
@@ -523,7 +524,7 @@ To try the cloud assistant locally, copy `.env.example` to `.env.local` and add 
 GROQ_API_KEY=your-key-here
 ```
 
-Restart `npm run dev`; the development server runs the same gateway code that Netlify deploys. In India, adding `CPCB_API_KEY` to `.env.local` also shows the official CPCB AQI locally: your own network can reach data.gov.in directly, so no relay is needed. With `SMTP_USER` and `SMTP_PASS` in `.env.local`, the report form sends real email from your machine too.
+Restart `npm run dev`; the development server runs the same server code the Cloudflare Worker runs. In India, adding `CPCB_API_KEY` to `.env.local` also shows the official CPCB AQI locally: your own network can reach data.gov.in directly, so no relay is needed. With `SMTP_USER` and `SMTP_PASS` in `.env.local`, the report form sends real email from your machine too.
 
 ### Scripts
 
@@ -538,21 +539,34 @@ Restart `npm run dev`; the development server runs the same gateway code that Ne
 | `npm run check` | Typecheck, lint and test together |
 | `npm run icons` | Regenerate every app icon from `brand/halcyon-icon-source.webp` |
 | `npm run vapid` | Create the key pair for push alerts |
+| `npm run deploy` | Deploy to Cloudflare: the full build, or the Free-plan build when the plan cannot take it (run by Cloudflare after each push) |
 | `node scripts/generate-og.mjs` | Regenerate the 1200 × 630 link-preview image |
 | `node scripts/build-cities.mjs --geonames <folder> [--wikidata]` | Rebuild the place catalogue behind the weather pages from the GeoNames dumps (`--wikidata` fetches missing names from Wikidata into a local cache first) |
 
 ## Deployment
 
-Halcyon deploys to Netlify with zero configuration beyond environment variables: `netlify.toml` defines the build command, publish directory, functions directory and every security header.
+Halcyon runs on **Cloudflare Workers**: Cloudflare serves the app's static files with the security headers in `public/_headers`, and one Worker answers `/api/*`, renders the weather pages and runs the scheduled jobs. Every push to `main` builds and deploys by itself.
 
-1. Push the repository to GitHub.
-2. In Netlify, choose **Add new project**, then **Import an existing project**, and select the repository. The build settings are read from `netlify.toml`.
-3. Add the keys you want under **Project configuration → Environment variables** (see [Configuration](#configuration)) and redeploy.
-4. For the official India AQI, set up the [CPCB relay in Mumbai](#cpcb-relay-in-mumbai).
+1. In Cloudflare, open **Workers & Pages → Create → Import a repository** and pick the repository (the live project is `halcyon-weather`).
+2. Build command `npm run build`, deploy command `npm run deploy`.
+3. Create a KV namespace (**Storage & databases → Workers KV**; the live one is `halcyon-store`) and put its ID in `scripts/worker-config.mjs` (`KV_ID`).
+4. Add the keys under **Settings → Builds → Variables and secrets**, each as type *Secret* (see [Configuration](#configuration)), then retry the deployment. Every deploy copies them into the Worker's own secrets (`wrangler secret bulk`), so they are kept in one place and only their names appear in the build log.
+5. For the official India AQI, set up the [CPCB relay in Mumbai](#cpcb-relay-in-mumbai).
+
+**Free and Paid plans.** `npm run deploy` ([`scripts/deploy.mjs`](scripts/deploy.mjs)) first deploys the full build (`wrangler.jsonc`, [`worker/full.ts`](worker/full.ts)). The 64,725-place catalogue makes that Worker about 4 MB, which needs the Workers Paid plan. On the Free plan Cloudflare refuses it, and the script deploys the Free-plan build instead (`wrangler.free.jsonc`, [`worker/free.ts`](worker/free.ts), about 1.2 MB): the app, cloud AI, live stations, CPCB, official warnings, alerts, issue reports and the morning report all keep working, while weather-page addresses open the app at that place and `robots.txt` keeps search engines away from them. After upgrading to Workers Paid, retry the latest deployment once: the full build, weather pages included, goes live with no code change.
+
+| Scheduled job (Cron Trigger) | When |
+| --- | --- |
+| Official warnings (India SACHET) | Every 10 minutes |
+| CPCB network snapshot | Every 15 minutes |
+| Weather alerts | Every 15 minutes (:05, :20, :35, :50) |
+| Morning report email | 09:00 India time |
+
+Storage is Workers KV (subscriptions, the CPCB snapshot, warnings, daily counts, crash reports and report limits) plus the edge cache (page data, pages and station answers).
 
 ## Configuration
 
-All variables are read on the server. Only the VAPID public key and the Search Console token, both public by design, ever reach the browser.
+All variables are read on the server: in production they are entered once under the Worker's **Settings → Builds → Variables and secrets** and copied into its secrets on every deploy; in development they come from `.env.local`. Only the VAPID public key and the Search Console token, both public by design, ever reach the browser.
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -573,7 +587,7 @@ All variables are read on the server. Only the VAPID public key and the Search C
 | `SMTP_USER` | For reports | The mailbox that sends report emails, such as a Google Workspace address. Reports are delivered to this mailbox as well, unless `REPORT_TO` is set. |
 | `SMTP_PASS` | For reports | An app password for that mailbox (Google Account → Security → 2-Step Verification → App passwords), never the account password. Without `SMTP_USER` and `SMTP_PASS`, the report form says reporting is unavailable. |
 | `REPORT_TO` | Optional | A different inbox for incoming reports. |
-| `SMTP_HOST`, `SMTP_PORT` | Optional | Another SMTP server; defaults to `smtp.gmail.com` on port 465 (TLS). |
+| `SMTP_HOST`, `SMTP_PORT` | Optional | Another SMTP server; defaults to `smtp.gmail.com` on port 465. Only implicit TLS (port 465) is supported. |
 
 Without any key, Halcyon runs entirely on the device and the Settings screen explains that cloud AI is not configured. Live weather stations need no key; without `WAQI_TOKEN`, air quality falls back to the labelled model estimate. In India, `CPCB_API_KEY` with `CPCB_RELAY_URL` puts the official CPCB 24-hour AQI first.
 
@@ -585,7 +599,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 2. Open **Edge Functions → Deploy a new function → Via Editor**, name it `cpcb-relay`, replace the sample with [`supabase/functions/cpcb-relay/index.ts`](supabase/functions/cpcb-relay/index.ts) and deploy.
 3. In the function's settings, turn **Verify JWT** off (requests carry their own token instead).
 4. Under **Edge Functions → Secrets**, add `CPCB_API_KEY` with the same data.gov.in key.
-5. Copy the function URL into Netlify as `CPCB_RELAY_URL` and redeploy. Within a minute the `x-halcyon-cpcb` header of `/api/station` reads `ok: …, via mumbai (ap-south-1)`.
+5. Add the function URL to the Worker as the secret `CPCB_RELAY_URL` and retry the deployment. Within a minute the `x-halcyon-cpcb` header of `/api/station` reads `ok: …, via mumbai (ap-south-1)`.
 
 ### Search engines
 
@@ -595,7 +609,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 
 ## Quality
 
-- **208 unit tests** across 22 suites: the weather pages in all 30 languages (every language has every text, uses only the placeholders the English text has and names the place in every title and question; pages render with live-shaped data without a leftover placeholder, right to left where needed, with canonical, `hreflang` and valid structured data; routing, canonical redirects, 404s and the no-cache 503; the function serves every language prefix; sitemaps list every page once in files the format allows); the rain-report reader and the map's town labels; the outfit planner, the activity planner and the air-quality forecast; anonymous counts and crash reports; moon phases; schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection, nearest-station selection and naming the nearest station when it is closed for the night, a short cache when the airport service or the CPCB snapshot could not be read); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the Mumbai relay route with its region header and token, misconfiguration messages, background refresh of a stale snapshot, the health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); the report service (team email first with Reply-To, the logo carried inside the email, a confirmation that never repeats the message and avoids phishing-style wording, auto-reply headers, name filtering, HTML escaping, honeypot and fill-time traps, the per-address daily limit, and failures that are reported rather than lost); release notes (every shipped version has its own, newest first) and the What's new trigger (after every update, once, with a separate record for the installed app); server status checks (a real "off" is shown, while offline, redirects and server errors are retried instead of being taken for "off"); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
+- **509 unit tests** across 30 suites: the Cloudflare Worker (routing, the Free-plan fallback for weather pages, robots.txt and sitemap, security headers on every answer, KV storage, schedules and deploy configuration); Web Push encryption checked byte for byte against RFC 8291's worked example and VAPID signatures; the SMTP client and message builder; the weather pages in all 30 languages (every language has every text, uses only the placeholders the English text has and names the place in every title and question; pages render with live-shaped data without a leftover placeholder, right to left where needed, with canonical, `hreflang` and valid structured data; routing, canonical redirects, 404s and the no-cache 503; sitemaps list every page once in files the format allows); the rain-report reader and the map's town labels; the outfit planner, the activity planner and the air-quality forecast; anonymous counts and crash reports; moon phases; schema hardening and the AI contract; units, codes and series helpers; astronomy checked against published sunrise and sunset times and known lunar phases; the insight engine and on-device assistant; accuracy (CPCB sub-indices against the published breakpoints, station-index inversion against the network's own calculator, the official 24-hour reading with the latest hour beside it, the six-hour observation fade, stale-report rejection, nearest-station selection and naming the nearest station when it is closed for the night, a short cache when the airport service or the CPCB snapshot could not be read); the CPCB network parser and download (IST timestamps, the three-pollutant rule, nearest fresh monitor, slim parallel paging, failure reasons that never reveal the key, the Mumbai relay route with its region header and token, misconfiguration messages, background refresh of a stale snapshot, the health line); the alert planner (brief timing, rain lead time, cooldowns, quiet hours, storms at night, air re-arming, the daily ceiling); the alerts service (push-host allow-list, origin checks, rounding, one confirmation, deletion, removal of expired subscriptions); the report service (team email first with Reply-To, the logo carried inside the email, a confirmation that never repeats the message and avoids phishing-style wording, auto-reply headers, name filtering, HTML escaping, honeypot and fill-time traps, the per-address daily limit, and failures that are reported rather than lost); release notes (every shipped version has its own, newest first) and the What's new trigger (after every update, once, with a separate record for the installed app); server status checks (a real "off" is shown, while offline, redirects and server errors are retried instead of being taken for "off"); and the AI gateway's security behaviour with a mocked provider (origin checks, size limits, schema rejection, streaming, hidden reasoning, model fallback, safe error mapping, the Groq stream and key-prefix detection), plus PIN-code search through OpenStreetMap.
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, fonts are self-hosted and subset by Unicode range, the canvas pauses when hidden, and the analysis runs once per minute for the whole app.
@@ -604,19 +618,13 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 
 ```text
 .
-├── netlify/
-│   ├── functions/
-│   │   ├── ai.mts                AI gateway entry: route, methods, edge rate limit
-│   │   ├── station.mts           Live station service: /api/station
-│   │   ├── city.mts              Weather pages: /weather/… and /<lang>/weather/… in 30 languages
-│   │   ├── rain.mts              Rain reports around a place: /api/rain
-│   │   ├── notify.mts            Alert subscriptions: /api/notify
-│   │   ├── report.mts            Issue reports: /api/report
-│   │   ├── usage.mts             Anonymous counts and crash reports: /api/pulse, /api/crash
-│   │   ├── alerts.mts            Scheduled alert run, every 15 minutes
-│   │   ├── cpcb-refresh.mts      Scheduled CPCB network download, every 15 minutes
-│   │   └── daily-report.mts      Scheduled morning report to the owner
-│   └── lib/
+├── worker/
+│   ├── app.ts                    Routes, edge cache, Free-plan page fallback and the Cron Trigger jobs
+│   ├── full.ts                   Full build: everything, weather pages included (Workers Paid)
+│   ├── free.ts                   Free-plan build: everything except the weather pages
+│   ├── headers.ts                Security headers on every Worker answer
+│   └── socket.ts                 TLS sockets for email (Cloudflare connect())
+├── server/
 │       ├── station.ts            Nearest METAR report and air-quality monitor
 │       ├── cpcb-core.ts          CPCB parsing, AQI rules and the direct download used in development
 │       ├── cpcb.ts               Stored CPCB snapshot, refresh routes and health line
@@ -624,7 +632,10 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │       ├── push.ts               Subscriptions, Web Push delivery and the scheduled run
 │       ├── report.ts             Issue reports: validation, abuse limits and delivery
 │       ├── reportEmails.ts       The team email and the branded confirmation
-│       ├── blobs.ts              Netlify Blobs store with an in-memory fallback
+│       ├── blobs.ts              Workers KV and edge-cache stores with an in-memory fallback
+│       ├── warnings.ts           Official warnings: India SACHET index and US National Weather Service
+│       ├── webPush.ts            Web Push encryption and VAPID signing on Web Crypto
+│       ├── smtp.ts               SMTP client and MIME message builder
 │       ├── rain.ts               METAR present-weather reader and the map's town labels
 │       ├── usage.ts              Daily hashed counts, crash storage and their limits
 │       ├── dailyReport.ts        The owner's morning summary email
@@ -666,19 +677,23 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 ├── supabase/functions/cpcb-relay/ CPCB relay invoked in Mumbai (Supabase Edge Function, Deno)
 ├── public/                       Icons, splash, share image, weather-page stylesheet and language offer,
 │                                 privacy and about pages, push handler
-├── scripts/                      Icon, share-image and place-catalogue generators
+├── scripts/                      Deploy (full or Free-plan build), Worker config, IndexNow, VAPID keys,
+│                                 icon, share-image and place-catalogue generators
 ├── dev/
 │   ├── ai-gateway-dev.ts         Runs the AI gateway, the services and the weather pages inside the dev server
+│   ├── node-socket.ts            TLS sockets for email in development
 │   ├── seo-plugin.ts             Site address, Search Console tag, sitemaps and robots.txt
 │   └── sitemaps.ts               The sitemap index and its files
 ├── docs/screenshots/             README imagery
-├── netlify.toml                  Build, functions and security headers
+├── wrangler.jsonc                Worker config, full build (generated by scripts/worker-config.mjs)
+├── wrangler.free.jsonc           Worker config, Free-plan build
 └── vite.config.ts                Build, PWA manifest, caching and test configuration
 ```
 
 ## Roadmap
 
-- The whole app in Hindi, Bangla and more languages, not just the weather pages
+- Weather pages back on the Workers Paid plan (one redeploy, no code change)
+- Official warnings for Europe (MeteoAlarm)
 - Home-screen widgets through the Web App Manifest widgets proposal
 - Android app on Google Play as a Trusted Web Activity
 

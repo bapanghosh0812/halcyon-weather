@@ -1,6 +1,6 @@
 /**
  * The single source of truth for the client ⇄ AI gateway contract.
- * Imported by the React app (to build requests) and by the Netlify function
+ * Imported by the React app (to build requests) and by the Cloudflare Worker
  * (to validate them), so the two sides can never drift apart.
  */
 import {

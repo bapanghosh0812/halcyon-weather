@@ -4,7 +4,8 @@ node_modules/
 # Build output
 dist/
 dev-dist/
-.netlify/
+.wrangler/
+.dev.vars*
 *.tsbuildinfo
 
 # Environment — never commit real secrets
