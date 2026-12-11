@@ -131,6 +131,7 @@ ${
   <p><a href="${esc(indexPath(o.lang))}">${esc(t.byCity)}</a> (${esc(count)})  <a href="/">${esc(t.appName)}</a></p>
   <p><a href="/about">${esc(t.footAbout)}</a>  <a href="/privacy">${esc(t.footPrivacy)}</a>  <a href="/terms">${esc(t.footTerms)}</a>  <a href="/contact">${esc(t.footContact)}</a></p>
 </footer>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "34da82a7a0844b4ea1281b496ca28613"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>`;
 }
