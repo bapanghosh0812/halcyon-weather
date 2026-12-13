@@ -96,7 +96,7 @@ async function edgeCached(keyUrl: string, ctx: WorkerContext, produce: () => Pro
   if (hit) return hit;
   const response = await produce();
   const seconds = Number(/s-maxage=(\d+)/.exec(response.headers.get('cdn-cache-control') ?? '')?.[1] ?? 0);
-  if (cache && response.status === 200 && seconds > 0) {
+  if (cache && (response.status === 200 || response.status === 302) && seconds > 0) {
     const stored = new Response(response.clone().body, response);
     stored.headers.set('cache-control', `public, max-age=${seconds}`);
     stored.headers.delete('cdn-cache-control');
@@ -138,7 +138,10 @@ async function pageInApp(request: Request): Promise<Response> {
   }
   if (lang !== 'en') target.set('lang', lang);
   const location = `/${target.size ? `?${target.toString()}` : ''}`;
-  return new Response(null, { status: 302, headers: { location, 'cache-control': 'public, max-age=3600', 'x-robots-tag': 'noindex' } });
+  const headers: Record<string, string> = { location, 'cache-control': 'public, max-age=3600', 'x-robots-tag': 'noindex' };
+  // A place that was found is kept at the edge for a day; a failed lookup is tried again next time.
+  if (place) headers['cdn-cache-control'] = 'public, s-maxage=86400';
+  return new Response(null, { status: 302, headers });
 }
 
 interface GeoPlace {
@@ -208,7 +211,11 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext, pages
 
   if (!pages && path === '/robots.txt') return freeRobots(site(vars));
   if (!pages && path === '/sitemap.xml') return freeSitemap(site(vars));
-  if (isPagePath(path)) return pages ? cachedPage(request, vars, ctx, pages) : pageInApp(request);
+  if (isPagePath(path)) {
+    if (pages) return cachedPage(request, vars, ctx, pages);
+    // One place lookup per address and edge location, not one per visit.
+    return request.method === 'GET' ? edgeCached(`${url.origin}${url.pathname}`, ctx, () => pageInApp(request)) : pageInApp(request);
+  }
   return env.ASSETS.fetch(request);
 }
 

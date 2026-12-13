@@ -70,6 +70,18 @@ function copyKeys(config) {
 // What Cloudflare says when the plan, not the code, is the problem.
 const PLAN_LIMIT = /size limit|exceeds? the .*limit|too large|10027|startup|cpu time limit|10021|paid plan|workers paid/i;
 
+function deployFree(reason) {
+  console.log(`\n[deploy] ${reason} Deploying the Free-plan build: app, AI, live data, alerts and reports; weather pages open in the app instead.\n`);
+  const free = wrangler(['deploy', '--config', 'wrangler.free.jsonc']);
+  if (free.ok) copyKeys('wrangler.free.jsonc');
+  process.exit(free.ok ? 0 : 1);
+}
+
+// Cloudflare accepts the full build's size on the Free plan, but its city pages then run past the
+// Free plan's 10 ms of CPU per request whenever crawlers visit them. So the full build is opt-in:
+// set HALCYON_BUILD=full under Settings → Builds → Variables and secrets after moving to Workers Paid.
+if (process.env.HALCYON_BUILD?.trim().toLowerCase() !== 'full') deployFree('HALCYON_BUILD is not "full".');
+
 console.log('\n[deploy] Trying the full app (needs the Workers Paid plan)…\n');
 const full = wrangler(['deploy', '--config', 'wrangler.jsonc']);
 if (full.ok) {
@@ -85,7 +97,4 @@ if (!PLAN_LIMIT.test(full.output)) {
   process.exit(1);
 }
 
-console.log('\n[deploy] The plan cannot take the full app (Workers Free). Deploying the Free-plan build: app, AI, live data, alerts and reports; weather pages open in the app instead.\n');
-const free = wrangler(['deploy', '--config', 'wrangler.free.jsonc']);
-if (free.ok) copyKeys('wrangler.free.jsonc');
-process.exit(free.ok ? 0 : 1);
+deployFree('The plan cannot take the full app (Workers Free).');
