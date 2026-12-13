@@ -539,7 +539,7 @@ Restart `npm run dev`; the development server runs the same server code the Clou
 | `npm run check` | Typecheck, lint and test together |
 | `npm run icons` | Regenerate every app icon from `brand/halcyon-icon-source.webp` |
 | `npm run vapid` | Create the key pair for push alerts |
-| `npm run deploy` | Deploy to Cloudflare: the Free-plan build, or the full build when `HALCYON_BUILD` is `full` (run by Cloudflare after each push) |
+| `npm run deploy` | Deploy to Cloudflare: the full build, or the Free-plan build when the plan cannot take it (run by Cloudflare after each push) |
 | `node scripts/generate-og.mjs` | Regenerate the 1200 × 630 link-preview image |
 | `node scripts/build-cities.mjs --geonames <folder> [--wikidata]` | Rebuild the place catalogue behind the weather pages from the GeoNames dumps (`--wikidata` fetches missing names from Wikidata into a local cache first) |
 
@@ -553,7 +553,7 @@ Halcyon runs on **Cloudflare Workers**: Cloudflare serves the app's static files
 4. Add the keys under **Settings → Builds → Variables and secrets**, each as type *Secret* (see [Configuration](#configuration)), then retry the deployment. Every deploy copies them into the Worker's own secrets (`wrangler secret bulk`), so they are kept in one place and only their names appear in the build log.
 5. For the official India AQI, set up the [CPCB relay in Mumbai](#cpcb-relay-in-mumbai).
 
-**Free and Paid plans.** `npm run deploy` ([`scripts/deploy.mjs`](scripts/deploy.mjs)) deploys the Free-plan build (`wrangler.free.jsonc`, [`worker/free.ts`](worker/free.ts), about 1.2 MB) unless the build variable `HALCYON_BUILD` is `full`: the app, cloud AI, live stations, CPCB, official warnings, alerts, issue reports and the morning report all keep working, while weather-page addresses open the app at that place and `robots.txt` keeps search engines away from them. Cloudflare does accept the full build (`wrangler.jsonc`, [`worker/full.ts`](worker/full.ts)) on the Free plan, but crawlers then push its 64,725 city pages past the Free plan's 10 ms of CPU per request and through the Open-Meteo free quota, so it is opt-in. After upgrading to Workers Paid, add `HALCYON_BUILD` = `full` under **Settings → Builds → Variables and secrets** and retry the latest deployment: the full build, weather pages included, goes live with no code change (and if Cloudflare still refuses it because of the plan, the Free-plan build is deployed instead).
+**Free and Paid plans.** `npm run deploy` ([`scripts/deploy.mjs`](scripts/deploy.mjs)) first deploys the full build (`wrangler.jsonc`, [`worker/full.ts`](worker/full.ts)). The 64,725-place catalogue makes that Worker about 4 MB, which needs the Workers Paid plan. On the Free plan Cloudflare refuses it, and the script deploys the Free-plan build instead (`wrangler.free.jsonc`, [`worker/free.ts`](worker/free.ts), about 1.2 MB): the app, cloud AI, live stations, CPCB, official warnings, alerts, issue reports and the morning report all keep working, while weather-page addresses open the app at that place and `robots.txt` keeps search engines away from them. After upgrading to Workers Paid, retry the latest deployment once: the full build, weather pages included, goes live with no code change.
 
 | Scheduled job (Cron Trigger) | When |
 | --- | --- |
@@ -692,7 +692,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 
 ## Roadmap
 
-- Weather pages back on the Workers Paid plan (set `HALCYON_BUILD` to `full` and redeploy, no code change)
+- Weather pages back on the Workers Paid plan (one redeploy, no code change)
 - Official warnings for Europe (MeteoAlarm)
 - Home-screen widgets through the Web App Manifest widgets proposal
 - Android app on Google Play as a Trusted Web Activity
