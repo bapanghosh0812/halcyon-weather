@@ -83,7 +83,7 @@ function canonicalPath(route: Route): string | null {
   }
 }
 
-const CITY_CACHE = { 'cache-control': 'public, max-age=300', 'cdn-cache-control': 'public, s-maxage=900, stale-while-revalidate=86400' };
+const CITY_CACHE = { 'cache-control': 'public, max-age=300', 'cdn-cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400' };
 const HUB_CACHE = { 'cache-control': 'public, max-age=3600', 'cdn-cache-control': 'public, s-maxage=86400, stale-while-revalidate=604800' };
 const WATCH_CACHE = { 'cache-control': 'public, max-age=900', 'cdn-cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400' };
 const MISSING_CACHE = { 'cache-control': 'public, max-age=300', 'cdn-cache-control': 'public, s-maxage=3600' };

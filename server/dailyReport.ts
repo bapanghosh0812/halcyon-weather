@@ -119,7 +119,7 @@ const languageName = (() => {
   }
 })();
 
-const SURFACE_LABEL: Record<string, string> = { installed: 'Installed app', browser: 'Browser', play: 'Play Store app' };
+const SURFACE_LABEL: Record<string, string> = { installed: 'Installed app', browser: 'Browser', play: 'Play Store app', page: 'Weather page' };
 const PLATFORM_LABEL: Record<string, string> = { android: 'Android', ios: 'iPhone / iPad', windows: 'Windows', mac: 'Mac', linux: 'Linux', chromeos: 'ChromeOS', other: 'Other' };
 
 const top = (record: Record<string, number>, limit: number) =>

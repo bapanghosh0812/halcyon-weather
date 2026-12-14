@@ -106,6 +106,7 @@ ${english ? `<link rel="alternate" hreflang="x-default" href="${esc(`${o.site}${
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/seo.css">
 ${others.length ? '<script src="/lang-hint.js" defer></script>' : ''}
+<script src="/page-pulse.js" defer></script>
 ${o.ld.length ? `<script type="application/ld+json">${jsonLd(o.ld)}</script>` : ''}
 </head>
 <body>

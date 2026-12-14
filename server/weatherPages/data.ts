@@ -15,8 +15,8 @@ import { recordServerError } from '../usage.ts';
  * shown with its own time rather than an error.
  */
 
-const FRESH_MS = 30 * 60 * 1000;
-const STALE_MS = 6 * 60 * 60 * 1000;
+const FRESH_MS = 3 * 60 * 60 * 1000;
+const STALE_MS = 24 * 60 * 60 * 1000;
 /** How long air quality and station readings may take before the page goes ahead without them. */
 const OPTIONAL_MS = 4500;
 const STORE = 'weather-pages';
@@ -148,7 +148,7 @@ async function fetchPageData(city: City, keys: PageKeys): Promise<PageData | nul
 let store: JsonStore | null = null;
 const pageStore = () => (store ??= jsonStore(STORE, { consistency: 'eventual' }));
 
-/** Fresh data for a place: cached, fetched, or (when fetching fails) cached data up to six hours old. */
+/** Fresh data for a place: cached, fetched, or (when fetching fails) cached data up to a day old. The page picks the current hour from the forecast and says when it was updated. */
 export async function loadPageData(city: City, keys: PageKeys = {}, now = Date.now()): Promise<PageData | null> {
   const key = `v1/${city.id}`;
   const cached = await pageStore()

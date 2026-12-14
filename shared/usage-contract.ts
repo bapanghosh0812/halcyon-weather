@@ -11,8 +11,8 @@ export const CRASH_ENDPOINT = '/api/crash';
 export const PULSE_MAX_BYTES = 512;
 export const CRASH_MAX_BYTES = 2048;
 
-/** Where Halcyon is running: a browser tab, the installed web app, or the Play Store app. */
-export const SURFACES = ['browser', 'installed', 'play'] as const;
+/** Where Halcyon is running: a browser tab, the installed web app, the Play Store app, or a weather page (city or AQI page). */
+export const SURFACES = ['browser', 'installed', 'play', 'page'] as const;
 export type Surface = (typeof SURFACES)[number];
 
 export const PLATFORMS = ['android', 'ios', 'windows', 'mac', 'linux', 'chromeos', 'other'] as const;
