@@ -119,7 +119,7 @@ const languageName = (() => {
   }
 })();
 
-const SURFACE_LABEL: Record<string, string> = { installed: 'Installed app', browser: 'Browser', play: 'Play Store app', page: 'Weather page' };
+const SURFACE_LABEL: Record<string, string> = { installed: 'Installed app', browser: 'Browser', play: 'Play Store app', page: 'City page' };
 const PLATFORM_LABEL: Record<string, string> = { android: 'Android', ios: 'iPhone / iPad', windows: 'Windows', mac: 'Mac', linux: 'Linux', chromeos: 'ChromeOS', other: 'Other' };
 
 const top = (record: Record<string, number>, limit: number) =>
@@ -164,7 +164,7 @@ export function dailyEmail(summary: DaySummary, previous: DaySummary | null, sit
   const surfaces = top(s.surfaces, 5).map(([k, n]) => [SURFACE_LABEL[k] ?? k, `${n} (${pct(n, s.visitors)})`] as [string, string]);
   const platforms = top(s.platforms, 7).map(([k, n]) => [PLATFORM_LABEL[k] ?? k, `${n} (${pct(n, s.visitors)})`] as [string, string]);
   const languages = top(s.languages, 5).map(([k, n]) => [languageName(k), `${n}`] as [string, string]);
-  const versions = top(s.versions, 4).map(([k, n]) => [`Version ${k}`, `${n}`] as [string, string]);
+  const versions = top(s.versions, 4).map(([k, n]) => [k.endsWith('-page') ? 'City page' : `Version ${k}`, `${n}`] as [string, string]);
 
   const crashRows = s.crashes.length
     ? s.crashes
