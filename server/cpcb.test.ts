@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMemoryStores } from './blobs.ts';
 import { recordsFromRows } from './cpcb-core.ts';
-import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, lastCpcbProblem, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, stationLabel, stationsFromRecords } from './cpcb.ts';
+import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, lastCpcbProblem, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
 import { handleStationRequest } from './station.ts';
 
 // Shape of the data.gov.in "Real time Air Quality Index" records (values are sub-indices).
@@ -162,12 +162,28 @@ describe('shared snapshot and the Mumbai relay', () => {
     expect(describeCpcb(false, null)).toBe('off: CPCB_API_KEY is not set');
   });
 
+  it('writes the snapshot and status only when they changed or the stored copy is getting old', () => {
+    const now = Date.now();
+    const stations = stationsFromRecords(kolkataRows());
+    const stored = { fetchedAt: now - 15 * 60_000, stations };
+    expect(snapshotWorthStoring(null, { fetchedAt: now, stations })).toBe(true);
+    expect(snapshotWorthStoring(stored, { fetchedAt: now, stations })).toBe(false);
+    expect(snapshotWorthStoring({ ...stored, fetchedAt: now - 30 * 60_000 }, { fetchedAt: now, stations })).toBe(true);
+    expect(snapshotWorthStoring(stored, { fetchedAt: now, stations: [] })).toBe(true);
+    const ok = { at: now - 60 * 60_000, ok: true, via: 'mumbai' as const, region: 'ap-south-1', count: 1, ms: 900 };
+    expect(statusWorthStoring(null, { ...ok, at: now })).toBe(true);
+    expect(statusWorthStoring(ok, { ...ok, at: now, count: 2, ms: 700 })).toBe(false);
+    expect(statusWorthStoring({ at: now - 60_000, ok: false, problem: 'down' }, { ...ok, at: now })).toBe(true);
+    expect(statusWorthStoring(ok, { ...ok, at: now, region: 'ap-south-2' })).toBe(true);
+  });
+
   it('asks for a background refresh only when the snapshot is old and nothing was tried lately', () => {
     const now = Date.now();
     expect(cpcbNeedsRefresh(null, now)).toBe(true);
     expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 60_000, stations: [] }, status: null }, now)).toBe(false);
     expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 30 * 60_000, stations: [] }, status: { at: now - 60_000, ok: false } }, now)).toBe(false);
-    expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 30 * 60_000, stations: [] }, status: { at: now - 10 * 60_000, ok: true } }, now)).toBe(true);
+    expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 30 * 60_000, stations: [] }, status: { at: now - 10 * 60_000, ok: true } }, now)).toBe(false);
+    expect(cpcbNeedsRefresh({ snapshot: { fetchedAt: now - 45 * 60_000, stations: [] }, status: { at: now - 10 * 60_000, ok: true } }, now)).toBe(true);
   });
 
   it('serves the official reading from the snapshot and refreshes a stale one in the background', async () => {

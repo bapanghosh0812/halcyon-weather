@@ -21,7 +21,12 @@ const MEMORY_FRESH_MS = 5 * 60_000;
 /** Older snapshots are not used: monitors that stopped reporting would linger. */
 const USABLE_MS = 3 * 3600_000;
 /** A request finding an older snapshot (or none) starts a refresh in the background. */
-const REFRESH_AFTER_MS = 25 * 60_000;
+const REFRESH_AFTER_MS = 40 * 60_000;
+/**
+ * The job runs every 15 minutes, but an unchanged network is stored again only once the stored
+ * copy is this old, and a successful status only when it differs (KV allows 1,000 writes a day).
+ */
+const HEARTBEAT_MS = 25 * 60_000;
 const RETRY_AFTER_MS = 5 * 60_000;
 const ROUTE_BUDGET_MS = 20_000;
 const RELAY_REGION = 'ap-south-1';
@@ -112,7 +117,11 @@ async function runRefresh(apiKey: string, relayUrl: string | undefined): Promise
   if (stations?.length) {
     const status: CpcbStatus = { at: now, ok: true, via, ...(region ? { region } : {}), count: stations.length, ms: now - started };
     const snapshot: CpcbSnapshot = { fetchedAt: now, stations };
-    await Promise.all([store.set(SNAPSHOT_KEY, snapshot), store.set(STATUS_KEY, status)]).catch(() => undefined);
+    const [storedSnapshot, storedStatus] = await Promise.all([store.get<CpcbSnapshot>(SNAPSHOT_KEY).catch(() => null), store.get<CpcbStatus>(STATUS_KEY).catch(() => null)]);
+    const writes: Promise<void>[] = [];
+    if (snapshotWorthStoring(storedSnapshot, snapshot)) writes.push(store.set(SNAPSHOT_KEY, snapshot));
+    if (statusWorthStoring(storedStatus, status)) writes.push(store.set(STATUS_KEY, status));
+    await Promise.all(writes).catch(() => undefined);
     memory = { readAt: now, snapshot, status };
     return status;
   }
@@ -120,6 +129,19 @@ async function runRefresh(apiKey: string, relayUrl: string | undefined): Promise
   await store.set(STATUS_KEY, status).catch(() => undefined);
   if (memory) memory = { ...memory, status };
   return status;
+}
+
+/** True when a fresh snapshot should be written: the stations changed, or the stored copy is getting old. */
+export function snapshotWorthStoring(stored: CpcbSnapshot | null, next: CpcbSnapshot): boolean {
+  if (!stored || !Array.isArray(stored.stations)) return true;
+  if (next.fetchedAt - stored.fetchedAt >= HEARTBEAT_MS) return true;
+  return JSON.stringify(stored.stations) !== JSON.stringify(next.stations);
+}
+
+/** True when a successful status says something the stored one does not (a recovery, or a new route). */
+export function statusWorthStoring(stored: CpcbStatus | null, next: CpcbStatus): boolean {
+  if (!stored || !stored.ok) return true;
+  return stored.via !== next.via || stored.region !== next.region;
 }
 
 /** Downloads the network (through the Mumbai relay when configured) and stores it. */

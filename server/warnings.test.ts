@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildSachetIndex, cleanCapText, feedIdentifiers, inRing, nwsWarnings, parseCap, parsePolygons, thinRing, warningsAt, type SachetFetch } from './warnings.ts';
+import { buildSachetIndex, cleanCapText, sachetWorthStoring, feedIdentifiers, inRing, nwsWarnings, parseCap, parsePolygons, thinRing, warningsAt, type SachetFetch } from './warnings.ts';
 
 const NOW = Date.parse('2026-12-04T12:00:00+05:30');
 
@@ -105,6 +105,32 @@ describe('official warnings', () => {
     const blocked = await buildSachetIndex(null, fakeSachet({ '/cap_public_website/rss/rss_india.xml': feed('111111', '222222') }), 'direct', NOW);
     expect(blocked.problem).toBe('2 alerts could not be downloaded');
     expect(blocked.seen).toEqual([]);
+  });
+
+  it('stores an index again only when it changed or the stored copy is getting old', async () => {
+    const files = {
+      '/cap_public_website/rss/rss_india.xml': feed('111111'),
+      '/cap_public_website/FetchXMLFile?identifier=111111': cap('111111'),
+      '/cap_public_website/FetchPolygonXMLFile?identifier=111111': polygon,
+    };
+    const first = await buildSachetIndex(null, fakeSachet(files), 'relay', NOW);
+    expect(sachetWorthStoring(null, first, NOW)).toBe(true);
+    const tenMinutes = await buildSachetIndex(first, fakeSachet(files), 'relay', NOW + 600_000);
+    expect(sachetWorthStoring(first, tenMinutes, NOW + 600_000)).toBe(false);
+    const twentyMinutes = await buildSachetIndex(first, fakeSachet(files), 'relay', NOW + 1_200_000);
+    expect(sachetWorthStoring(first, twentyMinutes, NOW + 1_200_000)).toBe(true);
+    const newAlert = await buildSachetIndex(
+      first,
+      fakeSachet({ ...files, '/cap_public_website/rss/rss_india.xml': feed('222222', '111111'), '/cap_public_website/FetchXMLFile?identifier=222222': cap('222222'), '/cap_public_website/FetchPolygonXMLFile?identifier=222222': polygon }),
+      'relay',
+      NOW + 600_000,
+    );
+    expect(sachetWorthStoring(first, newAlert, NOW + 600_000)).toBe(true);
+    // A feed that stays down keeps the old time, so the same problem is stored once, not every run.
+    const down = await buildSachetIndex(first, fakeSachet({}), 'relay', NOW + 600_000);
+    expect(sachetWorthStoring(first, down, NOW + 600_000)).toBe(true);
+    const stillDown = await buildSachetIndex(down, fakeSachet({}), 'relay', NOW + 3_600_000);
+    expect(sachetWorthStoring(down, stillDown, NOW + 3_600_000)).toBe(false);
   });
 
   it('keeps the last index when the feed cannot be reached', async () => {

@@ -28,7 +28,10 @@ const MAX_FEED_IDS = 250;
 const MAX_NEW_PER_RUN = 60;
 const MAX_RING_POINTS = 240;
 const STORE_KEY = 'sachet-index';
-const STALE_MS = 20 * 60_000;
+/** The job runs every 10 minutes but stores an unchanged index only every 20, so this allows for one skipped write. */
+const STALE_MS = 30 * 60_000;
+/** An index with no news is stored again only once the stored copy is this old (KV allows 1,000 writes a day). */
+const HEARTBEAT_MS = 15 * 60_000;
 const MEMORY_MS = 60_000;
 
 export interface CompactAlert extends Omit<OfficialWarning, 'source'> {
@@ -329,6 +332,14 @@ export async function readSachetIndex(): Promise<SachetIndex | null> {
 
 export const sachetNeedsRefresh = (index: SachetIndex | null, nowMs = Date.now()) => !index || nowMs - index.updatedAt > STALE_MS;
 
+/** True when the new index should be written: something in it changed, or the stored copy is getting old. */
+export function sachetWorthStoring(previous: SachetIndex | null, index: SachetIndex, nowMs = Date.now()): boolean {
+  if (!previous) return true;
+  const sameContent = previous.via === index.via && previous.problem === index.problem && JSON.stringify(previous.alerts) === JSON.stringify(index.alerts) && JSON.stringify(previous.seen) === JSON.stringify(index.seen);
+  if (!sameContent) return true;
+  return index.updatedAt > previous.updatedAt && nowMs - previous.updatedAt >= HEARTBEAT_MS;
+}
+
 /** One refresh at a time per instance; the result is stored for every other instance. */
 export function refreshSachet({
   relayUrl,
@@ -343,7 +354,7 @@ export function refreshSachet({
     let index = relayFirst && relay ? await relay() : await buildSachetIndex(previous, directSachet, 'direct');
     if (index.problem && relay && index.via === 'direct') index = await relay();
     if (index.problem && relayFirst && relay) index = await buildSachetIndex(previous, directSachet, 'direct');
-    await store.set(STORE_KEY, index).catch(() => undefined);
+    if (sachetWorthStoring(previous, index)) await store.set(STORE_KEY, index).catch(() => undefined);
     memory = { index, at: Date.now() };
     return index;
   })().finally(() => {
