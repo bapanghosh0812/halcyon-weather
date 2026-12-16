@@ -20,7 +20,8 @@ export function workerConfig(build) {
     assets: {
       directory: './dist',
       binding: 'ASSETS',
-      not_found_handling: 'single-page-application',
+      // Unknown addresses get a real 404 (public/404.html), not the app with status 200, so search engines drop them.
+      not_found_handling: '404-page',
       // The Worker answers these before the static files: the APIs, the weather pages
       // and (on the Free plan) robots.txt and the sitemap.
       run_worker_first: ['/api/*', '/weather', '/weather/*', '/aqi', '/aqi/*', '/robots.txt', '/sitemap.xml', ...LANGS.flatMap((l) => [`/${l}`, `/${l}/*`])],
