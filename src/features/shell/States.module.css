@@ -93,3 +93,7 @@
   color: var(--warn);
   font-weight: 600;
 }
+
+.fine a {
+  color: var(--text-2);
+}

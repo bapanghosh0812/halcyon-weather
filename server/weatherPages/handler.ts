@@ -1,4 +1,5 @@
 import { isPageLang, type Lang } from '../../shared/langs.ts';
+import { nearbyCpcb, readCpcb, withBudget } from '../cpcb.ts';
 import { recordServerError } from '../usage.ts';
 import { citiesBySlug, countryBySlug, hasLang, regionIndexBySlug } from './catalog.ts';
 import { pageContent } from './content.ts';
@@ -132,8 +133,17 @@ export async function handleWeatherPage(request: Request, siteUrl: string | unde
         const data = await loadPageData(city, { waqi: keys.waqi?.trim() || undefined, cpcb: keys.cpcb?.trim() || undefined });
         const fmt = data ? pageFormat(route.lang, city.countryCode, data.forecast.timezone) : null;
         const content = data && fmt ? pageContent(city, data, fmt) : null;
-        const render = route.kind === 'aqi' ? renderAqiPage : renderCityPage;
-        if (content && fmt) return page(200, render(city, route.lang, content, fmt, site), CITY_CACHE);
+        if (content && fmt && route.kind === 'aqi') {
+          // Every official monitor nearby, from the stored CPCB snapshot (already in memory when the data was just fetched).
+          const stations =
+            city.countryCode === 'IN' && keys.cpcb?.trim()
+              ? await withBudget(readCpcb(), 1500)
+                  .then((state) => nearbyCpcb(city.latitude, city.longitude, state?.snapshot?.stations ?? null))
+                  .catch(() => [])
+              : [];
+          return page(200, renderAqiPage(city, route.lang, content, fmt, site, stations ?? []), CITY_CACHE);
+        }
+        if (content && fmt) return page(200, renderCityPage(city, route.lang, content, fmt, site), CITY_CACHE);
       } catch (error) {
         await recordServerError('weather-page', error);
       }

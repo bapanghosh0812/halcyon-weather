@@ -29,7 +29,8 @@ export function Onboarding() {
   const { locate, status, message } = useGeolocation();
   const reduced = useReducedMotion();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const w = useT().onboarding;
+  const words = useT();
+  const w = words.onboarding;
   const lang = useLang();
   const device = deviceLanguage();
 
@@ -105,6 +106,9 @@ export function Onboarding() {
                   <span>{w.point3}</span>
                 </li>
               </ul>
+              <p className={styles.browse}>
+                <a href={lang === 'en' ? '/weather' : `/${lang}/weather`}>{words.shell.cityPages}</a>
+              </p>
               <div className={styles.language}>
                 {device && device !== lang ? (
                   <button type="button" className={styles.offer} lang={LANG_INFO[device].tag} dir={LANG_INFO[device].rtl ? 'rtl' : 'ltr'} onClick={() => void chooseLanguage(device)}>

@@ -13,6 +13,7 @@ export function NoPlaceState() {
   const { locate, status, message } = useGeolocation();
   const setTab = useNav((s) => s.setTab);
   const w = useT().shell;
+  const lang = useLang();
   return (
     <div className={styles.empty}>
       <img src="/logo-mark.png" alt="" width={64} height={64} className={styles.mark} />
@@ -28,6 +29,9 @@ export function NoPlaceState() {
       </div>
       {message ? <p className={styles.error} role="alert">{message}</p> : null}
       <p className={styles.fine}>{w.roundedNote}</p>
+      <p className={styles.fine}>
+        <a href={lang === 'en' ? '/weather' : `/${lang}/weather`}>{w.cityPages}</a>
+      </p>
     </div>
   );
 }

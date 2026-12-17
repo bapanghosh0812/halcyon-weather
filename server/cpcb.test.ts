@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMemoryStores } from './blobs.ts';
 import { recordsFromRows } from './cpcb-core.ts';
-import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, lastCpcbProblem, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
+import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, lastCpcbProblem, nearbyCpcb, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
 import { handleStationRequest } from './station.ts';
 
 // Shape of the data.gov.in "Real time Air Quality Index" records (values are sub-indices).
@@ -232,5 +232,18 @@ describe('shared snapshot and the Mumbai relay', () => {
     const records = recordsFromRows([['A - X', '28-11-2026 18:00:00', '22.5', '88.3', 'PM2.5', '60'], ['short'], 'junk']);
     expect(records).toEqual([{ station: 'A - X', last_update: '28-11-2026 18:00:00', latitude: '22.5', longitude: '88.3', pollutant_id: 'PM2.5', avg_value: '60' }]);
     expect(recordsFromRows('not rows')).toEqual([]);
+  });
+
+  it('lists the fresh monitors near a place, worst air first', () => {
+    const now = 1_800_000_000;
+    const stations = [
+      { name: 'Near clean', latitude: 28.62, longitude: 77.21, updatedAt: now - 600, aqi: 120, dominant: 'PM10' },
+      { name: 'Near bad', latitude: 28.65, longitude: 77.3, updatedAt: now - 600, aqi: 380, dominant: 'PM2.5' },
+      { name: 'Stale', latitude: 28.61, longitude: 77.2, updatedAt: now - 5 * 3600, aqi: 450, dominant: 'PM2.5' },
+      { name: 'Far', latitude: 27.18, longitude: 78.0, updatedAt: now - 600, aqi: 300, dominant: 'PM2.5' },
+    ];
+    const found = nearbyCpcb(28.61, 77.2, stations, { now });
+    expect(found.map((s) => s.name)).toEqual(['Near bad', 'Near clean']);
+    expect(nearbyCpcb(28.61, 77.2, null)).toEqual([]);
   });
 });

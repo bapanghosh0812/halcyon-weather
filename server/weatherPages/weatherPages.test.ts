@@ -239,6 +239,39 @@ describe('city page', () => {
     }
   });
 
+  it('lists the CPCB monitors near an Indian city, with the health scale, and GRAP only in Delhi NCR', () => {
+    const now = NOW / 1000;
+    const stations = [
+      { name: 'Anand Vihar, Delhi (DPCC)', distanceKm: 12.4, observedAt: now - 1800, aqi: 412, dominant: 'PM2.5' },
+      { name: 'Lodhi Road, Delhi (IMD)', distanceKm: 3.1, observedAt: now - 1800, aqi: 236, dominant: 'PM10' },
+    ];
+    const delhi = citiesBySlug('delhi')!;
+    for (const lang of ['en', 'hi'] as Lang[]) {
+      const data = pageData(NOW);
+      const fmt = pageFormat(lang, delhi.countryCode, data.forecast.timezone);
+      const content = pageContent(delhi, data, fmt, NOW)!;
+      const html = renderAqiPage(delhi, lang, content, fmt, SITE, stations);
+      const leak = /.{0,30}(\{[a-z]+\}|\bundefined\b|\bNaN\b|\[object).{0,30}/.exec(html);
+      expect(leak?.[0] ?? null, lang).toBeNull();
+      expect(html, lang).toContain('Anand Vihar, Delhi (DPCC)');
+      expect(html, lang).toContain('id="scale"');
+      expect(html, lang).toContain('id="grap"');
+      expect(html, lang).toContain(`${lang === 'en' ? '' : '/hi'}/aqi/noida"`);
+      const faq = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1] ?? '')).flat().find((x: { '@type'?: string }) => x['@type'] === 'FAQPage');
+      expect(faq.mainEntity.length, lang).toBe(3);
+    }
+    // Kolkata: the monitors and the scale, no GRAP.
+    const city = kolkata();
+    const data = pageData(NOW);
+    const fmt = pageFormat('en', city.countryCode, data.forecast.timezone);
+    const html = renderAqiPage(city, 'en', pageContent(city, data, fmt, NOW)!, fmt, SITE, stations);
+    expect(html).toContain('id="stations"');
+    expect(html).not.toContain('id="grap"');
+    // Languages without these words keep the page as it was.
+    const bn = pageFormat('bn', city.countryCode, data.forecast.timezone);
+    expect(renderAqiPage(city, 'bn', pageContent(city, data, bn, NOW)!, bn, SITE, stations)).not.toContain('id="stations"');
+  });
+
   it('ranks a country’s biggest places in heat, cold and rain watch pages in every language they have', () => {
     const india = countryBySlug('india')!;
     const langs = watchLangs(india);

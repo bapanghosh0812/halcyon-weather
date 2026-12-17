@@ -229,3 +229,13 @@
 .languagePick select:focus {
   outline: none;
 }
+
+/* A plain link to the city pages, for people (and search engines) who want to look around first. */
+.browse {
+  margin-top: var(--s3);
+  font-size: var(--fs-sm);
+}
+
+.browse a {
+  color: var(--text-2);
+}

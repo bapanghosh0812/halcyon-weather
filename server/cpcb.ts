@@ -1,7 +1,7 @@
 import { jsonStore } from './blobs.ts';
 import { fetchCpcbStations, lastCpcbProblem, recordsFromRows, relayToken, stationsFromRecords, withBudget, type CpcbStation } from './cpcb-core.ts';
 
-export { fetchCpcbStations, lastCpcbProblem, nearestCpcb, parseIst, relayToken, stationLabel, stationsFromRecords, withBudget, type CpcbStation } from './cpcb-core.ts';
+export { fetchCpcbStations, lastCpcbProblem, nearbyCpcb, nearestCpcb, parseIst, relayToken, stationLabel, stationsFromRecords, withBudget, type CpcbReading, type CpcbStation } from './cpcb-core.ts';
 
 /**
  * Shared CPCB snapshot.

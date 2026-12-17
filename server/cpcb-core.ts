@@ -211,3 +211,19 @@ export async function relayToken(apiKey: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`halcyon-cpcb-relay:${apiKey}`));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/**
+ * Every official monitor within `maxKm` that reported in the last three hours, worst air first,
+ * for the list of stations on a city's air quality page.
+ */
+export function nearbyCpcb(lat: number, lon: number, stations: CpcbStation[] | null, { maxKm = MAX_KM, limit = 12, now = Date.now() / 1000 } = {}): CpcbReading[] {
+  if (!stations) return [];
+  const found: CpcbReading[] = [];
+  for (const s of stations) {
+    if (now - s.updatedAt > MAX_AGE_S || s.updatedAt - now > 3600) continue;
+    const d = distanceKm(lat, lon, s.latitude, s.longitude);
+    if (d > maxKm) continue;
+    found.push({ name: s.name, distanceKm: Math.round(d * 10) / 10, observedAt: s.updatedAt, aqi: s.aqi, dominant: s.dominant });
+  }
+  return found.sort((a, b) => b.aqi - a.aqi || a.distanceKm - b.distanceKm).slice(0, limit);
+}

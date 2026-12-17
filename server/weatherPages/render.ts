@@ -6,6 +6,8 @@ import type { PageContent } from './content.ts';
 import type { PageFormat } from './format.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml, type PageDict } from './i18n/index.ts';
 import type { AqiLabel, CondKey, PartKey, PlanLimiter } from './i18n/types.ts';
+import type { CpcbReading } from '../cpcb.ts';
+import { indiaAirParts } from './indiaAir.ts';
 import { shell, type Alternate } from './shell.ts';
 
 /* ---------------- Words ---------------- */
@@ -339,7 +341,7 @@ const POLLUTANTS: { key: keyof NonNullable<PageContent['pollutants']>; name: str
   { key: 'carbonMonoxide', name: 'CO', who: 4000 },
 ];
 
-export function renderAqiPage(city: City, lang: Lang, c: PageContent, fmt: PageFormat, site: string): string {
+export function renderAqiPage(city: City, lang: Lang, c: PageContent, fmt: PageFormat, site: string, stations: CpcbReading[] = []): string {
   const t = dictFor(lang);
   const name = cityName(city, lang);
   const ctx: Ctx = { city, lang, t, fmt, c, name };
@@ -366,6 +368,8 @@ export function renderAqiPage(city: City, lang: Lang, c: PageContent, fmt: PageF
   const airAnswer = aqi
     ? fill(t.aAir, { city: name, label, value: fmt.number(aqi.value), scale: t.scales[aqi.scale], advice: lang === 'en' ? aqi.advice : t.advice[aqi.tone] })
     : fill(t.aAirNone, { city: name });
+  const india = indiaAirParts(city, lang, fmt, aqi && aqi.scale === 'in' ? aqi.value : null, stations);
+  const faq: [string, string][] = [[fill(t.qAir, { city: name }), airAnswer], ...(india?.faq ?? [])];
 
   const body = `
 <nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${esc(href)}">${esc(text)}</a> <span>›</span> `).join('')}${esc(fill(t.aqiH1, { city: name }))}</nav>
@@ -386,7 +390,8 @@ ${
         .join('')}</tbody></table></div><p class="source">${esc(t.airModel)}</p></section>`
     : ''
 }
-<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2><h3>${esc(fill(t.qAir, { city: name }))}</h3><p>${esc(airAnswer)}</p></section>
+${india?.html ?? ''}
+<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</section>
 <section class="get"><p><a class="cta big" href="${esc(appLink(city, true, lang))}">${esc(t.install)}</a> <a class="ghost" href="${esc(cityPath(city, lang))}">${esc(fill(t.cityWeather, { city: name }))}</a></p></section>`;
 
   const url = `${site}${path}`;
@@ -407,7 +412,7 @@ ${
       '@type': 'BreadcrumbList',
       itemListElement: [...crumbs, [fill(t.aqiH1, { city: name }), path] as [string, string]].map(([text, href], i) => ({ '@type': 'ListItem', position: i + 1, name: text, item: `${site}${href}` })),
     },
-    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: fill(t.qAir, { city: name }), acceptedAnswer: { '@type': 'Answer', text: airAnswer } }] },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
   // Without a reading the page has nothing of its own, so it stays out of search results until it does;
   // so do small places, whose page would only repeat the air section of their weather page.
