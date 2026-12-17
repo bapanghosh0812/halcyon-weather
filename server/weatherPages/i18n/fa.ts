@@ -174,6 +174,10 @@ export const fa: PageDict = {
   qWalk: 'بهترین زمان پیاده‌روی در {city} کی است؟',
 
   nearby: 'آب‌وهوای مکان‌های نزدیک',
+
+  nearbyAir: 'کیفیت هوای مکان‌های نزدیک',
+
+  nearbyRegions: 'مناطق نزدیک',
   cityWeather: 'آب‌وهوای {city}',
 
   indexTitle: 'آب‌وهوا بر اساس شهر: پیش‌بینی زنده، بارش و کیفیت هوا | Halcyon',

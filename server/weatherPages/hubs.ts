@@ -9,13 +9,14 @@ import {
   countryPath,
   hasLang,
   indexPath,
+  nearbyRegions,
   regionName,
   regionPath,
   type City,
   type CountryEntry,
 } from './catalog.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml } from './i18n/index.ts';
-import { joinPlace } from './render.ts';
+import { aqiIndexed, aqiPath, joinPlace } from './render.ts';
 import { watchLinks } from './season.ts';
 import { shell, type Alternate } from './shell.ts';
 
@@ -135,6 +136,9 @@ export function renderRegion(lang: Lang, country: CountryEntry, index: number, s
   const label = regionName(index, lang);
   const countryLabel = countryName(country.code, lang);
   const path = regionPath(country, index, lang);
+  // The region's biggest towns with an air quality page, and the closest regions of the same country.
+  const airLinks = all.filter((c) => aqiIndexed(c) && hasLang(c, lang)).slice(0, 12);
+  const near = nearbyRegions(country.code, index, lang);
   const title = fill(t.regionTitle, { region: label, country: countryLabel });
   const description = fill(t.regionDescription, { region: label, country: countryLabel });
   const crumbs: [string, string][] = [
@@ -146,7 +150,9 @@ export function renderRegion(lang: Lang, country: CountryEntry, index: number, s
 ${crumbsHtml(crumbs, label)}
 <h1>${esc(fill(t.regionH1, { region: label }))}</h1>
 <p class="sub">${esc(joinPlace(lang, [label, countryLabel]))}. ${esc(description)}</p>
-<ul class="links">${cities.map(({ c, name }) => `<li><a href="${esc(cityPath(c, lang))}">${esc(name)}</a></li>`).join('')}</ul>`;
+<ul class="links">${cities.map(({ c, name }) => `<li><a href="${esc(cityPath(c, lang))}">${esc(name)}</a></li>`).join('')}</ul>
+${airLinks.length ? `<section aria-labelledby="region-air"><h2 id="region-air">${esc(fill(t.airTitle, { city: label }))}</h2><ul class="links">${airLinks.map((c) => `<li><a href="${esc(aqiPath(c, lang))}">${esc(cityName(c, lang))}</a></li>`).join('')}</ul></section>` : ''}
+${near.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nearbyRegions)}</h2><ul class="links">${near.map((i) => `<li><a href="${esc(regionPath(country, i, lang))}">${esc(regionName(i, lang))}</a></li>`).join('')}</ul></section>` : ''}`;
   const alternates = languagesOf(all).map((l) => ({ lang: l, path: regionPath(country, index, l) }));
   return shell({ site, lang, path, title, description, body, ld: hubLd(site, lang, path, title, description, crumbs, label), alternates });
 }

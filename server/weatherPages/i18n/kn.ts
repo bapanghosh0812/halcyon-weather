@@ -176,6 +176,10 @@ export const kn: PageDict = {
   qWalk: '{city} ಪ್ರದೇಶದಲ್ಲಿ ನಡಿಗೆಗೆ ಉತ್ತಮ ಸಮಯ ಯಾವುದು?',
 
   nearby: 'ಹತ್ತಿರದ ಸ್ಥಳಗಳ ಹವಾಮಾನ',
+
+  nearbyAir: 'ಹತ್ತಿರದ ಸ್ಥಳಗಳ ಗಾಳಿಯ ಗುಣಮಟ್ಟ (AQI)',
+
+  nearbyRegions: 'ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು',
   cityWeather: '{city} ಹವಾಮಾನ',
 
   indexTitle: 'ನಗರವಾರು ಹವಾಮಾನ: ನೇರ ಮುನ್ಸೂಚನೆ, ಮಳೆ ಮತ್ತು AQI | Halcyon',

@@ -174,6 +174,10 @@ export const en: PageDict = {
   qWalk: 'When is the best time for a walk in {city}?',
 
   nearby: 'Weather in nearby places',
+
+  nearbyAir: 'Air quality in nearby places',
+
+  nearbyRegions: 'Nearby regions',
   cityWeather: '{city} weather',
 
   indexTitle: 'Weather by City: Live Forecasts, Rain and AQI for {n} Places | Halcyon',

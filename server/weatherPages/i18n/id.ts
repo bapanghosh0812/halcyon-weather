@@ -174,6 +174,10 @@ export const id: PageDict = {
   qWalk: 'Kapan waktu terbaik untuk jalan kaki di {city}?',
 
   nearby: 'Cuaca di tempat terdekat',
+
+  nearbyAir: 'Kualitas udara di tempat terdekat',
+
+  nearbyRegions: 'Wilayah terdekat',
   cityWeather: 'Cuaca {city}',
 
   indexTitle: 'Cuaca per kota: prakiraan langsung, hujan & kualitas udara | Halcyon',

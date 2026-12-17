@@ -174,6 +174,10 @@ export const gu: PageDict = {
   qWalk: '{city}માં ચાલવા માટેનો શ્રેષ્ઠ સમય કયો છે?',
 
   nearby: 'નજીકનાં સ્થળોનું હવામાન',
+
+  nearbyAir: 'નજીકનાં સ્થળોની હવાની ગુણવત્તા (AQI)',
+
+  nearbyRegions: 'નજીકના પ્રદેશો',
   cityWeather: '{city}નું હવામાન',
 
   indexTitle: 'શહેર મુજબ હવામાન: લાઇવ આગાહી, વરસાદ અને AQI | Halcyon',

@@ -176,6 +176,10 @@ export const ml: PageDict = {
   qWalk: '{city} മേഖലയിൽ നടക്കാൻ പറ്റിയ സമയം ഏതാണ്?',
 
   nearby: 'സമീപ സ്ഥലങ്ങളിലെ കാലാവസ്ഥ',
+
+  nearbyAir: 'സമീപ സ്ഥലങ്ങളിലെ വായു ഗുണനിലവാരം (AQI)',
+
+  nearbyRegions: 'സമീപ പ്രദേശങ്ങൾ',
   cityWeather: '{city} കാലാവസ്ഥ',
 
   indexTitle: 'നഗരം തിരിച്ചുള്ള കാലാവസ്ഥ: തത്സമയ പ്രവചനം, മഴ, AQI | Halcyon',

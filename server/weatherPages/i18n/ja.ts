@@ -174,6 +174,10 @@ export const ja: PageDict = {
   qWalk: '{city}で散歩に最適な時間は？',
 
   nearby: '近くの地域の天気',
+
+  nearbyAir: '近くの地域の大気質',
+
+  nearbyRegions: '近隣の地域',
   cityWeather: '{city}の天気',
 
   indexTitle: '都市別の天気：リアルタイム予報、雨、大気質 | Halcyon',

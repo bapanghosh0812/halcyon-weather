@@ -174,6 +174,10 @@ export const nl: PageDict = {
   qWalk: 'Wanneer is het beste moment voor een wandeling in {city}?',
 
   nearby: 'Weer in de buurt',
+
+  nearbyAir: 'Luchtkwaliteit in de buurt',
+
+  nearbyRegions: 'Regio’s in de buurt',
   cityWeather: 'Weer {city}',
 
   indexTitle: 'Weer per stad: live verwachtingen, regen en luchtkwaliteit | Halcyon',

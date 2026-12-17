@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LANGS, LANG_INFO, type Lang } from '../../shared/langs.ts';
-import { aqiPaths, cityPaths, hubPaths, sitemapFiles, SITEMAP_CHUNK } from '../../dev/sitemaps.ts';
+import { aqiPaths, cityPaths, hubPaths, pathGroups, sitemapFiles, SITEMAP_CHUNK } from '../../dev/sitemaps.ts';
 import { resetMemoryStores } from '../blobs.ts';
-import { CITIES, citiesBySlug, cityName, nearbyCities } from './catalog.ts';
+import { CITIES, citiesBySlug, cityName, nearbyCities, nearbyRegions, regionIndexBySlug, regionName } from './catalog.ts';
 import { pageContent } from './content.ts';
 import type { AirData, ForecastData, PageData } from './data.ts';
 import { pageFormat } from './format.ts';
@@ -11,7 +11,7 @@ import { DICTS, fill, fillHtml, placeholders } from './i18n/index.ts';
 import { condKey, renderAqiPage, renderCityPage } from './render.ts';
 import { rankPlaces, readWatch, renderWatch, watchLangs, type WatchData } from './season.ts';
 import { countryBySlug } from './catalog.ts';
-import { renderCountry, renderIndex } from './hubs.ts';
+import { renderCountry, renderIndex, renderRegion } from './hubs.ts';
 import { renderLanding } from './landing.ts';
 import { fitDescription, fitTitle } from './shell.ts';
 
@@ -272,6 +272,24 @@ describe('city page', () => {
     expect(renderAqiPage(city, 'bn', pageContent(city, data, bn, NOW)!, bn, SITE, stations)).not.toContain('id="stations"');
   });
 
+  it('links an air quality page to the air quality pages of nearby towns, in its language', () => {
+    const delhi = citiesBySlug('delhi')!;
+    for (const lang of ['en', 'hi', 'es'] as Lang[]) {
+      const data = pageData(NOW);
+      const fmt = pageFormat(lang, delhi.countryCode, data.forecast.timezone);
+      const html = renderAqiPage(delhi, lang, pageContent(delhi, data, fmt, NOW)!, fmt, SITE);
+      const section = /<section aria-labelledby="nearby-air">(.*?)<\/section>/s.exec(html)?.[1] ?? '';
+      const links = [...section.matchAll(/href="([^"]+)"/g)].map((m) => m[1] as string);
+      expect(links.length, lang).toBeGreaterThanOrEqual(4);
+      expect(links.length, lang).toBeLessThanOrEqual(8);
+      const prefix = lang === 'en' ? '/aqi/' : `/${lang}/aqi/`;
+      for (const href of links) expect(href.startsWith(prefix), href).toBe(true);
+      expect(links).not.toContain(`${prefix}delhi`);
+    }
+    const near = nearbyCities(delhi, 'en', 8, (c) => c.population >= 100_000);
+    expect(near.every((c) => c.population >= 100_000)).toBe(true);
+  });
+
   it('ranks a country’s biggest places in heat, cold and rain watch pages in every language they have', () => {
     const india = countryBySlug('india')!;
     const langs = watchLangs(india);
@@ -415,6 +433,27 @@ describe('handler', () => {
   });
 });
 
+describe('state pages', () => {
+  it('link to the state’s air quality pages and to the nearest states of the same country', () => {
+    const india = countryBySlug('india')!;
+    const up = regionIndexBySlug('IN', 'uttar-pradesh')!;
+    expect(up).toBeGreaterThanOrEqual(0);
+    const near = nearbyRegions('IN', up, 'en');
+    expect(near.length).toBe(8);
+    expect(near.map((i) => regionName(i, 'en'))).toContain('Uttarakhand');
+    expect(near.map((i) => regionName(i, 'en'))).not.toContain('Kerala');
+    for (const lang of ['en', 'hi'] as Lang[]) {
+      const html = renderRegion(lang, india, up, SITE)!;
+      const prefix = lang === 'en' ? '' : `/${lang}`;
+      expect(html, lang).toContain('id="region-air"');
+      expect(html, lang).toContain(`href="${prefix}/aqi/lucknow"`);
+      expect(html, lang).toContain(`href="${prefix}/weather/country/india/uttarakhand"`);
+      const leak = /.{0,30}(\{[a-z]+\}|\bundefined\b|\bNaN\b|\[object).{0,30}/.exec(html);
+      expect(leak?.[0] ?? null, lang).toBeNull();
+    }
+  });
+});
+
 /* ---------------- Sitemaps ---------------- */
 
 describe('sitemaps', { timeout: 60_000 }, () => {
@@ -435,6 +474,19 @@ describe('sitemaps', { timeout: 60_000 }, () => {
     expect(aqiPaths('en')).toContain('/aqi/kolkata');
     expect(total).toBe(expected);
     expect(seen.size).toBe(total);
+  });
+
+  it('puts India’s pages in their own files, right after the site pages, and splits the rest by country group', () => {
+    const files = sitemapFiles(SITE, '2026-12-03').slice(1).map((f) => f.fileName);
+    const firstTown = files.findIndex((f) => !f.startsWith('sitemaps/pages-'));
+    expect(files[firstTown]).toBe('sitemaps/india-weather-en-1.xml');
+    expect(files.indexOf('sitemaps/india-aqi-hi-1.xml')).toBeLessThan(files.indexOf('sitemaps/weather-en-1.xml'));
+    const { india, world } = pathGroups();
+    expect(india).toContain('/weather/delhi');
+    expect(india).toContain('/hi/aqi/delhi');
+    expect(india).toContain('/weather/country/india');
+    expect(world).toContain('/weather/london');
+    expect(world).not.toContain('/weather/delhi');
   });
 
   it('links every page to its other languages, with English as the default', () => {

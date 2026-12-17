@@ -176,6 +176,10 @@ export const bn: PageDict = {
   qWalk: '{city} এলাকায় হাঁটার সেরা সময় কখন?',
 
   nearby: 'কাছাকাছি জায়গার আবহাওয়া',
+
+  nearbyAir: 'কাছাকাছি জায়গার বাতাসের মান (AQI)',
+
+  nearbyRegions: 'কাছাকাছি অঞ্চল',
   cityWeather: '{city} আবহাওয়া',
 
   indexTitle: 'শহর অনুযায়ী আবহাওয়া: লাইভ পূর্বাভাস, বৃষ্টি ও AQI | Halcyon',

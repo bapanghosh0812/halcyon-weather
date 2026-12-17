@@ -176,6 +176,10 @@ export const pl: PageDict = {
   qWalk: '{city}: kiedy najlepiej iść na spacer?',
 
   nearby: 'Pogoda w okolicy',
+
+  nearbyAir: 'Jakość powietrza w okolicy',
+
+  nearbyRegions: 'Pobliskie regiony',
   cityWeather: 'Pogoda {city}',
 
   indexTitle: 'Pogoda według miast: prognozy na żywo, opady i jakość powietrza | Halcyon',

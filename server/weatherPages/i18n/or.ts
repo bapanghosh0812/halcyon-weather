@@ -174,6 +174,10 @@ export const or: PageDict = {
   qWalk: '{city}ରେ ଚାଲିବା ପାଇଁ ସବୁଠାରୁ ଭଲ ସମୟ କେବେ?',
 
   nearby: 'ନିକଟବର୍ତ୍ତୀ ସ୍ଥାନର ପାଣିପାଗ',
+
+  nearbyAir: 'ନିକଟବର୍ତ୍ତୀ ସ୍ଥାନର ବାୟୁ ଗୁଣବତ୍ତା (AQI)',
+
+  nearbyRegions: 'ନିକଟବର୍ତ୍ତୀ ଅଞ୍ଚଳ',
   cityWeather: '{city} ପାଣିପାଗ',
 
   indexTitle: 'ସହର ଅନୁସାରେ ପାଣିପାଗ: ସିଧାସଳଖ ପୂର୍ବାନୁମାନ, ବର୍ଷା ଓ AQI | Halcyon',

@@ -176,6 +176,10 @@ export const ru: PageDict = {
   qWalk: '{city}: когда лучше всего гулять?',
 
   nearby: 'Погода поблизости',
+
+  nearbyAir: 'Качество воздуха поблизости',
+
+  nearbyRegions: 'Соседние регионы',
   cityWeather: 'Погода {city}',
 
   indexTitle: 'Погода по городам: прогноз онлайн, осадки и качество воздуха | Halcyon',

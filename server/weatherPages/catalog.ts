@@ -149,8 +149,8 @@ export function distanceKm(a: { latitude: number; longitude: number }, b: { lati
  * Places to link from a city's page: the closest ones with a page in the
  * language, then the biggest within about 150 km that aren't among them.
  */
-export function nearbyCities(city: City, lang: Lang, count = 12): City[] {
-  const closest = closestCities(city, lang, count + 40);
+export function nearbyCities(city: City, lang: Lang, count = 12, keep: (c: City) => boolean = () => true): City[] {
+  const closest = closestCities(city, lang, count + 40, keep);
   const near = closest.slice(0, count - 4);
   const big = closest
     .slice(count - 4)
@@ -160,11 +160,57 @@ export function nearbyCities(city: City, lang: Lang, count = 12): City[] {
   return [...near, ...big];
 }
 
+/** Each region's middle, from its five biggest towns, by country; worked out once per country. */
+const regionCentres = new Map<string, { index: number; latitude: number; longitude: number }[]>();
+function centresOf(countryCode: string): { index: number; latitude: number; longitude: number }[] {
+  const known = regionCentres.get(countryCode);
+  if (known) return known;
+  const centres: { index: number; latitude: number; longitude: number }[] = [];
+  REGIONS.forEach(([cc], index) => {
+    if (cc !== countryCode) return;
+    const top = citiesInRegion(index).slice(0, 5);
+    if (!top.length) return;
+    centres.push({ index, latitude: top.reduce((n, c) => n + c.latitude, 0) / top.length, longitude: top.reduce((n, c) => n + c.longitude, 0) / top.length });
+  });
+  regionCentres.set(countryCode, centres);
+  return centres;
+}
+
+/** The regions of the same country closest to this one that have pages in the language. */
+export function nearbyRegions(countryCode: string, index: number, lang: Lang, count = 8): number[] {
+  const centres = centresOf(countryCode);
+  const self = centres.find((c) => c.index === index);
+  if (!self) return [];
+  return centres
+    .filter((c) => c.index !== index && citiesInRegion(c.index).some((city) => hasLang(city, lang)))
+    .map((c) => ({ index: c.index, d: distanceKm(self, c) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, count)
+    .map((c) => c.index);
+}
+
+/**
+ * Places for an air quality page to link to: the closest that pass `keep`,
+ * from the town's own region and the three regions nearest it. It uses only
+ * the region lists already built for every page, not the map grid, so it
+ * adds no start-up work to the Worker.
+ */
+export function nearbyInRegions(city: City, lang: Lang, count: number, keep: (c: City) => boolean): City[] {
+  if (city.regionIndex < 0) return [];
+  const regions = [city.regionIndex, ...nearbyRegions(city.countryCode, city.regionIndex, lang, 3)];
+  return regions
+    .flatMap((index) => citiesInRegion(index).filter((c) => c.id !== city.id && hasLang(c, lang) && keep(c)).slice(0, 60))
+    .map((c) => ({ c, d: distanceKm(city, c) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, count)
+    .map((x) => x.c);
+}
+
 /**
  * The closest places with a page in the language, nearest first, preferring the
  * same country; searches outward a ring of cells at a time.
  */
-function closestCities(city: City, lang: Lang, count: number): City[] {
+function closestCities(city: City, lang: Lang, count: number, keep: (c: City) => boolean): City[] {
   const lat = Math.floor(city.latitude);
   const lon = Math.floor(city.longitude);
   const found = new Map<number, { c: City; d: number }>();
@@ -176,7 +222,7 @@ function closestCities(city: City, lang: Lang, count: number): City[] {
         if (x < -180) x += 360;
         if (x >= 180) x -= 360;
         for (const c of grid().get(`${lat + dy}:${x}`) ?? []) {
-          if (c.id === city.id || !hasLang(c, lang)) continue;
+          if (c.id === city.id || !hasLang(c, lang) || !keep(c)) continue;
           found.set(c.id, { c, d: distanceKm(city, c) + (c.countryCode === city.countryCode ? 0 : 5000) });
         }
       }

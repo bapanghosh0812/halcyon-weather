@@ -174,6 +174,10 @@ export const hi: PageDict = {
   qWalk: '{city} में टहलने का सबसे अच्छा समय कब है?',
 
   nearby: 'आसपास की जगहों का मौसम',
+
+  nearbyAir: 'आसपास की जगहों की हवा (AQI)',
+
+  nearbyRegions: 'आसपास के क्षेत्र',
   cityWeather: '{city} का मौसम',
 
   indexTitle: 'शहर के अनुसार मौसम: लाइव पूर्वानुमान, बारिश और AQI | Halcyon',

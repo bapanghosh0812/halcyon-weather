@@ -6,18 +6,25 @@ import { aqiIndexed, aqiPath } from '../server/weatherPages/render.ts';
 import { WATCH_SLUGS, watchLangs, watchPath, type WatchKind } from '../server/weatherPages/season.ts';
 
 /**
- * Sitemaps for every page: an index at /sitemap.xml pointing to one file of
- * hub pages (home, about, privacy, terms, contact and the country and state
- * pages in every language), to each language's city pages and to the air
- * quality pages of towns of 100,000 people or more. Every address
- * lists its versions in the other languages (hreflang, with English as
- * x-default), so search engines show each reader the page in their language.
+ * Sitemaps for every page: an index at /sitemap.xml pointing to small files,
+ * India first. The hub pages (home, about, privacy, terms, contact and the
+ * country and state pages in every language) come first, with India's; then
+ * each language's India city and air quality pages; then the rest of the
+ * world's, biggest towns first. Every page is listed exactly once, and small
+ * files let Search Console show how each part is indexed. Every address lists
+ * its versions in the other languages (hreflang, with English as x-default),
+ * so search engines show each reader the page in their language. The files
+ * are built once per release and served as static files, so they cost the
+ * Worker no CPU time.
  */
 
-/** City files stay well under the format's 50,000 addresses and 50 MB with their language links. */
-export const SITEMAP_CHUNK = 20_000;
+/** Small files, far under the format's 50,000 addresses and 50 MB, that search engines fetch and process quickly. */
+export const SITEMAP_CHUNK = 5_000;
 /** Hub pages exist in up to 30 languages each, so their files hold fewer addresses. */
-const HUB_CHUNK = 4_000;
+const HUB_CHUNK = 1_000;
+/** India's own languages and English go first, as most readers are in India. */
+const INDIA_FIRST: Lang[] = ['en', 'hi', 'bn', 'mr', 'ta', 'te', 'gu', 'kn', 'ml', 'pa', 'or', 'ur'];
+const LANG_ORDER: Lang[] = [...INDIA_FIRST.filter((l) => LANGS.includes(l)), ...LANGS.filter((l) => !INDIA_FIRST.includes(l))];
 
 export interface SitemapFile {
   fileName: string;
@@ -28,6 +35,8 @@ export interface SitemapFile {
 interface Entry {
   path: string;
   versions: { lang: Lang; path: string }[];
+  /** Set on town pages, to put India's in files of their own. */
+  india?: boolean;
 }
 
 /** Pages that exist once, in English only. */
@@ -57,19 +66,25 @@ function hubEntries(): Entry[] {
   // The front page: the app at / in English, a landing page at /<lang> for every other language.
   out.push(...group(LANGS.map((lang) => ({ lang, path: landingPath(lang) }))));
   out.push(...group(LANGS.map((lang) => ({ lang, path: indexPath(lang) }))));
+  // Country, state and watch pages, India's first.
+  const india: Entry[] = [];
+  const world: Entry[] = [];
+  const into = (cc: string) => (cc === 'IN' ? india : world);
   for (const country of allCountries()) {
-    out.push(...group(LANGS.filter((lang) => country.cities.some((c) => hasLang(c, lang))).map((lang) => ({ lang, path: countryPath(country, lang) }))));
+    const list = into(country.code);
+    list.push(...group(LANGS.filter((lang) => country.cities.some((c) => hasLang(c, lang))).map((lang) => ({ lang, path: countryPath(country, lang) }))));
     // Heat, cold and rain watch pages, for countries with enough big towns.
     const langs = watchLangs(country);
-    for (const kind of Object.keys(WATCH_SLUGS) as WatchKind[]) out.push(...group(langs.map((lang) => ({ lang, path: watchPath(kind, country, lang) }))));
+    for (const kind of Object.keys(WATCH_SLUGS) as WatchKind[]) list.push(...group(langs.map((lang) => ({ lang, path: watchPath(kind, country, lang) }))));
   }
   REGIONS.forEach(([cc], index) => {
     const country = countryByCode(cc);
     const cities = citiesInRegion(index);
     if (!country || !cities.length) return;
-    out.push(...group(LANGS.filter((lang) => cities.some((c) => hasLang(c, lang))).map((lang) => ({ lang, path: regionPath(country, index, lang) }))));
+    into(cc).push(...group(LANGS.filter((lang) => cities.some((c) => hasLang(c, lang))).map((lang) => ({ lang, path: regionPath(country, index, lang) }))));
   });
-  return out;
+  for (const e of world) e.india = false;
+  return [...out, ...india, ...world];
 }
 
 /** The hub pages, in every language they exist in. */
@@ -84,6 +99,7 @@ export function cityPaths(lang: Lang): string[] {
 function cityEntries(lang: Lang): Entry[] {
   return CITIES.filter((c) => hasLang(c, lang)).map((c) => ({
     path: cityPath(c, lang),
+    india: c.countryCode === 'IN',
     versions: LANGS.filter((l) => hasLang(c, l)).map((l) => ({ lang: l, path: cityPath(c, l) })),
   }));
 }
@@ -95,28 +111,43 @@ export function aqiPaths(lang: Lang): string[] {
 function aqiEntries(lang: Lang): Entry[] {
   return CITIES.filter((c) => aqiIndexed(c) && hasLang(c, lang)).map((c) => ({
     path: aqiPath(c, lang),
+    india: c.countryCode === 'IN',
     versions: LANGS.filter((l) => hasLang(c, l)).map((l) => ({ lang: l, path: aqiPath(c, l) })),
   }));
+}
+
+/** The sitemap's parts in order: file name stem, pages, pages per file. */
+function sections(): [string, Entry[], number][] {
+  const out: [string, Entry[], number][] = [['pages', hubEntries(), HUB_CHUNK]];
+  // Entries keep the catalogue's order, biggest towns first.
+  const weather = new Map(LANG_ORDER.map((lang) => [lang, cityEntries(lang)] as const));
+  const air = new Map(LANG_ORDER.map((lang) => [lang, aqiEntries(lang)] as const));
+  for (const lang of LANG_ORDER) {
+    out.push([`india-weather-${lang}`, weather.get(lang)!.filter((e) => e.india), SITEMAP_CHUNK]);
+    out.push([`india-aqi-${lang}`, air.get(lang)!.filter((e) => e.india), SITEMAP_CHUNK]);
+  }
+  for (const lang of LANG_ORDER) {
+    out.push([`weather-${lang}`, weather.get(lang)!.filter((e) => !e.india), SITEMAP_CHUNK]);
+    out.push([`aqi-${lang}`, air.get(lang)!.filter((e) => !e.india), SITEMAP_CHUNK]);
+  }
+  return out;
+}
+
+/** Every page, split into the site's own and India's pages, and the rest of the world's; each biggest towns first. */
+export function pathGroups(): { india: string[]; world: string[] } {
+  const india: string[] = [];
+  const world: string[] = [];
+  for (const [name, entries] of sections()) {
+    for (const e of entries) (name === 'pages' ? (e.india === false ? world : india) : name.startsWith('india-') ? india : world).push(e.path);
+  }
+  return { india, world };
 }
 
 export function sitemapFiles(site: string, lastmod: string): SitemapFile[] {
   const base = site.replace(/\/$/, '');
   const files: SitemapFile[] = [];
-  const hubs = hubEntries();
-  for (let i = 0; i < hubs.length; i += HUB_CHUNK) {
-    files.push({ fileName: `sitemaps/pages-${i / HUB_CHUNK + 1}.xml`, source: urlset(hubs.slice(i, i + HUB_CHUNK), base, lastmod) });
-  }
-  for (const lang of LANGS) {
-    const entries = cityEntries(lang);
-    for (let i = 0; i < entries.length; i += SITEMAP_CHUNK) {
-      files.push({ fileName: `sitemaps/${lang}-${i / SITEMAP_CHUNK + 1}.xml`, source: urlset(entries.slice(i, i + SITEMAP_CHUNK), base, lastmod) });
-    }
-  }
-  for (const lang of LANGS) {
-    const entries = aqiEntries(lang);
-    for (let i = 0; i < entries.length; i += SITEMAP_CHUNK) {
-      files.push({ fileName: `sitemaps/aqi-${lang}-${i / SITEMAP_CHUNK + 1}.xml`, source: urlset(entries.slice(i, i + SITEMAP_CHUNK), base, lastmod) });
-    }
+  for (const [name, entries, size] of sections()) {
+    for (let i = 0; i < entries.length; i += size) files.push({ fileName: `sitemaps/${name}-${i / size + 1}.xml`, source: urlset(entries.slice(i, i + size), base, lastmod) });
   }
   const index = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${files
     .map((f) => `<sitemap><loc>${escapeXml(`${base}/${f.fileName}`)}</loc><lastmod>${lastmod}</lastmod></sitemap>`)

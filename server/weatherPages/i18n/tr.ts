@@ -176,6 +176,10 @@ export const tr: PageDict = {
   qWalk: '{city} için yürüyüşe en uygun saat ne zaman?',
 
   nearby: 'Yakındaki yerlerin hava durumu',
+
+  nearbyAir: 'Yakındaki yerlerin hava kalitesi',
+
+  nearbyRegions: 'Yakındaki bölgeler',
   cityWeather: '{city} hava durumu',
 
   indexTitle: 'Şehirlere göre hava durumu: canlı tahmin, yağış ve hava kalitesi | Halcyon',

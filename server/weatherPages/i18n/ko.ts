@@ -176,6 +176,10 @@ export const ko: PageDict = {
   qWalk: '{city}에서 산책하기 가장 좋은 시간은 언제인가요?',
 
   nearby: '근처 지역 날씨',
+
+  nearbyAir: '근처 지역 대기질',
+
+  nearbyRegions: '인근 지역',
   cityWeather: '{city} 날씨',
 
   indexTitle: '도시별 날씨: 실시간 예보, 비, 대기질 | Halcyon',

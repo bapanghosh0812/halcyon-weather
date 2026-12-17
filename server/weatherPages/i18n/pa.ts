@@ -174,6 +174,10 @@ export const pa: PageDict = {
   qWalk: '{city} ਵਿੱਚ ਸੈਰ ਲਈ ਸਭ ਤੋਂ ਵਧੀਆ ਸਮਾਂ ਕਦੋਂ ਹੈ?',
 
   nearby: 'ਨੇੜਲੀਆਂ ਥਾਵਾਂ ਦਾ ਮੌਸਮ',
+
+  nearbyAir: 'ਨੇੜਲੀਆਂ ਥਾਵਾਂ ਦੀ ਹਵਾ ਦੀ ਗੁਣਵੱਤਾ (AQI)',
+
+  nearbyRegions: 'ਨੇੜਲੇ ਖੇਤਰ',
   cityWeather: '{city} ਦਾ ਮੌਸਮ',
 
   indexTitle: 'ਸ਼ਹਿਰਾਂ ਅਨੁਸਾਰ ਮੌਸਮ: ਲਾਈਵ ਪੂਰਵ ਅਨੁਮਾਨ, ਮੀਂਹ ਅਤੇ AQI | Halcyon',

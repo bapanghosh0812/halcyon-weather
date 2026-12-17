@@ -176,6 +176,10 @@ export const fr: PageDict = {
   qWalk: '{city} : quel est le meilleur moment pour marcher ?',
 
   nearby: 'Météo des lieux voisins',
+
+  nearbyAir: 'Qualité de l’air des lieux voisins',
+
+  nearbyRegions: 'Régions voisines',
   cityWeather: 'Météo {city}',
 
   indexTitle: 'Météo par ville : prévisions en direct, pluie et qualité de l’air | Halcyon',

@@ -176,6 +176,10 @@ export const uk: PageDict = {
   qWalk: '{city}: коли найкраще гуляти?',
 
   nearby: 'Погода поблизу',
+
+  nearbyAir: 'Якість повітря поблизу',
+
+  nearbyRegions: 'Сусідні регіони',
   cityWeather: 'Погода {city}',
 
   indexTitle: 'Погода за містами: прогноз онлайн, опади та якість повітря | Halcyon',

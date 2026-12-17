@@ -174,6 +174,10 @@ export const ur: PageDict = {
   qWalk: '{city} میں چہل قدمی کا بہترین وقت کب ہے؟',
 
   nearby: 'قریبی مقامات کا موسم',
+
+  nearbyAir: 'قریبی مقامات کی ہوا کا معیار (AQI)',
+
+  nearbyRegions: 'قریبی علاقے',
   cityWeather: '{city} کا موسم',
 
   indexTitle: 'شہروں کے لحاظ سے موسم: براہ راست پیش گوئی، بارش اور AQI | Halcyon',

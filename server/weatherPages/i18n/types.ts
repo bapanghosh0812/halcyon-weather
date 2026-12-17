@@ -187,6 +187,10 @@ export interface PageDict {
 
   /* Links to other pages */
   nearby: string;
+  /** Heading over links to the air quality pages of nearby towns. */
+  nearbyAir: string;
+  /** Heading over links to the neighbouring states or regions of the same country. */
+  nearbyRegions: string;
   cityWeather: string;
 
   /* Index, country and region pages */

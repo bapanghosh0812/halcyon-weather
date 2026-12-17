@@ -176,6 +176,10 @@ export const de: PageDict = {
   qWalk: 'Wann ist die beste Zeit für einen Spaziergang in {city}?',
 
   nearby: 'Wetter in der Nähe',
+
+  nearbyAir: 'Luftqualität in der Nähe',
+
+  nearbyRegions: 'Regionen in der Nähe',
   cityWeather: 'Wetter {city}',
 
   indexTitle: 'Wetter nach Stadt: Live-Vorhersagen, Regen & Luftqualität | Halcyon',

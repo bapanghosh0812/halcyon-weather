@@ -176,6 +176,10 @@ export const mr: PageDict = {
   qWalk: '{city} येथे चालण्यासाठी सर्वोत्तम वेळ कोणती?',
 
   nearby: 'जवळपासच्या ठिकाणांचे हवामान',
+
+  nearbyAir: 'जवळपासच्या ठिकाणांची हवेची गुणवत्ता (AQI)',
+
+  nearbyRegions: 'जवळपासचे प्रदेश',
   cityWeather: '{city} हवामान',
 
   indexTitle: 'शहरानुसार हवामान: थेट अंदाज, पाऊस आणि AQI | Halcyon',

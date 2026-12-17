@@ -174,6 +174,10 @@ export const vi: PageDict = {
   qWalk: 'Khi nào là thời điểm tốt nhất để đi bộ ở {city}?',
 
   nearby: 'Thời tiết các nơi lân cận',
+
+  nearbyAir: 'Chất lượng không khí các nơi lân cận',
+
+  nearbyRegions: 'Các vùng lân cận',
   cityWeather: 'Thời tiết {city}',
 
   indexTitle: 'Thời tiết theo thành phố: dự báo trực tiếp, mưa và chất lượng không khí | Halcyon',

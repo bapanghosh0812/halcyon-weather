@@ -174,6 +174,10 @@ export const es: PageDict = {
   qWalk: '¿Cuál es la mejor hora para caminar en {city}?',
 
   nearby: 'El tiempo en lugares cercanos',
+
+  nearbyAir: 'Calidad del aire en lugares cercanos',
+
+  nearbyRegions: 'Regiones cercanas',
   cityWeather: 'El tiempo en {city}',
 
   indexTitle: 'El tiempo por ciudad: pronósticos en directo, lluvia y AQI | Halcyon',

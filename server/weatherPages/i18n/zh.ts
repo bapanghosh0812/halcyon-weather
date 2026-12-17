@@ -175,6 +175,10 @@ export const zh: PageDict = {
   qWalk: '{city}什么时候散步最好？',
 
   nearby: '附近地点天气',
+
+  nearbyAir: '附近地点空气质量',
+
+  nearbyRegions: '邻近地区',
   cityWeather: '{city}天气',
 
   indexTitle: '各城市天气：实时预报、降雨和空气质量 | Halcyon',

@@ -1,7 +1,7 @@
 import type { ActivityResult } from '../../src/core/insights/activities.ts';
 import type { OutfitSegment } from '../../src/core/insights/outfit.ts';
 import { LANG_INFO, type Lang } from '../../shared/langs.ts';
-import { cityName, cityPath, countryByCode, countryName, countryPath, indexPath, nearbyCities, regionName, regionPath, type City } from './catalog.ts';
+import { cityName, cityPath, countryByCode, countryName, countryPath, indexPath, nearbyCities, nearbyInRegions, regionName, regionPath, type City } from './catalog.ts';
 import type { PageContent } from './content.ts';
 import type { PageFormat } from './format.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml, type PageDict } from './i18n/index.ts';
@@ -370,6 +370,8 @@ export function renderAqiPage(city: City, lang: Lang, c: PageContent, fmt: PageF
     : fill(t.aAirNone, { city: name });
   const india = indiaAirParts(city, lang, fmt, aqi && aqi.scale === 'in' ? aqi.value : null, stations);
   const faq: [string, string][] = [[fill(t.qAir, { city: name }), airAnswer], ...(india?.faq ?? [])];
+  // Other towns' air quality pages, closest first: the pages search engines index (towns of 100,000 or more).
+  const nearAir = nearbyInRegions(city, lang, 8, aqiIndexed);
 
   const body = `
 <nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${esc(href)}">${esc(text)}</a> <span>›</span> `).join('')}${esc(fill(t.aqiH1, { city: name }))}</nav>
@@ -391,6 +393,7 @@ ${
     : ''
 }
 ${india?.html ?? ''}
+${nearAir.length ? `<section aria-labelledby="nearby-air"><h2 id="nearby-air">${esc(t.nearbyAir)}</h2><ul class="links">${nearAir.map((n) => `<li><a href="${esc(aqiPath(n, lang))}">${esc(cityName(n, lang))}</a></li>`).join('')}</ul></section>` : ''}
 <section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</section>
 <section class="get"><p><a class="cta big" href="${esc(appLink(city, true, lang))}">${esc(t.install)}</a> <a class="ghost" href="${esc(cityPath(city, lang))}">${esc(fill(t.cityWeather, { city: name }))}</a></p></section>`;
 

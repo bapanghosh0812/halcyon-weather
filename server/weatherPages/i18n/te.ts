@@ -176,6 +176,10 @@ export const te: PageDict = {
   qWalk: '{city} ప్రాంతంలో నడకకు ఉత్తమ సమయం ఏది?',
 
   nearby: 'సమీప ప్రాంతాల వాతావరణం',
+
+  nearbyAir: 'సమీప ప్రాంతాల గాలి నాణ్యత (AQI)',
+
+  nearbyRegions: 'సమీప ప్రాంతాలు',
   cityWeather: '{city} వాతావరణం',
 
   indexTitle: 'నగరాల వారీగా వాతావరణం: ప్రత్యక్ష సూచన, వర్షం & AQI | Halcyon',

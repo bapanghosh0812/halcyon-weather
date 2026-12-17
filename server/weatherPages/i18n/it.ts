@@ -174,6 +174,10 @@ export const it: PageDict = {
   qWalk: 'Qual è l’orario migliore per una passeggiata a {city}?',
 
   nearby: 'Meteo nei dintorni',
+
+  nearbyAir: 'Qualità dell’aria nei dintorni',
+
+  nearbyRegions: 'Regioni vicine',
   cityWeather: 'Meteo {city}',
 
   indexTitle: 'Meteo per città: previsioni in diretta, pioggia e qualità dell’aria | Halcyon',

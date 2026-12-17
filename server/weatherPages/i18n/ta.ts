@@ -176,6 +176,10 @@ export const ta: PageDict = {
   qWalk: '{city} பகுதியில் நடைப்பயிற்சிக்கு ஏற்ற நேரம் எது?',
 
   nearby: 'அருகிலுள்ள இடங்களின் வானிலை',
+
+  nearbyAir: 'அருகிலுள்ள இடங்களின் காற்றின் தரம் (AQI)',
+
+  nearbyRegions: 'அருகிலுள்ள பகுதிகள்',
   cityWeather: '{city} வானிலை',
 
   indexTitle: 'நகர வாரியான வானிலை: நேரடி முன்னறிவிப்பு, மழை & AQI | Halcyon',
