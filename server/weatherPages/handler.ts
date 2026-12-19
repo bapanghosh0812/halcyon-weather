@@ -85,6 +85,8 @@ function canonicalPath(route: Route): string | null {
 }
 
 const CITY_CACHE = { 'cache-control': 'public, max-age=300', 'cdn-cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400' };
+/** A page that went out without air quality is kept only briefly, so the next reader gets it complete. */
+const PARTIAL_CACHE = { 'cache-control': 'public, max-age=300', 'cdn-cache-control': 'public, s-maxage=600' };
 const HUB_CACHE = { 'cache-control': 'public, max-age=3600', 'cdn-cache-control': 'public, s-maxage=86400, stale-while-revalidate=604800' };
 const WATCH_CACHE = { 'cache-control': 'public, max-age=900', 'cdn-cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400' };
 const MISSING_CACHE = { 'cache-control': 'public, max-age=300', 'cdn-cache-control': 'public, s-maxage=3600' };
@@ -141,9 +143,9 @@ export async function handleWeatherPage(request: Request, siteUrl: string | unde
                   .then((state) => nearbyCpcb(city.latitude, city.longitude, state?.snapshot?.stations ?? null))
                   .catch(() => [])
               : [];
-          return page(200, renderAqiPage(city, route.lang, content, fmt, site, stations ?? []), CITY_CACHE);
+          return page(200, renderAqiPage(city, route.lang, content, fmt, site, stations ?? []), data?.air ? CITY_CACHE : PARTIAL_CACHE);
         }
-        if (content && fmt) return page(200, renderCityPage(city, route.lang, content, fmt, site), CITY_CACHE);
+        if (content && fmt) return page(200, renderCityPage(city, route.lang, content, fmt, site), data?.air ? CITY_CACHE : PARTIAL_CACHE);
       } catch (error) {
         await recordServerError('weather-page', error);
       }

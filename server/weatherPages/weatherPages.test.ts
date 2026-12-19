@@ -4,7 +4,7 @@ import { aqiPaths, cityPaths, hubPaths, pathGroups, sitemapFiles, SITEMAP_CHUNK 
 import { resetMemoryStores } from '../blobs.ts';
 import { CITIES, citiesBySlug, cityName, nearbyCities, nearbyRegions, regionIndexBySlug, regionName } from './catalog.ts';
 import { pageContent } from './content.ts';
-import type { AirData, ForecastData, PageData } from './data.ts';
+import { loadPageData, OPTIONAL_MS, PARTIAL_FRESH_MS, type AirData, type ForecastData, type PageData } from './data.ts';
 import { pageFormat } from './format.ts';
 import { handleWeatherPage, parseRoute } from './handler.ts';
 import { DICTS, fill, fillHtml, placeholders } from './i18n/index.ts';
@@ -422,6 +422,35 @@ describe('handler', () => {
     const res = await get('/WEATHER/Kolkata/');
     expect(res.status).toBe(301);
     expect(res.headers.get('location')).toBe('/weather/kolkata');
+  });
+
+  it('does not keep a reader waiting on slow air quality, and keeps that page only briefly', async () => {
+    const plain = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('air-quality-api.open-meteo.com'))
+        return new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+      return plain(input, init);
+    }) as typeof fetch;
+    const started = Date.now();
+    const res = await get('/weather/asansol');
+    expect(res.status).toBe(200);
+    expect(Date.now() - started).toBeLessThan(OPTIONAL_MS + 1000);
+    expect(res.headers.get('cdn-cache-control')).toBe('public, s-maxage=600');
+  });
+
+  it('tries again for air quality after a short while, not after hours', async () => {
+    const city = citiesBySlug('siliguri')!;
+    const plain = globalThis.fetch;
+    let airDown = true;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (airDown && String(input).includes('air-quality-api.open-meteo.com')) return new Response('down', { status: 503 });
+      return plain(input, init);
+    }) as typeof fetch;
+    const t0 = Date.now();
+    expect((await loadPageData(city, {}, t0))?.air).toBeNull();
+    airDown = false;
+    expect((await loadPageData(city, {}, t0 + 5 * 60_000))?.air).toBeNull();
+    expect((await loadPageData(city, {}, t0 + PARTIAL_FRESH_MS + 60_000))?.air).not.toBeNull();
   });
 
   it('says so, without caching, when no live data can be had', async () => {

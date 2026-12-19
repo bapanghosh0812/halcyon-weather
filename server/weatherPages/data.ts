@@ -16,9 +16,11 @@ import { recordServerError } from '../usage.ts';
  */
 
 const FRESH_MS = 3 * 60 * 60 * 1000;
+/** Data that came back without air quality is tried again this soon, so a slow answer costs the page its AQI for minutes, not hours. */
+export const PARTIAL_FRESH_MS = 15 * 60 * 1000;
 const STALE_MS = 24 * 60 * 60 * 1000;
-/** How long air quality and station readings may take before the page goes ahead without them. */
-const OPTIONAL_MS = 4500;
+/** How long air quality and station readings may take before the page goes ahead without them. A visitor waits for this on a page nobody opened lately, so it stays short. */
+export const OPTIONAL_MS = 2000;
 const STORE = 'weather-pages';
 
 const HOURLY = [
@@ -135,7 +137,7 @@ async function fetchPageData(city: City, keys: PageKeys): Promise<PageData | nul
     extra(nearestMetar(lat, lon)),
     keys.waqi ? extra(nearestWaqi(lat, lon, keys.waqi)) : Promise.resolve(null),
     city.countryCode === 'IN' && keys.cpcb
-      ? withBudget(readCpcb(), 3000)
+      ? withBudget(readCpcb(), OPTIONAL_MS)
           .then((state) => nearestCpcb(lat, lon, state?.snapshot?.stations ?? null))
           .catch(() => null)
       : Promise.resolve(null),
@@ -154,7 +156,7 @@ export async function loadPageData(city: City, keys: PageKeys = {}, now = Date.n
   const cached = await pageStore()
     .get<PageData>(key)
     .catch(() => null);
-  if (cached && now - cached.fetchedAt < FRESH_MS) return cached;
+  if (cached && now - cached.fetchedAt < (cached.air ? FRESH_MS : PARTIAL_FRESH_MS)) return cached;
 
   const fresh = await fetchPageData(city, keys).catch(async (error: unknown) => {
     await recordServerError('weather-page', error);
