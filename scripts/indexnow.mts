@@ -1,5 +1,5 @@
 // Tells Bing, Yandex and the other IndexNow engines which pages to visit.
-// "release" (after a deploy): the main pages. "daily": the day's share of every page, India first.
+// "release" (run by hand): the main pages. "daily": the next pages not yet announced, India first.
 import { SITE_URL } from '../shared/site.ts';
 import { dailyUrls, releaseUrls, submitIndexNow } from '../server/indexnow.ts';
 import { pathGroups } from '../dev/sitemaps.ts';

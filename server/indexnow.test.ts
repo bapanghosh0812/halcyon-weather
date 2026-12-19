@@ -19,19 +19,18 @@ describe('IndexNow', () => {
     expect(urls.length).toBeLessThan(10_000);
   });
 
-  it('sends a daily share of every page, India’s moving faster, one request a day', () => {
-    const groups = { india: Array.from({ length: 7_000 }, (_, i) => `/in/${i}`), world: Array.from({ length: 35_000 }, (_, i) => `/w/${i}`) };
-    const seen = new Set<string>();
-    for (let day = 0; day < 5; day++) {
-      const urls = dailyUrls('https://halcyonweather.com', groups, day);
+  it('announces every page once, India first, in modest daily batches, then stops', () => {
+    const groups = { india: Array.from({ length: 7_000 }, (_, i) => `/in/${i}`), world: Array.from({ length: 8_000 }, (_, i) => `/w/${i}`) };
+    const seen: string[] = [];
+    for (let day = 100; day < 110; day++) {
+      const urls = dailyUrls('https://halcyonweather.com', groups, day, DAILY_BATCH, 100);
       expect(urls.length).toBeLessThanOrEqual(DAILY_BATCH);
-      expect(urls.filter((u) => u.includes('/w/')).length).toBe(7_000);
-      expect(urls.filter((u) => u.includes('/in/')).length).toBeLessThanOrEqual(3_000);
-      for (const u of urls) seen.add(u);
+      seen.push(...urls);
     }
-    // India's 7,000 pages all go out within three days; the day after starts again at the top.
-    for (let i = 0; i < 7_000; i++) expect(seen.has(`https://halcyonweather.com/in/${i}`)).toBe(true);
-    expect(dailyUrls('https://halcyonweather.com', groups, 3)[0]).toBe('https://halcyonweather.com/in/0');
+    expect(seen[0]).toBe('https://halcyonweather.com/in/0');
+    expect(seen.length).toBe(15_000);
+    expect(new Set(seen).size).toBe(15_000);
+    expect(dailyUrls('https://halcyonweather.com', groups, 99, DAILY_BATCH, 100)).toEqual([]);
   });
 
   it('posts the list with the key and its location', async () => {

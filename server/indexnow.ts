@@ -25,29 +25,22 @@ export function releaseUrls(site: string): string[] {
   return [...paths].map((path) => `${base}${path}`);
 }
 
-/** Addresses sent by the daily run: one request, the most IndexNow takes at once. */
-export const DAILY_BATCH = 10_000;
-/** Of those, India's pages: about a week to go through them all. */
-export const DAILY_INDIA = 3_000;
-
-/** The day's slice of a list, moving on each day and starting again at the end. */
-function slice(paths: string[], day: number, size: number): string[] {
-  if (!paths.length || size <= 0) return [];
-  const rounds = Math.ceil(paths.length / size);
-  const start = (((day % rounds) + rounds) % rounds) * size;
-  return paths.slice(start, start + size);
-}
+/** Addresses sent by the daily run. Bing asks sites not to send big batches, so this stays modest. */
+export const DAILY_BATCH = 5_000;
+/** The first day of this one-time round (20 Dec 2026, UTC). */
+export const FIRST_DAY = Math.floor(Date.UTC(2026, 11, 20) / 86_400_000);
 
 /**
- * The day's share of every page: India's pages and the world's each move on
- * day by day, so India's are announced about once a week and the rest about
- * every four weeks, as their forecasts change, in one request a day.
+ * The day's share of every page, India's first: each page is announced once,
+ * then the daily run sends nothing more. After that only pages a release adds
+ * or changes are announced, which is what IndexNow is for.
  */
-export function dailyUrls(site: string, groups: { india: string[]; world: string[] }, day: number, size = DAILY_BATCH, india = DAILY_INDIA): string[] {
+export function dailyUrls(site: string, groups: { india: string[]; world: string[] }, day: number, size = DAILY_BATCH, firstDay = FIRST_DAY): string[] {
   const base = site.replace(/\/$/, '');
-  const share = Math.min(india, size);
-  // Fixed slice sizes keep each list's place from one day to the next.
-  return [...slice(groups.india, day, share), ...slice(groups.world, day, size - share)].map((path) => `${base}${path}`);
+  const all = [...groups.india, ...groups.world];
+  const start = (day - firstDay) * size;
+  if (start < 0 || size <= 0) return [];
+  return all.slice(start, start + size).map((path) => `${base}${path}`);
 }
 
 /** Sends the addresses in batches; returns how many each batch's answer accepted. */
