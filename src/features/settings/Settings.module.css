@@ -207,10 +207,16 @@
 
 .locationRow {
   display: flex;
+  /* On the smallest phones the button moves below its text instead of being squeezed. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
   padding: var(--s3) 0;
+}
+
+.locationRow > div {
+  flex: 1 1 11rem;
 }
 
 .locationTitle {

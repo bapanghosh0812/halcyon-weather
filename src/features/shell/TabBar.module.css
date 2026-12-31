@@ -62,9 +62,17 @@
 
 /* Small phones: long names ("Einstellungen") need every pixel. */
 @media (max-width: 380px) {
+  .bar {
+    width: calc(100% - 14px);
+  }
+
+  .list {
+    padding: 0 1px;
+  }
+
   .label {
-    font-size: 0.625rem;
-    letter-spacing: -0.01em;
+    font-size: calc(min(0.6875rem, 15px) * var(--fit, 1));
+    letter-spacing: -0.015em;
   }
 }
 

@@ -229,6 +229,11 @@
   justify-items: end;
 }
 
+.rowTemp,
+.rowRange {
+  white-space: nowrap;
+}
+
 .rowTemp {
   font-family: var(--font-numeric);
   font-size: 2rem;

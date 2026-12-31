@@ -63,7 +63,7 @@
 .title {
   font-family: var(--font-display);
   font-optical-sizing: auto;
-  font-size: 1.625rem;
+  font-size: min(1.625rem, 7.6vw);
   font-weight: 440;
   line-height: 1.15;
   letter-spacing: -0.01em;

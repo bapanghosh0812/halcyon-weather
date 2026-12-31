@@ -44,6 +44,11 @@ describe('what a question is about', () => {
     ['Can I contact my doctor about heat?', 'heat'],
     ['why is the forecast wrong', 'appSources'],
     ['It costs how much?', 'appCost'],
+    // Hindi and Bengali letters, with the app in English.
+    ['कल क्या पहनूं?', 'outfit'],
+    ['আজ কী পরব?', 'outfit'],
+    ['अभी हवा कैसी है?', 'wind'],
+    ['कल बारिश होगी?', 'umbrella'],
   ])('“%s” is about %s', (question, intent) => {
     expect(detectIntent(question)).toBe(intent);
   });
@@ -60,6 +65,9 @@ describe('which day and hour a question means', () => {
     ['kal barish hui thi kya', -1, null],
     ['kal barish hogi kya', 1, null],
     ['Will it rain at 5 pm?', null, 17],
+    ['कल बारिश होगी?', 1, null],
+    ['কাল বৃষ্টি হবে?', 1, null],
+    ['कल बारिश हुई थी?', -1, null],
     ['shaam 6 baje barish hogi', null, 18],
     ['raat 2 baje kaisa rahega', 1, 2],
     ['Will it rain at 6 am?', 1, 6],

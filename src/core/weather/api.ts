@@ -134,6 +134,8 @@ function quartersOf(raw: { time: (number | null)[]; precipitation: (number | nul
   return time.length ? { time, precipitation } : null;
 }
 
+const has = (values: (number | null)[] | undefined) => (values ?? []).some((v) => v !== null);
+
 function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
   const h = alignHourly(raw.hourly as Record<string, (number | null)[]>, raw.utc_offset_seconds);
   const d = raw.daily as Record<string, (number | null)[]>;
@@ -144,7 +146,7 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
   const hn = hourTimes.length;
   const dn = dayTimes.length;
   // Without temperatures there is no forecast: better an honest error than a page of zeros.
-  if (hn < 24 || dn < 2 || !(h.temperature_2m ?? []).some((v) => v !== null) || !(d.temperature_2m_max ?? []).some((v) => v !== null)) throw new RequestFailure('invalid', t().errors.incomplete);
+  if (hn < 24 || dn < 2 || !has(h.temperature_2m) || !has(d.temperature_2m_max)) throw new RequestFailure('invalid', t().errors.incomplete);
 
   const hs = (key: string, fallback = 0) => fillSeries(h[key], hn, fallback);
   const ds = (key: string, fallback = 0) => fillSeries(d[key], dn, fallback);
@@ -152,7 +154,8 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
   const hourly: HourlySeries = {
     time: hourTimes,
     temperature: hs('temperature_2m'),
-    feelsLike: hs('apparent_temperature'),
+    // Without its own values, "feels like" is the temperature, never zero.
+    feelsLike: has(h.apparent_temperature) ? hs('apparent_temperature') : hs('temperature_2m'),
     precipProbability: hs('precipitation_probability'),
     precipitation: hs('precipitation'),
     weatherCode: hs('weather_code'),
@@ -173,8 +176,8 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
     weatherCode: ds('weather_code'),
     tempMax: ds('temperature_2m_max'),
     tempMin: ds('temperature_2m_min'),
-    feelsMax: ds('apparent_temperature_max'),
-    feelsMin: ds('apparent_temperature_min'),
+    feelsMax: ds(has(d.apparent_temperature_max) ? 'apparent_temperature_max' : 'temperature_2m_max'),
+    feelsMin: ds(has(d.apparent_temperature_min) ? 'apparent_temperature_min' : 'temperature_2m_min'),
     sunrise: ds('sunrise'),
     sunset: ds('sunset'),
     daylight: ds('daylight_duration'),

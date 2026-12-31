@@ -14,6 +14,9 @@ const ITEMS: { id: Tab; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { id: 'settings', Icon: SlidersHorizontal },
 ];
 
+/** How much smaller a long name ("Einstellungen") is written on small phones: letters that sit above or below others take no width. */
+const fitOf = (label: string) => Math.max(0.8, Math.min(1, 9 / label.replace(/\p{M}/gu, '').length));
+
 export function TabBar() {
   const tab = useNav((s) => s.tab);
   const setTab = useNav((s) => s.setTab);
@@ -46,7 +49,7 @@ export function TabBar() {
                 ) : (
                   <Icon aria-hidden="true" />
                 )}
-                <span className={styles.label}>{label}</span>
+                <span className={styles.label} style={{ ['--fit' as string]: fitOf(label) }}>{label}</span>
               </button>
             </li>
           );

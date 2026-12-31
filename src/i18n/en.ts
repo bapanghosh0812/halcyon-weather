@@ -1477,7 +1477,7 @@ export const en = {
   rainSoon: {
     label: 'Rain in the next two hours',
     starts: '{wet} in about {minutes} min',
-    stops: '{wet} stops in about {minutes} min',
+    stops: '{wet} ending in about {minutes} min',
     lasts: '{wet} for the next two hours',
     until: 'Should be over by about {time}.',
     goesOn: 'It may go on for more than two hours.',

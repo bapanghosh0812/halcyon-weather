@@ -107,6 +107,8 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    // The site's security rules allow fonts as files only, not written into the styles.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     sourcemap: false,
     cssMinify: true,
     chunkSizeWarningLimit: 600,

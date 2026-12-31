@@ -111,20 +111,20 @@ const RULES: [WeatherIntent, RegExp][] = [
   ['run', /\b(run|running|jog\w*|workout|exercise|gym|yoga|sport|cricket|football|training|daud\w*)\b/],
   ['umbrella', /\b(umbrella|rain\w*|shower\w*|drizzle|wet|barish|baarish|barsaat|chhata|chata|paani gir\w*|pani gir\w*|brishti|water (my |the )?(plants?|garden|lawn|crops?))\b|बारिश|पानी गिर|বৃষ্টি/],
   ['air', /\b(aqi|air quality|pollution|smog|n95|mask|pm ?2|pradushan)\b|প্রদূষণ|प्रदूषण|বায়ুদূষণ/],
-  ['outfit', /\b(wear|outfit|dress|jacket|coat|clothes|clothing|pehn\w*|kapde|sweater|hoodie)\b/],
+  ['outfit', /\b(wear|outfit|dress|jacket|coat|clothes|clothing|pehn\w*|kapde|sweater|hoodie)\b|पहन|कपड़|পরব|পোশাক|জামা/],
   ['travel', /\b(drive|driving|travel\w*|commute|road|flight|fly|trip|traffic|bus|train|scooter|motorbike)\b/],
   ['walk', /\b(walk\w*|stroll|go out(side)?|outing|family|kids|park|evening out|ghum\w*|bahar)\b/],
   ['air', /\b(air|asthma|breath\w*)\b/],
   ['uv', /\b(uv|sunscreen|sunburn|spf|tan|dhoop)\b/],
   ['sun', /\b(sunrise|sunset|daylight|dawn|dusk|sun ?rise|sun ?set)\b/],
-  ['wind', /\b(wind\w*|breez\w*|gust\w*|kite|hawa)\b/],
+  ['wind', /\b(wind\w*|breez\w*|gust\w*|kite|hawa)\b|हवा|হাওয়া/],
   ['humidity', /\b(humid\w*|sticky|muggy|dew)\b/],
   ['pressure', /\b(pressure|barometer|migraine|headache)\b/],
   ['besttime', /\b(best time|best activity|when should|good time)\b/],
   ['cold', /\b(cold|colder|freez\w*|frost|chill\w*|thand\w*|sardi|snow\w*)\b/],
   ['heat', /\b(hot|hotter|heat\w*|warm\w*|garmi|temperature|temp|degrees?|loo|lu|tapman)\b|तापमान|গরম/],
   ['week', /\b(week|next few days|7[- ]day|seven days|14[- ]day|fortnight|outlook|hafte|hafta)\b/],
-  ['tomorrow', /\b(tomorrow|tmrw|kal)\b/],
+  ['tomorrow', /\b(tomorrow|tmrw|kal)\b|(?<!\p{L})(?:कल|কাল|আগামীকাল)(?!\p{L})/u],
   ['now', /\b(now|right now|currently|today|aaj|weather|forecast|mausam|abohawa|abhawa)\b|मौसम|আবহাওয়া/],
 ];
 
@@ -390,7 +390,7 @@ function weekdayAsked(q: string, calendar: Calendar): number | null {
 }
 
 const DAY_AFTER = /\b(day after tomorrow|overmorrow|parso|porshu|parshu)\b|परसों|পরশু/;
-const TOMORROW = /\b(tomorrow|tmrw|kal|agamikal)\b/;
+const TOMORROW = /\b(tomorrow|tmrw|kal|agamikal)\b|(?<!\p{L})(?:कल|কাল|আগামীকাল)(?!\p{L})/u;
 const YESTERDAY = /\b(yesterday|last night|gotokal|gato ?kal|beeta? (hua )?kal)\b|গতকাল|बीते कल|\bkal\b.*\b(tha|thi|the|hui|hua|huyi|hoyechilo|chhilo|chilo)\b|कल.*(था|थी|थे|हुई|हुआ)|কাল.*(হয়েছিল|ছিল)/;
 
 const PM = /\b(p\.?m\.?|evening|night|tonight|afternoon|shaam|sham|raat|dopahar|bikel|sondhya|rat)\b|शाम|रात|दोपहर|বিকেল|বিকাল|সন্ধ্যা|সন্ধে|দুপুর|রাত/;
