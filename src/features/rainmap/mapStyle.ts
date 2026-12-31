@@ -7,9 +7,6 @@ type Expression = readonly unknown[];
 
 export type Theme = 'day' | 'night';
 
-/** The street map (vector tiles made from OpenStreetMap, free and without a key) by OpenFreeMap. */
-const STREETS = 'https://tiles.openfreemap.org/planet';
-
 /** Quiet colours: the streets and names are there to say where the rain is, never to compete with it. */
 const COLOURS = {
   night: {
@@ -71,7 +68,7 @@ const EMPTY = { type: 'FeatureCollection', features: [] } as const;
 /** The name of the first layer that lies above the rain. */
 export const ABOVE_RAIN = 'roads-over';
 
-export function mapStyle(theme: Theme, lang: Lang, own: string): Style {
+export function mapStyle(theme: Theme, lang: Lang, own: string, streets: string): Style {
   const c = COLOURS[theme];
   const name = nameIn(lang);
   const halo = { 'text-halo-color': c.halo, 'text-halo-width': 1.4, 'text-halo-blur': 0.4 };
@@ -190,6 +187,8 @@ export function mapStyle(theme: Theme, lang: Lang, own: string): Style {
       layout: { 'text-field': ['get', 'text'], 'text-font': NUMBERS, 'text-size': 11, 'text-allow-overlap': true },
       paint: { 'text-color': c.ringName, ...halo, 'text-halo-width': 2.2 },
     },
+    // Never seen: it keeps other names from under the marker, which lies above the map.
+    { id: 'own-dot', type: 'symbol', source: 'own', layout: { 'text-field': '●', 'text-font': BODY, 'text-size': 24, 'text-allow-overlap': true }, paint: { 'text-opacity': 0 } },
     {
       // Placed first of all names, so that the others make room.
       id: 'own-name',
@@ -202,7 +201,7 @@ export function mapStyle(theme: Theme, lang: Lang, own: string): Style {
   return {
     version: 8,
     sources: {
-      streets: { type: 'vector', url: STREETS },
+      streets: { type: 'vector', url: streets },
       rings: { type: 'geojson', data: EMPTY, tolerance: 0.05 },
       airports: { type: 'geojson', data: EMPTY },
       marks: { type: 'geojson', data: EMPTY },

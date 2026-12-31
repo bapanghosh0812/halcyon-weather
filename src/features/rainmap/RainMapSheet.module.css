@@ -28,7 +28,7 @@
 }
 
 .show {
-  margin-inline-start: 6px;
+  margin-inline-start: 2px;
   padding: 3px 12px;
   border-radius: var(--r-pill);
   background: var(--accent-soft);
@@ -102,6 +102,7 @@
 .map {
   --plate: rgb(17 25 54 / 0.93);
   --plate-line: rgb(255 255 255 / 0.12);
+  --card: #131b3b;
   position: relative;
   flex: none;
   height: clamp(250px, 42vh, 520px);
@@ -115,6 +116,7 @@
 :global(:root[data-theme='day']) .map {
   --plate: rgb(255 255 255 / 0.97);
   --plate-line: rgb(19 32 63 / 0.1);
+  --card: #fff;
   background: #eff2f7;
 }
 
@@ -269,16 +271,25 @@
   }
 }
 
+/* The map moves this element by its own transform, so the drop is turned one level deeper; its tip is the lower edge. */
 .pin {
   width: 22px;
+  height: 27px;
+  pointer-events: none;
+}
+
+.pin::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
   height: 22px;
-  margin-top: -5px;
   border: 3px solid #fff;
   border-radius: 50% 50% 50% 0;
   background: #0b1430;
   box-shadow: 0 2px 8px rgb(11 20 48 / 0.5);
-  pointer-events: none;
-  rotate: -45deg;
+  content: '';
+  transform: rotate(-45deg);
 }
 
 .skeleton {
@@ -410,6 +421,9 @@
 
 .ranges {
   display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 3px;
   border-radius: 15px;
   background: var(--plate);
@@ -417,22 +431,16 @@
 }
 
 .ranges button {
-  min-height: 38px;
+  flex: none;
+  min-height: 40px;
   padding: 0 10px;
   border-radius: 12px;
   color: var(--text-2);
   font-family: var(--font-numeric);
-  font-size: var(--fs-sm);
+  font-size: min(var(--fs-sm), 4.4vw);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  position: relative;
-}
-
-.ranges button::after {
-  position: absolute;
-  inset: -6px 0;
-  content: '';
 }
 
 .ranges button[aria-pressed='true'] {
@@ -499,7 +507,7 @@
   padding: var(--s3) var(--s4) var(--s4);
   overflow-y: auto;
   border-radius: var(--r-tile);
-  background: var(--plate);
+  background: var(--card);
   box-shadow: 0 0 0 1px var(--plate-line), 0 12px 34px var(--shadow);
   animation: rise 0.24s var(--ease-out);
 }

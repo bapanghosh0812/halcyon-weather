@@ -1,12 +1,12 @@
 import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { Lang } from '@shared/langs.ts';
 import { between, worldAt, type RainFrame } from '@/core/weather/radar.ts';
 import { GRID_SIZE, isThunderCode, snowField, type RainGrid } from '@/core/weather/rain.ts';
 import { atTime, type AirGrid } from './airGrid.ts';
 import { heatField, lookup, rainField, regionFor, regionKey, windField, type Field, type GridShape, type LayerId, type Region } from './field.ts';
 import { FieldLayer, worldBox } from './fieldLayer.ts';
+import { STREETS, workerUrl } from './loadStreets.ts';
 import { ABOVE_RAIN, mapStyle, nameIn, type Theme } from './mapStyle.ts';
 import { RainTiles } from './rainTiles.ts';
 import { circle, reachOf, ringsFor, unitKm, zoomFor } from './range.ts';
@@ -112,7 +112,7 @@ export function createStreetMap(setup: MapSetup) {
   const size = () => [box.clientWidth, box.clientHeight] as const;
   const map = new MapLibre({
     container: box,
-    style: mapStyle(theme, lang, setup.name),
+    style: mapStyle(theme, lang, setup.name, STREETS),
     center: [longitude, latitude],
     zoom: zoomFor(setup.km, latitude, ...size()),
     minZoom: 2.2,
@@ -250,6 +250,20 @@ export function createStreetMap(setup: MapSetup) {
     map.easeTo({ center: [longitude, latitude], zoom: zoomFor(km, latitude, ...size()), duration: calm ? 0 : ms });
   }
 
+  /** Shows the place and a spot elsewhere in one picture, clear of the buttons. */
+  function goBoth(spot: { latitude: number; longitude: number }): void {
+    rangeKm = null;
+    // The shorter way round the world.
+    const lon = spot.longitude + Math.round((longitude - spot.longitude) / 360) * 360;
+    map.fitBounds(
+      [
+        [Math.min(lon, longitude), Math.min(spot.latitude, latitude)],
+        [Math.max(lon, longitude), Math.max(spot.latitude, latitude)],
+      ],
+      { padding: { top: 56, bottom: 92, left: 48, right: 72 }, maxZoom: 11, duration: calm ? 0 : 900 },
+    );
+  }
+
   /** The nearest name among those the map has loaded; a city is known from further away than a quarter. */
   function nameNear(lat: number, lon: number): string | null {
     const known: Record<string, number> = { city: 14, town: 7, village: 3, suburb: 3, quarter: 2, neighbourhood: 1.5, hamlet: 1.5 };
@@ -314,7 +328,10 @@ export function createStreetMap(setup: MapSetup) {
   });
   // The list of tiles has come: the map draws itself piece by piece, and need not be hidden much longer.
   map.on('sourcedata', (event) => {
-    if (event.sourceId === 'streets' && event.sourceDataType === 'metadata') window.setTimeout(reveal, READY_AFTER);
+    if (ready || event.sourceId !== 'streets') return;
+    if (event.sourceDataType === 'metadata') window.setTimeout(reveal, READY_AFTER);
+    // The first piece of streets is on the chip: from here on the map fills in before the person's eyes.
+    else if (event.tile && event.tile.hasData()) void map.once('render', reveal);
   });
   map.on('load', reveal);
   map.on('error', (event) => {
@@ -368,6 +385,7 @@ export function createStreetMap(setup: MapSetup) {
       else pin.remove();
     },
     go,
+    goBoth,
     zoomBy(step: number): void {
       rangeKm = null;
       map.easeTo({ zoom: map.getZoom() + step, duration: calm ? 0 : 260 });
@@ -384,7 +402,7 @@ export function createStreetMap(setup: MapSetup) {
       ({ theme, lang, miles, unit, calm } = next);
       drawRings();
       if (!changed || !map.getLayer('land')) return;
-      for (const { id, paint: colours, layout } of mapStyle(theme, lang, setup.name).layers as { id: string; paint?: object; layout?: object }[]) {
+      for (const { id, paint: colours, layout } of mapStyle(theme, lang, setup.name, STREETS).layers as { id: string; paint?: object; layout?: object }[]) {
         for (const [name, value] of Object.entries(colours ?? {})) map.setPaintProperty(id, name as never, value as never);
         if (layout && 'text-field' in layout) map.setLayoutProperty(id, 'text-field', layout['text-field'] as never);
       }

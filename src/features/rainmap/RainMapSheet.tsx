@@ -68,6 +68,8 @@ function RainMapBody({ a }: { a: Analysis }) {
   const [range, setRange] = useState({ km: choices[0]!.km });
   const [layer, setLayer] = useState<LayerId>('rain');
   const [spot, setSpot] = useState<Spot | null>(null);
+  /** Rain elsewhere that the person asked to be shown. */
+  const [found, setFound] = useState<Spot | null>(null);
   const [full, setFull] = useFullScreen();
   const [chosen, setChosen] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -164,8 +166,15 @@ function RainMapBody({ a }: { a: Analysis }) {
   }, [playing, index, last, stop, stops, map]);
 
   const go = (km: number) => {
+    setFound(null);
     setRange({ km });
     map?.go(km);
+  };
+  const show = (rainAt: { latitude: number; longitude: number; distanceKm: number }) => {
+    if (!map) return go(rainAt.distanceKm * 1.12);
+    setSpot(null);
+    setFound({ latitude: rainAt.latitude, longitude: rainAt.longitude, name: null });
+    map.goBoth(rainAt);
   };
   const chooseLayer = (id: LayerId) => {
     setLayer(id);
@@ -206,7 +215,8 @@ function RainMapBody({ a }: { a: Analysis }) {
           ? null
           : seen
             ? { headline: `${words.common.now}: ${amountText(mmOf(overhead.data ?? 0), snowing)}`, detail: text.detail }
-            : { headline: text.headline, detail: nearest.data && outlook?.startsStep !== 0 ? near : text.detail };
+            : // A satellite only estimates rain, half an hour late: it is quoted with its time and never overrules the rest.
+              { headline: text.headline, detail: latest?.kind === 'satellite' && here ? `${stopLabel}: ${amountText(here)}` : nearest.data && outlook?.startsStep !== 0 ? near : text.detail };
   const airports = useMemo(() => (layer === 'rain' && Math.abs(index - now) <= 1 ? reports.map((r) => ({ latitude: r.latitude, longitude: r.longitude, kind: r.kind, colour: REPORT_COLOURS[r.kind] })) : []), [layer, index, now, reports]);
   const label = summary ? fill(w.mapLabel, { time: stopLabel, headline: summary.headline, detail: summary.detail }) : fill(w.mapAround, { place: a.place.name });
   const onFail = useCallback(() => {
@@ -233,7 +243,7 @@ function RainMapBody({ a }: { a: Analysis }) {
             km={range.km}
             shareTouch={!full && coarsePointer()}
             label={label}
-            pin={spot}
+            pin={spot ?? found}
             onMap={setMap}
             onFail={onFail}
             onView={setView}
@@ -320,9 +330,9 @@ function RainMapBody({ a }: { a: Analysis }) {
         <p className={styles.headline}>{summary ? summary.headline : grid.isError ? w.failed : w.reading}</p>
         {summary?.detail ? (
           <p className={styles.detail}>
-            {summary.detail}
-            {spotOfRain && layer === 'rain' && index === now && view.reachKm < spotOfRain.distanceKm ? (
-              <button type="button" className={styles.show} onClick={() => go(spotOfRain.distanceKm * 1.12)}>
+            {summary.detail}{' '}
+            {spotOfRain && !found && layer === 'rain' && index === now && view.reachKm < spotOfRain.distanceKm ? (
+              <button type="button" className={styles.show} onClick={() => show(spotOfRain)}>
                 {w.show}
               </button>
             ) : null}
