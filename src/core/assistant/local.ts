@@ -1,12 +1,14 @@
 import { capitalise, fill, inSentence, joinSentences, listOf, num, shortList, t } from '../../i18n/active.ts';
-import type { Dict } from '../../i18n/en.ts';
-import { spanTiming, type ActivityId } from '../insights/activities.ts';
+import { spanReason, spanTiming, type ActivityId } from '../insights/activities.ts';
 import type { Analysis } from '../insights/analyze.ts';
 import { beaufort, compassName, dewPointComfort, pressureMeaning, uvLevel, visibilityLevel } from '../insights/comfort.ts';
 import { outfitFor } from '../insights/outfit.ts';
-import { conditionLabel, isSnow, isStorm } from '../weather/codes.ts';
-import { hoursOfDay, sum, type DayPoint, type HourPoint } from '../weather/derive.ts';
+import { conditionLabel, isSnow, isStorm, skyGroup } from '../weather/codes.ts';
+import { dayAt, hoursOfDay, sum, type DayPoint, type HourPoint } from '../weather/derive.ts';
 import { formatDuration } from '../weather/time.ts';
+import { detectIntent, QUESTION_INTENT, whenAsked, type AppIntent, type AppTopic, type Intent, type QuestionKey, type WeatherIntent, type When } from './understand.ts';
+
+export { detectIntent, type Intent } from './understand.ts';
 
 /**
  * Halcyon's on-device assistant. It answers the most common weather
@@ -22,260 +24,6 @@ import { formatDuration } from '../weather/time.ts';
 export interface LocalAnswer {
   text: string;
   followUps: string[];
-}
-
-type WeatherIntent =
-  | 'greeting'
-  | 'help'
-  | 'thanks'
-  | 'risks'
-  | 'umbrella'
-  | 'outfit'
-  | 'run'
-  | 'walk'
-  | 'cycle'
-  | 'hike'
-  | 'photo'
-  | 'stars'
-  | 'laundry'
-  | 'beach'
-  | 'dine'
-  | 'weekend'
-  | 'week'
-  | 'tomorrow'
-  | 'uv'
-  | 'air'
-  | 'cold'
-  | 'heat'
-  | 'wind'
-  | 'sun'
-  | 'travel'
-  | 'humidity'
-  | 'pressure'
-  | 'besttime'
-  | 'now';
-
-type AppTopic = keyof Dict['local']['app'];
-type AppIntent = `app${Capitalize<AppTopic>}`;
-
-export type Intent = WeatherIntent | AppIntent | 'secret' | 'maker';
-
-type KeywordIntent = keyof Dict['local']['keywords'];
-
-/* ---------------- Understanding the question ---------------- */
-
-const CUE = /\b(how (do|can|to|does)|what (does|do|is) the|where (is|are|do|can)|can i|turn (on|off)|switch (on|off)|enable|disable|change|set ?up|setting|settings|kaise|kahan|kaha|badl\w*|chalu|band kar\w*)\b/;
-
-/** App topics, checked before weather words. `cue` topics only count in a question about using the app. */
-const APP_RULES: [Intent, RegExp, { cue?: true }?][] = [
-  ['secret', /\b(ignore (all |the |any )?(previous|above|prior|earlier)|api ?keys?|passwords?|pass ?codes?|tokens?|secrets?|system prompt|your prompt|your instructions|source code|credentials|\.env|private keys?|vapid|admin panel|database|jailbreak|groq|gemini|openai|anthropic|llama)\b/],
-  ['maker', /\b(who (made|built|created|developed|designed|owns|makes)|kisne bana\w*|your (creator|developer|maker|owner)|developer|creator)\b/],
-  [
-    'appLanguage',
-    /\b(language|languages|bhasha|translate|translation|(use|read|see|show|open|in) (it |halcyon |the app )?in (hindi|bengali|bangla|tamil|telugu|marathi|gujarati|kannada|malayalam|punjabi|odia|oriya|spanish|portuguese|french|german|italian|dutch|polish|russian|ukrainian|turkish|arabic|persian|farsi|urdu|indonesian|vietnamese|thai|chinese|japanese|korean))\b/,
-  ],
-  ['appTheme', /\b(theme|dark mode|light mode|night mode|day mode|accent|appearance)\b/],
-  ['appAqiScale', /\b(aqi|air quality) scale\b/],
-  ['appUnits', /\b(units?|celsius|fahrenheit|knots|millimet\w*|inches|hpa|inhg|mmhg|12[- ]hour|24[- ]hour|clock format)\b/],
-  ['appInstall', /\b(install\w*|home ?screen|download (the )?app|add to home|play store|app store)\b/],
-  ['appUpdates', /\b(app updates?|new version|latest version|what'?s new|changelog|update (the )?app)\b/],
-  ['appReport', /\b(report (a |an )?(bug|issue|problem)|bug|feedback|complain\w*|contact|support|suggestion)\b/],
-  ['appReset', /\b(reset|clear (the |my )?(chat|conversation|history|data)|delete (my )?(data|places|history)|erase)\b/],
-  ['appPrivacy', /\b(privacy|tracking|track me|my data|cookies|personal (data|information))\b/],
-  ['appVoice', /\b(voice|microphone|mic|read (it )?aloud|speak (to|with))\b/],
-  ['appAi', /\b(cloud ai|on-?device|how do you work|are you (an )?ai|chatgpt|your tone)\b/],
-  ['appRainMap', /\b(rain map|radar)\b/],
-  ['appOffline', /\b(offline|without internet|no internet|internet nahi)\b/],
-  ['appSources', /\b(data sources?|where does (the |your )?(data|forecast|weather) come from|how accurate|accuracy|open-?meteo)\b/],
-  ['appCost', /\b(is it free|free app|price|cost|paid|subscription)\b/],
-  ['appCityPages', /\b(city pages?|website|halcyonweather)\b/],
-  ['appAlerts', /\b(alerts?|notifications?|notify|reminders?)\b/, { cue: true }],
-  ['appLocation', /\b(location|gps|locate|position)\b/, { cue: true }],
-  ['appPlaces', /\b(places?|cities|city|saved|search)\b/, { cue: true }],
-  ['appPlanner', /\b(planner|activities|activity)\b/, { cue: true }],
-  ['appOutlook', /\b(outlook|14[- ]day|chart)\b/, { cue: true }],
-  ['appCards', /\b(cards?|question mark|sparkle|refresh)\b/, { cue: true }],
-  ['appShare', /\b(share|whatsapp)\b/, { cue: true }],
-];
-
-const RULES: [WeatherIntent, RegExp][] = [
-  ['thanks', /^(thanks|thank you|thx|shukriya|dhanyavad)\b/],
-  ['greeting', /^(hi|hello|hey|namaste|good (morning|evening|afternoon)|hola)\b/],
-  ['help', /\b(help|what can you do|features)\b/],
-  ['risks', /\b(alerts?|warnings?|advisor\w*|risks?|danger\w*)\b/],
-  ['weekend', /\b(weekend|saturday|sunday)\b/],
-  ['week', /\b(week|next few days|7[- ]day|seven days|14[- ]day|fortnight|outlook)\b/],
-  ['stars', /\b(stars?|stargaz\w*|milky way|night sky|moon|telescope|meteor)\b/],
-  ['photo', /\b(photo\w*|picture|shoot|camera|golden hour|blue hour)\b/],
-  ['laundry', /\b(laundry|washing|dry (my )?clothes|kapde sukha\w*)\b/],
-  ['beach', /\b(beach|swim\w*|pool|sea|sunbath\w*)\b/],
-  ['dine', /\b(dinner|lunch|brunch|picnic|outdoor (dining|seating)|al fresco|bbq|barbecue|terrace)\b/],
-  ['cycle', /\b(cycl\w*|bike|biking|ride|riding)\b/],
-  ['hike', /\b(hike|hiking|trek\w*|trail|mountain|camping)\b/],
-  ['run', /\b(run|running|jog\w*|workout|exercise|gym|yoga|sport|training)\b/],
-  ['walk', /\b(walk\w*|stroll|go out|outing|family|kids|park|evening out|ghum\w*|bahar)\b/],
-  ['travel', /\b(drive|driving|travel\w*|commute|road|flight|fly|trip|traffic)\b/],
-  ['umbrella', /\b(umbrella|rain\w*|shower\w*|drizzle|wet|barish|baarish|chhata|chata|storm|thunder)\b/],
-  ['outfit', /\b(wear|outfit|dress|jacket|coat|clothes|clothing|pehn\w*|kapde|sweater|hoodie)\b/],
-  ['air', /\b(air|aqi|pollution|smog|mask|asthma|breath\w*|pm2|pradushan)\b/],
-  ['uv', /\b(uv|sunscreen|sunburn|spf|tan|dhoop)\b/],
-  ['sun', /\b(sunrise|sunset|daylight|dawn|dusk|sun ?rise|sun ?set)\b/],
-  ['tomorrow', /\b(tomorrow|kal)\b/],
-  ['wind', /\b(wind\w*|breez\w*|gust\w*|kite|hawa)\b/],
-  ['humidity', /\b(humid\w*|sticky|muggy|dew)\b/],
-  ['pressure', /\b(pressure|barometer|migraine|headache)\b/],
-  ['cold', /\b(cold|freez\w*|frost|chill\w*|thand\w*|snow)\b/],
-  ['heat', /\b(hot|heat|warm|garmi|temperature|temp|degrees?)\b/],
-  ['besttime', /\b(best time|when should|good time|go out)\b/],
-  ['now', /\b(now|right now|currently|today|aaj|weather)\b/],
-];
-
-const TOMORROW = /\b(tomorrow|kal)\b/i;
-
-const normalise = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\p{M}\s.'-]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** The active language's own words for a topic, as a list. */
-function wordList(list: string): string[] {
-  return list
-    .split('|')
-    .map((w) => w.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-/** Scripts written without spaces between words, where a word can start anywhere. */
-const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
-
-/**
- * Whether the question uses one of the words. A word must start a word in
- * the question (so "कल" is not found inside "निकलना"), but may run on
- * (so "बारिश" matches "बारिशें"); in Chinese, Japanese and Thai any
- * position counts.
- */
-function mentions(q: string, list: string): boolean {
-  return wordList(list).some((w) => {
-    if (UNSPACED.test(w)) return q.includes(w);
-    for (let at = q.indexOf(w); at !== -1; at = q.indexOf(w, at + 1)) {
-      if (at === 0 || /[\s.'-]/.test(q.charAt(at - 1))) return true;
-    }
-    return false;
-  });
-}
-
-type Scope = 'today' | 'tomorrow';
-
-type QuestionKey = keyof Dict['local']['questions'];
-
-/** Where each follow-up question leads. */
-const QUESTION_INTENT: Record<QuestionKey, { intent: Intent; scope?: Scope }> = {
-  umbrella: { intent: 'umbrella' },
-  wear: { intent: 'outfit' },
-  run: { intent: 'run' },
-  weekend: { intent: 'weekend' },
-  air: { intent: 'air' },
-  golden: { intent: 'photo' },
-  tomorrow: { intent: 'tomorrow', scope: 'tomorrow' },
-  risks: { intent: 'risks' },
-  week: { intent: 'week' },
-  uv: { intent: 'uv' },
-  windy: { intent: 'wind' },
-  sunset: { intent: 'sun' },
-  stars: { intent: 'stars' },
-  hike: { intent: 'hike' },
-  wearTomorrow: { intent: 'outfit', scope: 'tomorrow' },
-  uvLowest: { intent: 'uv' },
-  frost: { intent: 'cold' },
-  cool: { intent: 'heat' },
-  cycling: { intent: 'cycle' },
-  rain: { intent: 'umbrella' },
-  alertsHow: { intent: 'appAlerts' },
-  languageHow: { intent: 'appLanguage' },
-  themeHow: { intent: 'appTheme' },
-  installHow: { intent: 'appInstall' },
-};
-
-/** Questions the app itself asks (buttons, chips, cards) map straight to their topic in every language. */
-function knownQuestions(): Map<string, { intent: Intent; scope?: Scope }> {
-  const d = t();
-  const map = new Map<string, { intent: Intent; scope?: Scope }>();
-  const add = (question: string, intent: Intent, scope?: Scope) => map.set(normalise(question), scope ? { intent, scope } : { intent });
-  const plans: Record<keyof Dict['plans']['ask'], Intent> = { walk: 'walk', run: 'run', cycle: 'cycle', hike: 'hike', photo: 'photo', stargaze: 'stars', laundry: 'laundry', dine: 'dine', beach: 'beach' };
-  for (const [id, intent] of Object.entries(plans)) add(d.plans.ask[id as keyof typeof plans], intent);
-  const tools: Record<keyof Dict['assistant']['tools'], Intent> = { outfit: 'outfit', umbrella: 'umbrella', commute: 'travel', workout: 'run', photo: 'photo', stars: 'stars', air: 'air' };
-  for (const [id, intent] of Object.entries(tools)) add(d.assistant.tools[id as keyof typeof tools][1], intent);
-  const starters: Intent[] = ['weekend', 'besttime', 'appLanguage', 'tomorrow'];
-  d.assistant.starters.forEach((q, i) => add(q, starters[i] ?? 'now', i === 3 ? 'tomorrow' : undefined));
-  add(d.hourly.ask, 'besttime');
-  add(d.insights.briefAsk, 'now');
-  add(d.insights.planAsk, 'besttime');
-  add(d.insights.airAsk, 'air');
-  add(d.insights.wearAsk, 'outfit');
-  add(d.insights.plannerAsk, 'besttime');
-  add(d.outlook.weekAsk, 'week');
-  add(d.tiles.uvAsk, 'uv');
-  add(d.tiles.windAsk, 'wind');
-  add(d.tiles.feelsAsk, 'heat');
-  add(d.tiles.humidityAsk, 'humidity');
-  add(d.tiles.pressureAsk, 'pressure');
-  add(d.tiles.visibilityAsk, 'travel');
-  add(d.tiles.rainAsk, 'umbrella');
-  add(d.tiles.moonAsk, 'stars');
-  add(d.tiles.sunAsk, 'sun');
-  add(d.day.askToday, 'now');
-  add(d.day.askTomorrow, 'tomorrow', 'tomorrow');
-  add(d.sheets.helpAsk, 'help');
-  add(d.rainMap.ask, 'umbrella');
-  const glossary: Record<keyof Dict['glossary'], Intent> = {
-    feels: 'heat',
-    uv: 'uv',
-    wind: 'wind',
-    humidity: 'humidity',
-    pressure: 'pressure',
-    visibility: 'travel',
-    precipitation: 'umbrella',
-    sun: 'sun',
-    moon: 'stars',
-    air: 'air',
-    outfit: 'outfit',
-    activities: 'besttime',
-    alerts: 'risks',
-  };
-  for (const [key, intent] of Object.entries(glossary)) add(d.glossary[key as keyof typeof glossary].ask, intent);
-  for (const [key, entry] of Object.entries(QUESTION_INTENT)) add(d.local.questions[key as QuestionKey], entry.intent, entry.scope);
-  return map;
-}
-
-let known: { dict: Dict; map: Map<string, { intent: Intent; scope?: Scope }> } | null = null;
-function knownQuestion(question: string) {
-  const dict = t();
-  if (known?.dict !== dict) known = { dict, map: knownQuestions() };
-  return known.map.get(normalise(question)) ?? null;
-}
-
-export function detectIntent(question: string): Intent | null {
-  const fixed = knownQuestion(question);
-  if (fixed) return fixed.intent;
-  const q = normalise(question);
-  const local = t().local;
-  const cue = CUE.test(q) || mentions(q, local.cues);
-  for (const [intent, pattern, options] of APP_RULES) {
-    if (options?.cue && !cue) continue;
-    if (pattern.test(q) || mentions(q, local.keywords[intent as KeywordIntent])) return intent;
-  }
-  for (const [intent, pattern] of RULES) {
-    if (pattern.test(q) || mentions(q, local.keywords[intent])) return intent;
-  }
-  return null;
-}
-
-function detectScope(question: string): Scope {
-  const fixed = knownQuestion(question);
-  if (fixed?.scope) return fixed.scope;
-  return TOMORROW.test(question) || mentions(normalise(question), t().local.keywords.tomorrow) ? 'tomorrow' : 'today';
 }
 
 /* ---------------- Answers ---------------- */
@@ -400,17 +148,23 @@ function outfitTomorrow(a: Analysis): string {
   return `${fill(w.wardrobeTomorrow, { headline: outfit.headline })} ${packLine(outfit.items)}`;
 }
 
+/** Countries whose weekend is not Saturday and Sunday (0 = Sunday), after Unicode's CLDR. */
+const WEEKENDS: Record<string, readonly number[]> = {
+  ...Object.fromEntries(['BD', 'BH', 'DZ', 'EG', 'IL', 'IQ', 'JO', 'KW', 'LY', 'MV', 'OM', 'PS', 'QA', 'SA', 'SD', 'SY', 'YE'].map((c) => [c, [5, 6]])),
+  AF: [4, 5],
+  IR: [4, 5],
+};
+
+/** The weekday by the place's own calendar, 0 for Sunday. */
+const weekdayOf = (a: Analysis, time: number) => new Date(`${a.clock.dayKey(time)}T12:00:00Z`).getUTCDay();
+
 function weekend(a: Analysis): string {
-  // Saturday and Sunday by the calendar, whatever language the weekday names are in.
-  const picks = a.days.filter((d) => {
-    const weekday = new Date((d.time + 12 * 3600) * 1000).getUTCDay();
-    return weekday === 6 || weekday === 0;
-  });
-  if (picks.length === 0) return t().local.weekendFar;
-  return picks
-    .slice(0, 2)
-    .map((d) => describeDay(a, d, a.clock.weekday(d.time)))
-    .join(' ');
+  const free = WEEKENDS[a.place.countryCode ?? ''] ?? [6, 0];
+  const first = a.days.findIndex((d) => free.includes(weekdayOf(a, d.time)));
+  if (first === -1) return t().local.weekendFar;
+  // On its second day, only that day is left of this weekend.
+  const picks = a.days.slice(first, first + 2).filter((d) => free.includes(weekdayOf(a, d.time)));
+  return picks.map((d) => describeDay(a, d, a.clock.weekday(d.time))).join(' ');
 }
 
 function week(a: Analysis): string {
@@ -457,6 +211,103 @@ function travel(a: Analysis): string {
   return fill(w.roadsHazard, { hazards: listOf(hazards) });
 }
 
+const foggy = (h: HourPoint) => skyGroup(h.weatherCode) === 'fog' || h.visibility < 1000;
+
+function fog(a: Analysis, hours: HourPoint[]): string {
+  const w = t().local;
+  const thickest = hours.filter(foggy).reduce<HourPoint | null>((x, y) => (!x || y.visibility < x.visibility ? y : x), null);
+  if (thickest) return fill(w.fogAt, { time: a.fmt.hour(thickest.time), distance: a.fmt.distance(thickest.visibility) });
+  return fill(w.fogNone, { distance: a.fmt.distance(Math.min(...hours.map((h) => h.visibility))) });
+}
+
+function storm(a: Analysis, hours: HourPoint[]): string {
+  const w = t().local;
+  const official = a.officialWarnings.map((x) => fill(t().readings.alert, { title: `${x.event} (${x.sender})`, detail: x.headline })).join(' ');
+  const first = hours.find((h) => isStorm(h.weatherCode));
+  const own = first ? fill(w.stormAt, { time: a.fmt.hour(first.time) }) : fill(w.stormNone, { wind: a.fmt.wind(Math.max(0, ...hours.map((h) => h.windGusts))) });
+  return [official, own].filter(Boolean).join(' ');
+}
+
+/** Everything about one coming day. */
+function wholeDay(a: Analysis, d: DayPoint): string {
+  const tomorrow = d.index === a.todayIndex + 1;
+  return fill(t().local.tomorrow, {
+    day: describeDay(a, d, tomorrow ? t().common.tomorrow : a.clock.weekday(d.time)),
+    uv: Math.round(d.uvMax),
+    wind: a.fmt.wind(d.windMax),
+    outfit: tomorrow ? outfitTomorrow(a) : '',
+    sunrise: a.fmt.time(d.sunrise),
+    sunset: a.fmt.time(d.sunset),
+  });
+}
+
+const sunTimes = (a: Analysis, d: DayPoint) => fill(t().local.sun, { sunrise: a.fmt.time(d.sunrise), sunset: a.fmt.time(d.sunset), duration: formatDuration(d.daylight) });
+
+/** Topics that a single hour answers. */
+const HOURLY_TOPICS = new Set<WeatherIntent | null>(['umbrella', 'now', 'heat', 'cold', 'tomorrow', 'storm', 'week', null]);
+
+function atHour(a: Analysis, day: number, hour: number): string | null {
+  const h = hoursOfDay(a.forecast, a.todayIndex + day).find((x) => a.clock.hourOfDay(x.time) === hour);
+  if (!h) return null;
+  return fill(t().local.atHour, {
+    time: shortList([day === 0 ? null : day === 1 ? t().common.tomorrow : a.clock.weekday(h.time), a.fmt.hour(h.time)]),
+    cond: inSentence(conditionLabel(h.weatherCode, h.isDay)),
+    temp: a.fmt.temp(h.temperature),
+    feels: a.fmt.temp(h.feelsLike),
+    percent: Math.round(h.precipProbability),
+  });
+}
+
+/** Answers for a day other than today; null when the topic does not depend on the day. */
+function onDay(a: Analysis, intent: WeatherIntent | null, day: number): string | null {
+  const words = t();
+  const w = words.local;
+  const index = a.todayIndex + day;
+  if (day < 0) {
+    if (index < 0 || !['umbrella', 'now', 'heat', 'cold', 'tomorrow', 'storm', 'week', null].includes(intent)) return null;
+    const d = dayAt(a.forecast, index);
+    return fill(w.yesterday, { cond: inSentence(conditionLabel(d.weatherCode, true)), high: a.fmt.temp(d.tempMax), low: a.fmt.temp(d.tempMin), amount: a.fmt.precip(d.precipSum) });
+  }
+  if (a.forecast.daily.time[index] === undefined) return null;
+  const d = dayAt(a.forecast, index);
+  const activityId = intent ? ACTIVITY_INTENT[intent] : undefined;
+  if (activityId) {
+    const result = a.activities.find((r) => r.id === activityId);
+    const span = result?.days.find((x) => a.clock.dayKey(x.start) === a.clock.dayKey(d.time));
+    if (!result || !span) return wholeDay(a, d);
+    return fill(w.activity, { verdict: words.activities.verdicts[span.verdict], name: inSentence(result.name), score: Math.round(span.score), reason: spanReason(span, a.fmt.hour) });
+  }
+  switch (intent) {
+    case 'umbrella':
+      return day === 1 ? umbrellaTomorrow(a) : describeDay(a, d, a.clock.weekday(d.time));
+    case 'outfit': {
+      if (day === 1) return outfitTomorrow(a);
+      const outfit = outfitFor(daytime(a, hoursOfDay(a.forecast, index)), false, a.fmt);
+      return `${describeDay(a, d, a.clock.weekday(d.time))} ${outfit.headline} ${packLine(outfit.items)}`;
+    }
+    case 'air': {
+      const f = a.aqiForecast;
+      const ahead = f?.days.find((x) => a.clock.dayKey(x.time) === a.clock.dayKey(d.time));
+      if (!f || !ahead || !a.aqi) return null;
+      return fill(w.airDay, { day: day === 1 ? words.common.tomorrow : a.clock.weekday(d.time), scale: a.aqi.scaleName, value: ahead.peak.value, label: inSentence(ahead.peak.label), time: a.fmt.hour(ahead.peak.time) });
+    }
+    case 'sun':
+      return sunTimes(a, d);
+    case 'fog':
+      return fog(a, hoursOfDay(a.forecast, index));
+    case 'storm':
+      return storm(a, hoursOfDay(a.forecast, index));
+    case 'greeting':
+    case 'thanks':
+    case 'help':
+    case 'risks':
+    case 'weekend':
+      return null;
+    default:
+      return wholeDay(a, d);
+  }
+}
+
 function bestTime(a: Analysis): string {
   const w = t().local;
   const pick = a.activities.filter((r) => r.id === 'walk' || r.id === 'run' || r.id === 'dine').sort((x, y) => y.score - x.score)[0];
@@ -483,6 +334,8 @@ const FOLLOW_UPS: Record<WeatherIntent | 'secret' | 'maker', QuestionKey[]> = {
   help: ['weekend', 'air', 'languageHow'],
   thanks: ['tomorrow', 'risks'],
   risks: ['umbrella', 'tomorrow'],
+  fog: ['tomorrow', 'air'],
+  storm: ['umbrella', 'tomorrow'],
   umbrella: ['wear', 'week'],
   walk: ['wear', 'air'],
   outfit: ['umbrella', 'uv'],
@@ -534,13 +387,29 @@ export function answerAboutApp(question: string): LocalAnswer | null {
   return null;
 }
 
+/** The answer when the question names a day or an hour; null when it means now or the hours ahead. */
+function answerWhen(a: Analysis, intent: WeatherIntent | null, { day, hour }: When): string | null {
+  if (hour !== null && HOURLY_TOPICS.has(intent) && (day ?? 0) >= 0) {
+    const answer = atHour(a, day ?? 0, hour);
+    if (answer) return answer;
+  }
+  return day ? onDay(a, intent, day) : null;
+}
+
+const finish = (text: string, intent: WeatherIntent | null): LocalAnswer => ({
+  text: capitalise(joinSentences([text.replace(/\s{2,}/g, ' ').trim()])),
+  followUps: followUps(intent ?? 'now'),
+});
+
 export function answerLocally(question: string, a: Analysis): LocalAnswer {
   const app = answerAboutApp(question);
   if (app) return app;
 
-  let intent = detectIntent(question) as WeatherIntent | null;
-  const scope = detectScope(question);
-  if (scope === 'tomorrow' && (intent === null || intent === 'now' || intent === 'heat' || intent === 'cold')) intent = 'tomorrow';
+  const intent = detectIntent(question) as WeatherIntent | null;
+  const when = whenAsked(question, { weekdays: a.days.slice(0, 7).map((d) => a.clock.weekday(d.time)), today: weekdayOf(a, a.now), hour: a.clock.hourOfDay(a.now) });
+  const scoped = answerWhen(a, intent, when);
+  if (scoped) return finish(scoped, when.day === 1 && (intent === null || intent === 'now') ? 'tomorrow' : intent);
+
   const words = t();
   const w = words.local;
   const c = a.forecast.current;
@@ -563,14 +432,16 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
       case 'risks':
         text = risks(a);
         break;
+      case 'fog':
+        text = fog(a, a.hours);
+        break;
+      case 'storm':
+        text = storm(a, a.hours);
+        break;
       case 'umbrella':
-        text = scope === 'tomorrow' ? umbrellaTomorrow(a) : umbrella(a);
+        text = umbrella(a);
         break;
       case 'outfit': {
-        if (scope === 'tomorrow') {
-          text = outfitTomorrow(a);
-          break;
-        }
         const next = a.hours.slice(0, 12).map((h) => h.feelsLike);
         text = [a.outfit.headline, packLine(a.outfit.items), fill(w.feelRange, { min: a.fmt.temp(Math.min(...next)), max: a.fmt.temp(Math.max(...next)) })].join(' ');
         break;
@@ -582,16 +453,7 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
         text = week(a);
         break;
       case 'tomorrow':
-        text = a.tomorrow
-          ? fill(w.tomorrow, {
-              day: describeDay(a, a.tomorrow, words.common.tomorrow),
-              uv: Math.round(a.tomorrow.uvMax),
-              wind: a.fmt.wind(a.tomorrow.windMax),
-              outfit: outfitTomorrow(a),
-              sunrise: a.fmt.time(a.tomorrow.sunrise),
-              sunset: a.fmt.time(a.tomorrow.sunset),
-            })
-          : w.noTomorrow;
+        text = a.tomorrow ? wholeDay(a, a.tomorrow) : w.noTomorrow;
         break;
       case 'uv': {
         const level = uvLevel(c.uvIndex);
@@ -638,7 +500,7 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
       }
       case 'sun':
         text = [
-          fill(w.sun, { sunrise: a.fmt.time(a.today.sunrise), sunset: a.fmt.time(a.today.sunset), duration: formatDuration(a.today.daylight) }),
+          sunTimes(a, a.today),
           a.sun.goldenEveningStart ? fill(w.sunGolden, { time: a.fmt.time(a.sun.goldenEveningStart) }) : '',
         ].join(' ');
         break;
@@ -667,5 +529,5 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
     }
   }
 
-  return { text: capitalise(joinSentences([text.replace(/\s{2,}/g, ' ').trim()])), followUps: followUps(intent ?? 'now') };
+  return finish(text, intent);
 }

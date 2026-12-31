@@ -1,15 +1,23 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { cleanText } from '@shared/schema.ts';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { CloudAiError, fetchAiStatus, streamCloudAnswer, trimHistory } from '@/core/assistant/cloud.ts';
 import { STATUS_QUERY } from '@/core/lib/serverStatus.ts';
 import { buildWeatherContext } from '@/core/assistant/context.ts';
+import { findElsewhere } from '@/core/assistant/elsewhere.ts';
 import { answerAboutApp, answerLocally } from '@/core/assistant/local.ts';
+import type { Analysis } from '@/core/insights/analyze.ts';
+import { searchPlaces } from '@/core/weather/api.ts';
+import type { Place } from '@/core/weather/model.ts';
+import { nowSeconds } from '@/core/weather/time.ts';
 import { newId, useChat } from '@/state/chat.ts';
+import { usePlaces } from '@/state/places.ts';
 import { replyLanguage, usePrefs } from '@/state/prefs.ts';
-import { activeLang, t } from '@/i18n/active.ts';
+import { activeLang, fill, t } from '@/i18n/active.ts';
+import { analyzeSafely } from './useAnalysis.ts';
 import { useOnline, useReducedMotion } from './useDevice.ts';
+import { airQuery, forecastQuery, stationQuery } from './useWeather.ts';
 
 export type AssistantMode = 'cloud' | 'device';
 
@@ -34,6 +42,9 @@ const wait = (ms: number, signal: AbortSignal) =>
     );
   });
 
+/** "And tomorrow?" after a question about Delhi is still about Delhi. */
+const FOLLOWS_ON = /^(and|what about|how about|aur|ar|ebong|और|আর)\b|^(और|আর)/i;
+
 function fallbackNote(error: unknown): string {
   const w = t().assistant;
   if (error instanceof CloudAiError && error.code === 'rate_limited') return w.cloudBusy;
@@ -52,9 +63,23 @@ export function useAssistant() {
   const update = useChat((s) => s.update);
   const [busy, setBusy] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
+  const client = useQueryClient();
+  /** The other place the last answer was about, if any. */
+  const elsewhereRef = useRef<Place | null>(null);
 
   const cloudConfigured = status.data?.enabled === true;
   const mode: AssistantMode = ai.cloud && cloudConfigured && online ? 'cloud' : 'device';
+
+  /** The live weather of another place, through the same cache the screens use. */
+  const analysisOf = useCallback(
+    async (place: Place): Promise<Analysis | null> => {
+      const { units, aqiScale } = usePrefs.getState();
+      const optional = <T,>(work: Promise<T>) => work.catch(() => null);
+      const [forecast, air, station] = await Promise.all([client.fetchQuery(forecastQuery(place)), optional(client.fetchQuery(airQuery(place))), optional(client.fetchQuery(stationQuery(place)))]);
+      return analyzeSafely(place, forecast, air, units, nowSeconds(), station, aqiScale).analysis;
+    },
+    [client],
+  );
 
   const send = useCallback(
     async (raw: string) => {
@@ -84,7 +109,27 @@ export function useAssistant() {
       const controller = new AbortController();
       controllerRef.current = controller;
       setBusy(true);
-      const local = answerLocally(question, analysis);
+      let subject = analysis;
+      let local = answerLocally(question, analysis);
+      // How-to questions about the app get Halcyon's own exact steps, never a guess.
+      const aboutApp = answerAboutApp(question) !== null;
+
+      /** Answers for the place the question names, with that place's own live weather. */
+      const lookElsewhere = async () => {
+        const asked = await findElsewhere(question, analysis.place, usePlaces.getState().saved, (name) => searchPlaces(name, controller.signal, analysis.place.countryCode));
+        const place = asked ? asked.place : FOLLOWS_ON.test(question.trim()) ? elsewhereRef.current : null;
+        elsewhereRef.current = place;
+        if (!asked && !place) return;
+        const there = place ? await analysisOf(place).catch(() => null) : null;
+        if (there) {
+          subject = there;
+          const answer = answerLocally(question, there);
+          local = { ...answer, text: `${there.place.name}: ${answer.text}` };
+          update(replyId, { placeName: there.place.name });
+        } else {
+          local = { ...local, text: `${fill(t().local.cityUnknown, { name: asked?.name ?? place?.name ?? '', place: analysis.place.name })}${local.text}` };
+        }
+      };
 
       const revealLocally = async (note?: string) => {
         if (reduced) {
@@ -105,17 +150,16 @@ export function useAssistant() {
         });
       };
 
-      // How-to questions about the app get Halcyon's own exact steps, never a guess.
-      const aboutApp = answerAboutApp(question) !== null;
-
       try {
+        if (!aboutApp && online) await lookElsewhere();
+        controller.signal.throwIfAborted();
         if (mode === 'cloud' && !aboutApp) {
           const conversation = trimHistory([
             ...history.filter((m) => m.status === 'done' && m.content).map((m) => ({ role: m.role, content: m.content })),
             { role: 'user' as const, content: question },
           ]);
           const final = await streamCloudAnswer(
-            { messages: conversation, context: buildWeatherContext(analysis), prefs: { tone: ai.tone, language: replyLanguage(ai, activeLang()) } },
+            { messages: conversation, context: buildWeatherContext(subject), prefs: { tone: ai.tone, language: replyLanguage(ai, activeLang()) } },
             (text) => update(replyId, { content: text }),
             controller.signal,
           );
@@ -140,7 +184,7 @@ export function useAssistant() {
         setBusy(false);
       }
     },
-    [ai, analysis, append, mode, reduced, update],
+    [ai, analysis, analysisOf, append, mode, online, reduced, update],
   );
 
   const stop = useCallback(() => controllerRef.current?.abort(), []);
