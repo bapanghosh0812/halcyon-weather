@@ -73,6 +73,12 @@ export function foundClicks(kind: WantedKind, id: number | string, lang: Lang): 
         const key = `${k}:${page.id}:${page.lang}`;
         wanted.set(key, Math.max(clicks, wanted.get(key) ?? 0));
       }
+      // A state's and a watch page lead back to the country's page.
+      if (page.kind !== 'city' && page.kind !== 'aqi' && page.kind !== 'country') {
+        const code = page.kind === 'region' ? (REGIONS[page.id as number]?.[0] as string) : (page.id as string);
+        const key = `country:${code}:${page.lang}`;
+        if (!wanted.has(key)) wanted.set(key, 0);
+      }
       // A hub or watch page needs towns to link to, so its biggest ones are kept in English.
       for (const town of hubTowns(page.kind, page.id)) {
         const key = `city:${town.id}:en`;

@@ -119,21 +119,42 @@ function naming(city: City, lang: Lang): Naming {
   return { name, country, region, place: joinPlace(lang, [region, country]), named: joinPlace(lang, [region === name ? '' : region, country]) };
 }
 
-/** How many published towns share a name, per language: "Hyderabad" is in India and in Pakistan. */
-const sharedNames = new Map<Lang, Map<string, number>>();
-function nameIsShared(name: string, lang: Lang): boolean {
-  let names = sharedNames.get(lang);
-  if (!names) {
-    names = new Map();
-    for (const c of CITIES) if (hasLang(c, lang)) names.set(cityName(c, lang), (names.get(cityName(c, lang)) ?? 0) + 1);
-    sharedNames.set(lang, names);
+/** A town's name with its state or country: "Aurangabad, Bihar". */
+const qualified = (n: Naming, lang: Lang) => joinPlace(lang, [n.name, n.region && n.region !== n.name ? n.region : n.country]);
+
+interface Names {
+  /** How many published towns have each name: "Hyderabad" is in India and in Pakistan. */
+  count: Map<string, number>;
+  /** The biggest town of each name-and-state. */
+  first: Map<string, number>;
+}
+const names = new Map<Lang, Names>();
+function namesIn(lang: Lang): Names {
+  let known = names.get(lang);
+  if (!known) {
+    known = { count: new Map(), first: new Map() };
+    for (const c of CITIES) {
+      if (!hasLang(c, lang)) continue;
+      const n = naming(c, lang);
+      known.count.set(n.name, (known.count.get(n.name) ?? 0) + 1);
+      if (!known.first.has(qualified(n, lang))) known.first.set(qualified(n, lang), c.id);
+    }
+    names.set(lang, known);
   }
-  return (names.get(name) ?? 0) > 1;
+  return known;
 }
 
-/** The name for titles: with its state or country where another town has the same one. */
-const nameForTitle = (n: Naming, lang: Lang) => (nameIsShared(n.name, lang) ? joinPlace(lang, [n.name, n.region && n.region !== n.name ? n.region : n.country]) : n.name);
-export const titleName = (city: City, lang: Lang) => nameForTitle(naming(city, lang), lang);
+/**
+ * The name for titles: with its state or country where another town has the
+ * same one, and for a second town of that name in one state, where it lies.
+ */
+function nameForTitle(city: City, n: Naming, lang: Lang): string {
+  const { count, first } = namesIn(lang);
+  if ((count.get(n.name) ?? 0) < 2) return n.name;
+  const full = qualified(n, lang);
+  return first.get(full) === city.id ? full : `${full} (${city.latitude.toFixed(2)}°, ${city.longitude.toFixed(2)}°)`;
+}
+export const titleName = (city: City, lang: Lang) => nameForTitle(city, naming(city, lang), lang);
 
 function trail(city: City, lang: Lang, n: Naming, t: PageDict): Crumb[] {
   const country = countryByCode(city.countryCode);
@@ -183,7 +204,7 @@ export function renderCityPage(city: City, lang: Lang, site: string, baked: Bake
   const climate = climateOf(city);
   const input = climate ? { city, name, lang, d, fmt, climate } : null;
 
-  const title = fill(d.title, { city: nameForTitle(n, lang) });
+  const title = fill(d.title, { city: nameForTitle(city, n, lang) });
   const description = climate
     ? fill(d.description, {
         city: name,
@@ -235,7 +256,7 @@ export function renderAqiPage(city: City, lang: Lang, site: string, baked: Baked
   const n = naming(city, lang);
   const { name } = n;
   const path = aqiPath(city, lang);
-  const title = fill(d.airTitle, { city: nameForTitle(n, lang) });
+  const title = fill(d.airTitle, { city: nameForTitle(city, n, lang) });
   const description = fill(d.airDescription, { city: name, place: n.named });
   const heading = fill(t.aqiH1, { city: name });
   const weather = fill(t.cityWeather, { city: name });

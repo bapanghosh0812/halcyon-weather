@@ -40,15 +40,21 @@ const link = (href: string, text: string) => `<a href="${esc(href)}" rel="noopen
 
 /** Search results show about 60 characters of a title and Bing flags more than 70: long titles drop their last " | …" part. */
 export const TITLE_MAX = 65;
+const MIN_KEPT = 30;
 export function fitTitle(title: string, max = TITLE_MAX): string {
   let out = title;
   while ([...out].length > max && out.includes(' | ')) out = out.slice(0, out.lastIndexOf(' | '));
-  // Still too long: drop the last item of a list ("…, rain alerts, air quality").
+  // Still too long: drop the last item of a list ("…, rain alerts, air quality"), but never down to a bare name.
   for (const sep of [', ', '، ', '，', '、']) {
-    while ([...out].length > max && out.includes(sep)) out = out.slice(0, out.lastIndexOf(sep));
+    while ([...out].length > max && out.lastIndexOf(sep) >= MIN_KEPT) out = out.slice(0, out.lastIndexOf(sep));
   }
   // Still too long: a country with a long name keeps only what comes before the colon.
   if ([...out].length > max && out.lastIndexOf(': ') > 20) out = out.slice(0, out.lastIndexOf(': '));
+  // A town with a very long name: end at the last whole word.
+  if ([...out].length > max) {
+    const head = [...out].slice(0, max).join('');
+    out = head.slice(0, head.lastIndexOf(' ') > MIN_KEPT ? head.lastIndexOf(' ') : head.length).replace(/[\s,;:–—-]+$/u, '');
+  }
   return out;
 }
 
