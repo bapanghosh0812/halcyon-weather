@@ -1,10 +1,11 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { fetchAirQuality, fetchForecast, fetchSnapshots, roundCoord, searchPlaces } from '@/core/weather/api.ts';
+import { withEarlierHours } from '@/core/weather/carry.ts';
 import { fetchUsual } from '@/core/weather/usual.ts';
 import { cellOf } from '@shared/map-cells.ts';
 import { fetchStation } from '@/core/weather/station.ts';
-import type { Place } from '@/core/weather/model.ts';
+import type { Forecast, Place } from '@/core/weather/model.ts';
 import { useLang } from '@/i18n/react.ts';
 
 const MINUTE = 60_000;
@@ -33,7 +34,8 @@ export function sameSpot(shownKey: readonly unknown[] | undefined, place: Place 
 /** The live queries of one place, for screens and for questions about another city. */
 export const forecastQuery = (place: Place) => ({
   queryKey: ['forecast', ...coordKey(place)],
-  queryFn: ({ signal }: { signal: AbortSignal }) => fetchForecast(place.latitude, place.longitude, signal, place.timezone),
+  queryFn: async ({ signal, client, queryKey }: { signal: AbortSignal; client: QueryClient; queryKey: QueryKey }) =>
+    withEarlierHours(await fetchForecast(place.latitude, place.longitude, signal, place.timezone), client.getQueryData<Forecast>(queryKey)),
   staleTime: FORECAST_EVERY,
 });
 export const airQuery = (place: Place) => ({
@@ -50,7 +52,8 @@ export const stationQuery = (place: Place) => ({
 export function useForecast(place: Place | null) {
   return useQuery({
     queryKey: ['forecast', ...coordKey(place)],
-    queryFn: ({ signal }) => fetchForecast(place!.latitude, place!.longitude, signal, place!.timezone),
+    queryFn: async ({ signal, client, queryKey }) =>
+      withEarlierHours(await fetchForecast(place!.latitude, place!.longitude, signal, place!.timezone), client.getQueryData<Forecast>(queryKey)),
     enabled: place !== null,
     staleTime: FORECAST_EVERY,
     gcTime: 24 * 60 * MINUTE,

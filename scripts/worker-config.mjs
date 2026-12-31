@@ -18,7 +18,7 @@ export const D1_ID = process.env.HALCYON_D1_ID || '62e91937-3e82-4e9a-81e6-8cc96
  * are not lower. The namespace ids only have to be unique in the account.
  */
 export const RATE_LIMITS = [
-  { name: 'RL_READ', namespace_id: '7001', simple: { limit: 60, period: 60 } },
+  { name: 'RL_READ', namespace_id: '7001', simple: { limit: 120, period: 60 } },
   { name: 'RL_WRITE', namespace_id: '7002', simple: { limit: 10, period: 60 } },
   { name: 'RL_AI', namespace_id: '7003', simple: { limit: 8, period: 60 } },
   { name: 'RL_REPORT', namespace_id: '7004', simple: { limit: 3, period: 60 } },
