@@ -175,8 +175,8 @@ async function runJob(cron: string, env: WorkerEnv, scheduledAt: number): Promis
     case CRONS.warnings: {
       // The Mumbai relay first: SACHET does not always serve its alert files to Cloudflare's network,
       // and the relay sends polygons already thinned, which keeps a Free-plan run within its CPU time.
-      const [index, airports] = await Promise.all([refreshSachet({ relayUrl, relayKey, relayFirst: true }), refreshMetarSnapshot()]);
-      console.log(`[warnings] ${index.problem ?? `ok: ${index.alerts.length} alerts via ${index.via}`}; airport reports ${airports ? 'stored' : 'unavailable'}`);
+      const index = await refreshSachet({ relayUrl, relayKey, relayFirst: true });
+      console.log(`[warnings] ${index.problem ?? `ok: ${index.alerts.length} alerts via ${index.via}`}`);
       return;
     }
     case CRONS.cpcb: {
@@ -192,6 +192,9 @@ async function runJob(cron: string, env: WorkerEnv, scheduledAt: number): Promis
         const status = await refreshCpcb(relayKey, { relayUrl });
         console.log(`[cpcb retry] ${status.ok ? `ok: ${status.count} stations` : status.problem}`);
       }
+      // Every ten minutes, in the runs between the warnings job: reading the world's airport reports takes
+      // most of the processor time a Free-plan run may use, so the two never share one.
+      if (new Date(scheduledAt).getUTCMinutes() % 10 === 5) console.log(`[airports] ${(await refreshMetarSnapshot()) ? 'stored' : 'unavailable'}`);
       const summary = await runAlerts(vars);
       console.log(
         `[alerts] ${summary.subscribers} subscribers, ${summary.sent} sent, ${summary.removed} removed, ${summary.failed} refused, ${summary.waiting} left for the next run, ${summary.placesSkipped} places not reached`,
