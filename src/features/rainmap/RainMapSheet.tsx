@@ -414,10 +414,12 @@ function RainMapBody({ a }: { a: Analysis }) {
           <a href="https://www.met.no/" target="_blank" rel="noopener noreferrer">
             MET Norway
           </a>
+          {' '}
+          · NASA GIBS
           {streets ? null : (
             <>
               {' '}
-              · NASA GIBS ·{' '}
+              ·{' '}
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
                 © OpenStreetMap
               </a>
