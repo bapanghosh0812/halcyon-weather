@@ -111,7 +111,8 @@ export function useUsual(latitude: number, longitude: number) {
 
 export function useSnapshots(places: Place[]) {
   return useQuery({
-    queryKey: ['snapshots', ...places.map((p) => `${roundCoord(p.latitude)},${roundCoord(p.longitude)}`)],
+    // In a fixed order: sorting the list by hand asks for nothing new.
+    queryKey: ['snapshots', 'v2', ...places.map((p) => `${roundCoord(p.latitude)},${roundCoord(p.longitude)}`).sort()],
     queryFn: ({ signal }) => fetchSnapshots(places, signal),
     enabled: places.length > 0,
     staleTime: FRESH_FOR,

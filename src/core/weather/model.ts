@@ -131,4 +131,13 @@ export interface PlaceSnapshot {
   high: number;
   low: number;
   timezone: string;
+  /** What the next twelve hours bring, for the one warning on the place's card. */
+  ahead?: NextHours;
+}
+
+export interface NextHours {
+  codes: number[];
+  feelsLike: number[];
+  gusts: number[];
+  rain: number[];
 }

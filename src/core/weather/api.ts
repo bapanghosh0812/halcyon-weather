@@ -578,7 +578,10 @@ const snapshotSchema = object({
   timezone: string({ max: 64 }),
   current: object({ temperature_2m: number(), weather_code: number(), is_day: number() }),
   daily: object({ temperature_2m_max: numberSeries({ max: 2 }), temperature_2m_min: numberSeries({ max: 2 }) }),
+  hourly: object({ weather_code: numberSeries({ max: 24 }), apparent_temperature: numberSeries({ max: 24 }), wind_gusts_10m: numberSeries({ max: 24 }), precipitation: numberSeries({ max: 24 }) }),
 });
+
+const known = (series: readonly (number | null)[]): number[] => series.filter((value): value is number => value !== null);
 
 /** One request for every saved place: Open-Meteo accepts coordinate lists. */
 export async function fetchSnapshots(places: Place[], signal?: AbortSignal): Promise<Record<string, PlaceSnapshot>> {
@@ -589,8 +592,10 @@ export async function fetchSnapshots(places: Place[], signal?: AbortSignal): Pro
     longitude: limited.map((p) => roundCoord(p.longitude)).join(','),
     current: 'temperature_2m,weather_code,is_day',
     daily: 'temperature_2m_max,temperature_2m_min',
+    hourly: 'weather_code,apparent_temperature,wind_gusts_10m,precipitation',
     timezone: 'auto',
     forecast_days: '1',
+    forecast_hours: '12',
   });
   const json = await getJson(`${FORECAST_URL}?${params}`, signal ? { signal } : {});
   const list = Array.isArray(json) ? json : [json];
@@ -607,6 +612,7 @@ export async function fetchSnapshots(places: Place[], signal?: AbortSignal): Pro
         high: s.daily.temperature_2m_max[0] ?? s.current.temperature_2m,
         low: s.daily.temperature_2m_min[0] ?? s.current.temperature_2m,
         timezone: s.timezone,
+        ahead: { codes: known(s.hourly.weather_code), feelsLike: known(s.hourly.apparent_temperature), gusts: known(s.hourly.wind_gusts_10m), rain: known(s.hourly.precipitation) },
       };
     } catch {
       /* skip a malformed entry rather than failing the whole list */

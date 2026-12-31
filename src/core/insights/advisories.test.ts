@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OfficialWarning } from '../../../shared/station-contract.ts';
 import { makeForecast } from '../../test/fixtures.ts';
-import { deriveAlerts } from './alerts.ts';
+import { deriveAlerts, gravestAhead } from './alerts.ts';
 import { currentUsIndex } from './aqi.ts';
 import { pickWarnings } from './warnings.ts';
 
@@ -53,5 +53,20 @@ describe('a station’s index on the US scale', () => {
     expect(currentUsIndex({ usAqi: 194, dominant: 'pm25', pm25Index: 194, pm10Index: 60 })).toBe(214);
     expect(currentUsIndex({ usAqi: 80, dominant: 'o3', pm25Index: 40, pm10Index: null })).toBe(80);
     expect(currentUsIndex({ usAqi: 70, dominant: 'pm10', pm25Index: null, pm10Index: 70 })).toBe(70);
+  });
+});
+
+describe('the one warning of a place on the list', () => {
+  const calm = { codes: [1, 2], feelsLike: [20, 22], gusts: [20, 25], rain: [0, 0.4] };
+  it('names the gravest of the next hours and stays silent when there is none', () => {
+    expect(gravestAhead(calm)).toBeNull();
+    expect(gravestAhead({ ...calm, feelsLike: [36, 38] })?.title).toBe('Heat stress risk');
+    expect(gravestAhead({ ...calm, feelsLike: [36, 42], codes: [95, 1] })).toEqual({ level: 'warning', title: 'Thunderstorms expected' });
+    expect(gravestAhead({ ...calm, gusts: [80, 20], rain: [9, 0] })?.title).toBe('Damaging gusts');
+    expect(gravestAhead({ ...calm, rain: [9, 0] })).toEqual({ level: 'watch', title: 'Heavy rain' });
+  });
+
+  it('says nothing about hours it does not know', () => {
+    expect(gravestAhead({ codes: [], feelsLike: [], gusts: [], rain: [] })).toBeNull();
   });
 });

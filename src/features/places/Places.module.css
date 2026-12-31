@@ -1,50 +1,61 @@
-.header {
-  padding: var(--s2) 4px 0;
+.edit {
+  min-height: 44px;
+  min-width: 48px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-pill);
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
 }
 
-.title {
-  font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-size: var(--fs-display);
-  font-weight: 430;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
+.editing {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--accent-ink);
 }
 
-.subtitle {
-  margin-top: 2px;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
+/* Search, then the way to one's own spot. */
+.find {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+}
+
+.finder {
+  min-width: 0;
 }
 
 .search {
   position: relative;
   display: flex;
   align-items: center;
-  margin-top: var(--s2);
-  border-radius: var(--r-control);
+  border-radius: var(--r-pill);
   background: var(--bar);
   box-shadow: inset 0 0 0 1px var(--hairline-strong);
 }
 
 .search:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent-text);
 }
 
 .searchIcon {
   position: absolute;
-  inset-inline-start: 14px;
-  width: 18px;
-  height: 18px;
-  color: var(--text-3);
+  inset-inline-start: 17px;
+  width: 19px;
+  height: 19px;
+  color: var(--text-2);
   pointer-events: none;
 }
 
 .searchInput {
   flex: 1;
   min-width: 0;
-  min-height: 50px;
-  padding: 0 44px 0 44px;
+  min-height: 52px;
+  padding: 0 48px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -61,29 +72,54 @@
 
 .searchClear {
   position: absolute;
-  inset-inline-end: 8px;
+  inset-inline-end: 4px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   color: var(--text-2);
 }
 
 .searchClear svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
 }
 
 .results {
-  border-radius: var(--r-panel);
-  background: var(--glass-strong);
-  box-shadow: inset 0 0 0 1px var(--hairline);
+  margin-top: var(--s2);
   overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--glass-solid);
+  box-shadow:
+    inset 0 0 0 1px var(--hairline),
+    0 18px 40px -12px var(--shadow);
 }
 
 .results li + li {
   border-top: 1px solid var(--hairline);
+}
+
+.recentHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-inline-start: var(--s4);
+}
+
+.recentHead h2 {
+  color: var(--text-2);
+  font-size: var(--card-label);
+  font-weight: 600;
+}
+
+.recentHead button {
+  min-height: 44px;
+  padding: 0 var(--s4);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 
 .result {
@@ -96,21 +132,27 @@
   text-align: start;
 }
 
-.result:active {
-  background: var(--fill);
+button.result:is(:hover, :active) {
+  background: var(--fill-2);
 }
 
-.resultIcon {
+.resultIcon,
+.resultEnd {
   width: 18px;
   height: 18px;
   flex: none;
   color: var(--accent-text);
 }
 
+.resultEnd {
+  color: var(--text-2);
+}
+
 .resultText {
   display: grid;
   flex: 1;
   min-width: 0;
+  gap: 1px;
 }
 
 .resultName {
@@ -118,217 +160,380 @@
 }
 
 .resultSub {
-  color: var(--text-3);
-  font-size: var(--fs-sm);
   overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.resultAdd {
-  width: 18px;
-  height: 18px;
-  color: var(--text-2);
-}
-
-.message {
+.message,
+.attribution {
   padding: var(--s4);
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
 
-.locate {
-  display: grid;
-  gap: var(--s2);
+.attribution {
+  padding-block: var(--s2);
+  border-top: 1px solid var(--hairline);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
 }
 
 .error {
   color: var(--warn);
   font-size: var(--fs-sm);
-  padding: 0 4px;
+  line-height: 1.5;
 }
 
-.sectionTitle {
-  margin: var(--s4) 4px var(--s2);
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--s12) var(--s4);
   color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-weight: 560;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.empty svg {
+  width: 34px;
+  height: 34px;
+  color: var(--accent-text);
+  stroke-width: 1.5;
+}
+
+.empty p {
+  max-width: 34ch;
 }
 
 .list {
   display: grid;
-  gap: var(--s2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--card-gap);
+  margin-top: var(--s1);
 }
 
-.row {
-  border-radius: var(--r-panel);
-  background: var(--glass);
-  box-shadow:
-    var(--glass-highlight),
-    inset 0 0 0 1px var(--hairline);
-  overflow: hidden;
-}
-
-.rowActive {
-  box-shadow:
-    var(--glass-highlight),
-    inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 70%, transparent);
-}
-
-.rowMain {
+/* A place under the sky it has now. White words on deep colours in both themes. */
+.card {
+  position: relative;
   display: flex;
-  align-items: center;
+  overflow: hidden;
+  min-height: 112px;
+  border-radius: var(--r-card);
+  background: linear-gradient(180deg, var(--top), var(--mid) 55%, var(--low));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    var(--card-shadow);
+  color: #fff;
+  isolation: isolate;
+}
+
+.active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  pointer-events: none;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1;
+  align-content: space-between;
+  gap: var(--s4);
+  min-width: 0;
+  padding: 14px var(--card-pad) 13px;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+button.main:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+  border-radius: var(--r-card);
+}
+
+.card:has(button.main:active) {
+  transform: scale(0.985);
+}
+
+.card {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--s3);
-  width: 100%;
-  padding: var(--s4);
-  text-align: start;
 }
 
-.rowText {
+.names {
   display: grid;
-  gap: 1px;
   min-width: 0;
+  gap: 2px;
 }
 
-.rowName {
+.name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: 1.375rem;
-  font-weight: 450;
-  line-height: 1.2;
+  font-optical-sizing: auto;
+  font-size: 1.5rem;
+  font-weight: 460;
+  line-height: 1.15;
 }
 
-.rowGlyph {
+.name svg {
   width: 15px;
   height: 15px;
-  color: var(--accent-text);
+  flex: none;
 }
 
-.rowSub {
-  color: var(--text-3);
+.sub,
+.bottom {
+  color: rgb(255 255 255 / 0.9);
   font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.temp {
+  flex: none;
+  font-family: var(--font-numeric);
+  font-size: 2.75rem;
+  font-weight: 280;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--s3);
+  font-weight: 540;
+}
+
+.sub time {
+  margin-inline-end: 8px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+}
+
+.range {
+  display: inline-flex;
+  gap: 10px;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.range span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.range svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.85;
+}
+
+.warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--r-pill);
+  background: rgb(38 16 4 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 190 120 / 0.55);
+  color: #ffd7ab;
+  font-weight: 620;
+}
+
+.warning > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rowTime {
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
+.warning[data-level='warning'] {
+  background: rgb(52 8 10 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(255 150 145 / 0.6);
+  color: #ffc4c0;
 }
 
-.rowWeather {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  column-gap: var(--s2);
-  justify-items: end;
+.warning svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
-.rowTemp,
-.rowRange {
-  white-space: nowrap;
+/* The painting: still, made of a few gradients, so a long list costs nothing. */
+.sky,
+.sky::before,
+.sky::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
-.rowTemp {
-  font-family: var(--font-numeric);
-  font-size: 2rem;
-  font-weight: 300;
-  line-height: 1;
+.sky::before,
+.sky::after {
+  content: '';
 }
 
-.rowRange {
-  grid-column: 1 / -1;
-  color: var(--text-3);
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
+.sun,
+.moon {
+  position: absolute;
+  top: 18px;
+  /* Clear of the temperature, which grows with the reader's text. */
+  inset-inline-end: 7.2rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
 }
 
-.rowLoading {
+.sun {
+  background: radial-gradient(circle, #fff8e6 30%, #ffe3a6);
+  box-shadow:
+    0 0 18px 6px rgb(255 222 150 / 0.55),
+    0 0 60px 26px rgb(255 214 140 / 0.22);
+}
+
+.moon {
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle at 38% 36%, #fff, #d5dcf2 75%);
+  box-shadow: 0 0 22px 6px rgb(200 214 255 / 0.28);
+}
+
+.sky[data-paint~='dark']::before {
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 31% 62%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(1px 1px at 44% 16%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 52% 72%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 70% 52%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 78% 14%, rgb(255 255 255 / 0.85), transparent),
+    radial-gradient(1px 1px at 88% 66%, #fff, transparent),
+    radial-gradient(1px 1px at 95% 30%, rgb(255 255 255 / 0.8), transparent);
+}
+
+.sky:is([data-paint~='partly'], [data-paint~='cloudy'], [data-paint~='drizzle'], [data-paint~='rain'], [data-paint~='heavy-rain'], [data-paint~='storm'], [data-paint~='sleet'], [data-paint~='snow'])::after {
+  background-image:
+    radial-gradient(60px 22px at 60% 34%, rgb(255 255 255 / 0.2), transparent),
+    radial-gradient(90px 26px at 70% 42%, rgb(255 255 255 / 0.15), transparent),
+    radial-gradient(120px 34px at 34% 8%, rgb(255 255 255 / 0.1), transparent),
+    radial-gradient(150px 38px at 88% 4%, rgb(255 255 255 / 0.12), transparent),
+    radial-gradient(130px 26px at 14% 96%, rgb(255 255 255 / 0.07), transparent);
+}
+
+.sky:is([data-paint~='drizzle'], [data-paint~='rain'], [data-paint~='heavy-rain'], [data-paint~='storm'], [data-paint~='sleet'])::before {
+  background-image: repeating-linear-gradient(104deg, transparent 0 13px, rgb(214 232 255 / 0.2) 13px 14px, transparent 14px 27px);
+  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 11px, transparent 11px 24px);
+  mask-image: repeating-linear-gradient(180deg, #000 0 11px, transparent 11px 24px);
+}
+
+.sky[data-paint='snow']::before {
+  background-image:
+    radial-gradient(2px 2px at 14px 10px, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 46px 34px, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(2.4px 2.4px at 70px 58px, rgb(255 255 255 / 0.5), transparent);
+  background-size: 84px 68px;
+}
+
+.sky[data-paint='fog']::before {
+  background-image:
+    linear-gradient(180deg, transparent 20%, rgb(255 255 255 / 0.12) 34%, transparent 48%),
+    linear-gradient(180deg, transparent 56%, rgb(255 255 255 / 0.1) 70%, transparent 86%);
+}
+
+/* Sorting: the weather steps back for three clear buttons. */
+.card:has(.tools) {
+  min-height: 76px;
+}
+
+.card:has(.tools) .main {
+  align-content: center;
+}
+
+.tools {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.searching {
-  display: grid;
   gap: 2px;
+  padding-inline-end: var(--s2);
 }
 
-.searchingRow {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  padding: 12px var(--s3);
-}
-
-.searchingText {
-  display: grid;
-  flex: 1;
-  gap: 6px;
-}
-
-.rowActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 0 var(--s2) var(--s2);
-  margin-top: calc(var(--s2) * -1);
-}
-
-.iconAction {
+.tools button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  color: var(--text-3);
+  color: #fff;
 }
 
-.iconAction:hover:not(:disabled) {
-  color: var(--text);
-  background: var(--fill);
-}
-
-.iconAction:disabled {
+.tools button:disabled {
   opacity: 0.3;
 }
 
-.iconAction svg {
-  width: 16px;
-  height: 16px;
+.tools button:is(:hover, :active):not(:disabled) {
+  background: rgb(255 255 255 / 0.16);
 }
 
-.refreshGps {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  margin: var(--s3) 4px 0;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-weight: 560;
+.tools svg {
+  width: 21px;
+  height: 21px;
 }
 
-.refreshGps svg {
-  width: 16px;
-  height: 16px;
-  color: var(--accent-text);
+.tools .bin {
+  background: rgb(52 8 10 / 0.55);
+  color: #ffc4c0;
 }
 
-.empty {
-  margin-top: var(--s4);
-  padding: 0 4px;
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-  line-height: 1.55;
+@media (min-width: 720px) {
+  .find {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .find > button {
+    min-height: 52px;
+  }
+
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card {
+    min-height: 136px;
+  }
 }
 
-.attribution {
-  padding: var(--s2) var(--s4) var(--s3);
-  color: var(--text-3);
-  font-size: var(--fs-xs);
+@media (min-width: 1000px) {
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+    margin-top: var(--s3);
+  }
+
+  .card {
+    min-height: 160px;
+  }
 }

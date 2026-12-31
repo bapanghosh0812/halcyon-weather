@@ -6,6 +6,7 @@ import type { Place } from '@/core/weather/model.ts';
 import { validatedStorage } from './storage.ts';
 
 export const MAX_SAVED_PLACES = 12;
+const MAX_RECENT = 6;
 
 /** Marks the place guessed from the internet connection on a first visit. It makes way for the first place the person picks. */
 export const NEAR_PREFIX = 'near:';
@@ -20,6 +21,8 @@ interface PlacesData {
   gpsUpdatedAt: number | null;
   /** A place opened from a link while the list is full: shown until another one is chosen, never saved. */
   guest: Place | null;
+  /** The last places found by searching or taken off the list, newest first, to find them again with one tap. */
+  recent: Place[];
 }
 
 interface PlacesActions {
@@ -28,6 +31,9 @@ interface PlacesActions {
   remove: (id: string) => void;
   move: (id: string, direction: -1 | 1) => void;
   setActive: (id: string) => void;
+  /** Notes a place that was looked up. */
+  remember: (place: Place) => void;
+  forgetRecent: () => void;
   setGps: (place: Place) => void;
   /** The guess was right: from now on it is a saved place like any other. */
   keepGuess: () => void;
@@ -51,6 +57,8 @@ const readable = (value: unknown): Place[] => {
   return result.ok ? [result.value] : [];
 };
 const savedSchema: Schema<Place[]> = (input) => (Array.isArray(input) ? input.flatMap(readable).slice(0, MAX_SAVED_PLACES) : []);
+/** Lists written before there was one have none. */
+const recentSchema: Schema<Place[]> = (input) => (Array.isArray(input) ? input.flatMap(readable).slice(0, MAX_RECENT) : []);
 const gpsSchema: Schema<Place | null> = (input) => readable(input)[0] ?? null;
 
 const placesSchema = object({
@@ -58,10 +66,13 @@ const placesSchema = object({
   activeId: nullable(string({ max: 40 })),
   gps: gpsSchema,
   gpsUpdatedAt: nullable(number({ min: 0 })),
+  recent: recentSchema,
 });
 
 /** Names from map services can be longer than what is read back at the next launch. */
 const trimmed = (place: Place): Place => ({ ...place, name: place.name.slice(0, 120), ...(place.region ? { region: place.region.slice(0, 120) } : {}) });
+
+const newest = (place: Place, recent: Place[]): Place[] => [trimmed(place), ...recent.filter((p) => p.id !== place.id)].slice(0, MAX_RECENT);
 
 export const usePlaces = create<PlacesData & PlacesActions>()(
   persist(
@@ -71,6 +82,7 @@ export const usePlaces = create<PlacesData & PlacesActions>()(
       gps: null,
       gpsUpdatedAt: null,
       guest: null,
+      recent: [],
       add: (place) =>
         set((s) => {
           if (s.saved.some((p) => p.id === place.id)) return { activeId: place.id, guest: null };
@@ -82,7 +94,8 @@ export const usePlaces = create<PlacesData & PlacesActions>()(
         set((s) => {
           const saved = s.saved.filter((p) => p.id !== id);
           const activeId = s.activeId === id ? (s.gps ? 'gps' : (saved[0]?.id ?? null)) : s.activeId;
-          return { saved, activeId };
+          const gone = s.saved.find((p) => p.id === id);
+          return { saved, activeId, ...(gone && !isNearGuess(id) ? { recent: newest(gone, s.recent) } : {}) };
         }),
       move: (id, direction) =>
         set((s) => {
@@ -95,6 +108,8 @@ export const usePlaces = create<PlacesData & PlacesActions>()(
           return { saved };
         }),
       setActive: (id) => set({ activeId: id }),
+      remember: (place) => set((s) => ({ recent: newest(place, s.recent) })),
+      forgetRecent: () => set({ recent: [] }),
       setGps: (place) =>
         set((s) => ({
           gps: { ...trimmed(place), id: 'gps' },
@@ -107,13 +122,13 @@ export const usePlaces = create<PlacesData & PlacesActions>()(
           const settle = (id: string) => (isNearGuess(id) ? `ll:${id.slice(NEAR_PREFIX.length)}` : id);
           return { saved: s.saved.map((p) => ({ ...p, id: settle(p.id) })), activeId: s.activeId && settle(s.activeId) };
         }),
-      clear: () => set({ saved: [], activeId: null, gps: null, gpsUpdatedAt: null, guest: null }),
+      clear: () => set({ saved: [], activeId: null, gps: null, gpsUpdatedAt: null, guest: null, recent: [] }),
     }),
     {
       name: 'halcyon.places',
       version: 1,
       storage: validatedStorage(placesSchema),
-      partialize: ({ saved, activeId, gps, gpsUpdatedAt }) => ({ saved, activeId, gps, gpsUpdatedAt }),
+      partialize: ({ saved, activeId, gps, gpsUpdatedAt, recent }) => ({ saved, activeId, gps, gpsUpdatedAt, recent }),
     },
   ),
 );

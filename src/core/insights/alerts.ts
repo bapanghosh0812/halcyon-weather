@@ -1,7 +1,7 @@
 import { fill, inSentence, t } from '../../i18n/active.ts';
 import { isSnow, isStorm } from '../weather/codes.ts';
 import { dayIndexAt, upcomingHours, sum } from '../weather/derive.ts';
-import type { Forecast } from '../weather/model.ts';
+import type { Forecast, NextHours } from '../weather/model.ts';
 import type { AqiReading } from './aqi.ts';
 
 export type AlertLevel = 'advisory' | 'watch' | 'warning';
@@ -159,4 +159,27 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
   }
 
   return alerts.sort((a, b) => RANK[b.level] - RANK[a.level]);
+}
+
+/**
+ * The gravest thing in the next twelve hours of a place on the list, by the
+ * same limits as above; mild notes (frost, sun, snow showers) stay with the
+ * place itself.
+ */
+export function gravestAhead({ codes, feelsLike, gusts, rain }: NextHours): Pick<WeatherAlert, 'level' | 'title'> | null {
+  if (!codes.length || !feelsLike.length || !gusts.length) return null;
+  const w = t().alerts;
+  const hottest = Math.max(...feelsLike);
+  const gustiest = Math.max(...gusts);
+  const wet = sum(rain);
+  if (codes.some(isStorm)) return { level: 'warning', title: w.stormTitle };
+  if (hottest >= 41) return { level: 'warning', title: w.heatTitleSevere };
+  if (gustiest >= 75) return { level: 'warning', title: w.windTitleSevere };
+  if (wet >= 50) return { level: 'warning', title: w.rainTitleSevere };
+  if (Math.min(...feelsLike) <= -15) return { level: 'warning', title: w.coldTitle };
+  if (wet >= 30 || rain.some((mm) => mm >= 7.6)) return { level: 'watch', title: w.rainTitle };
+  if (codes.filter(isSnow).length >= 6) return { level: 'watch', title: w.snowTitle };
+  if (hottest >= 35) return { level: 'watch', title: w.heatTitle };
+  if (gustiest >= 50) return { level: 'watch', title: w.windTitle };
+  return null;
 }

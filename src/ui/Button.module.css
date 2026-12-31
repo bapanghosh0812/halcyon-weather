@@ -5,7 +5,7 @@
   gap: var(--s2);
   min-height: 48px;
   max-width: 100%;
-  padding: 0 var(--s5);
+  padding: 6px var(--s5);
   text-align: center;
   border-radius: var(--r-pill);
   font-size: var(--fs-md);
@@ -27,7 +27,7 @@
 
 .sm {
   min-height: 38px;
-  padding: 0 var(--s4);
+  padding: 4px var(--s4);
   font-size: var(--fs-sm);
 }
 
