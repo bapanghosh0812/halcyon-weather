@@ -316,3 +316,20 @@ export async function runDailyReport({
 
   return { summary, emailed };
 }
+
+/**
+ * Asks Workers Builds to build the site again, so the pages carry the new
+ * day's forecast. Only a Cloudflare address is ever called, and the address,
+ * which is a secret, is never logged. Returns what happened, for the log.
+ */
+export async function triggerRebuild(env: Record<string, string | undefined>): Promise<'off' | 'refused' | 'asked' | 'failed'> {
+  const hook = env.DEPLOY_HOOK_URL?.trim();
+  if (!hook) return 'off';
+  if (!hook.startsWith('https://api.cloudflare.com/')) return 'refused';
+  try {
+    const response = await fetch(hook, { method: 'POST', signal: AbortSignal.timeout(10_000) });
+    return response.ok ? 'asked' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}

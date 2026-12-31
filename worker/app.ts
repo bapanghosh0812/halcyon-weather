@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- the Worker log gets one summary line per scheduled job */
 import { connectCloudflareStores, type D1Database, type KvNamespace } from '../server/blobs.ts';
 import { refreshCpcb } from '../server/cpcb.ts';
-import { runDailyReport } from '../server/dailyReport.ts';
+import { runDailyReport, triggerRebuild } from '../server/dailyReport.ts';
 import { handleAiRequest } from '../server/gateway.ts';
 import { clientKey, type Env } from '../server/guard.ts';
 import type { SocketOpener } from '../server/smtp.ts';
@@ -193,6 +193,8 @@ async function runJob(cron: string, env: WorkerEnv): Promise<void> {
     case CRONS.daily: {
       const { summary, emailed } = await runDailyReport({ env: vars });
       console.log(`[daily-report] ${summary.day}: ${summary.visitors} visitors, ${summary.crashEvents} crashes, emailed ${emailed}`);
+      // A new build puts the new day's forecast into the pages (see README).
+      console.log(`[daily-rebuild] ${await triggerRebuild(vars)}`);
       return;
     }
     default:
