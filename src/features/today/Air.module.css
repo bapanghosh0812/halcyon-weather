@@ -9,7 +9,7 @@
 }
 
 :root[data-theme='day'] .value {
-  color: color-mix(in oklab, var(--aqi) 66%, #13203f);
+  color: color-mix(in oklab, var(--aqi) 54%, #13203f);
 }
 
 :root[data-theme='day'] .small {
