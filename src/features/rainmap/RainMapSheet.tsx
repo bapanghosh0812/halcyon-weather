@@ -47,12 +47,14 @@ export function RainMapSheet({ onClose }: { onClose: () => void }) {
 const WIDE_FROM_KM = 95;
 const MEASURED_MS = 380;
 const FORECAST_MS = 850;
+/** A short rest on "now" and before the loop starts again. */
+const HOLD_MS = 1600;
+const savesData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 const coarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 
 function RainMapBody({ a }: { a: Analysis }) {
   const { latitude, longitude } = a.place;
   const hour = Math.floor(a.now / 3600) * 3600;
-  const quarter = Math.floor(a.now / 600);
   const area = gridFor(latitude, longitude);
   const ask = useNav((s) => s.ask);
   const words = useT();
@@ -71,8 +73,12 @@ function RainMapBody({ a }: { a: Analysis }) {
   /** Rain elsewhere that the person asked to be shown. */
   const [found, setFound] = useState<Spot | null>(null);
   const [full, setFull] = useFullScreen();
+  /** The time shown, in unix seconds; null stays with "now" as it moves on. */
   const [chosen, setChosen] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
+  // The map opens moving, unless motion or data are being spared.
+  const [playing, setPlaying] = useState(() => !calm && !savesData());
+  const shown = useShown();
+  const started = useRef(false);
 
   const grid = useQuery({
     queryKey: ['rain-grid', area.latitude, area.longitude, hour],
@@ -89,9 +95,11 @@ function RainMapBody({ a }: { a: Analysis }) {
     retry: 1,
   });
   const measured = useQuery({
-    queryKey: ['rain-frames', area.latitude, area.longitude, quarter],
+    queryKey: ['rain-frames', area.latitude, area.longitude],
     queryFn: ({ signal }) => fetchRainFrames(latitude, longitude, signal),
-    staleTime: 5 * 60_000,
+    staleTime: 4 * 60_000,
+    // RainViewer adds a picture every ten minutes; nothing is asked while the app is hidden.
+    refetchInterval: 5 * 60_000,
     gcTime: 10 * 60_000,
     retry: 1,
     meta: { persist: false },
@@ -119,7 +127,8 @@ function RainMapBody({ a }: { a: Analysis }) {
 
   const { stops, now } = useMemo(() => stopsOf(frames ?? [], grid.data?.times ?? Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600)), [frames, grid.data, hour]);
   const last = stops.length - 1;
-  const index = Math.min(chosen ?? now, last);
+  const found_ = chosen === null ? now : stops.findIndex((s) => s.time >= chosen);
+  const index = at < 0 ? last : at;
   const stop = stops[index] as Stop;
 
   const afar = view.reachKm > WIDE_FROM_KM;
@@ -146,24 +155,26 @@ function RainMapBody({ a }: { a: Analysis }) {
 
   /* ---- Playing ---- */
 
+  // The first pictures are here: the story starts two hours back.
   useEffect(() => {
-    if (!playing) return;
+    if (started.current || !playing || !frames) return;
+    started.current = true;
+    if (frames.length) setChosen((frames[0] as RainFrame).time);
+  }, [playing, frames]);
+
+  useEffect(() => {
+    if (!playing || !shown || measured.isPending || (streets && !map)) return;
     const next = index >= last ? 0 : index + 1;
     let tries = 0;
     let timer = 0;
     const step = () => {
       // A slow connection gets a pause, never a blank picture; after six seconds it goes on regardless.
       if (map && !map.has(stops[next] as Stop) && tries++ < 40) timer = window.setTimeout(step, 150);
-      else setChosen(next);
+      else setChosen(next === now ? null : (stops[next] as Stop).time);
     };
-    timer = window.setTimeout(step, index >= last ? 1500 : stop.frame ? MEASURED_MS : FORECAST_MS);
-    const pause = () => document.hidden && setPlaying(false);
-    document.addEventListener('visibilitychange', pause);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', pause);
-    };
-  }, [playing, index, last, stop, stops, map]);
+    timer = window.setTimeout(step, index === now || index >= last ? HOLD_MS : stop.frame ? MEASURED_MS : FORECAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [playing, shown, measured.isPending, streets, index, now, last, stop, stops, map]);
 
   const go = (km: number) => {
     setFound(null);
@@ -308,16 +319,22 @@ function RainMapBody({ a }: { a: Analysis }) {
         now={now}
         index={index}
         rain={layer === 'rain' ? rain : NO_RAIN}
-        kind={fill(source, { time: '' }).replace(/[\s,،、，]+$/, '')}
+        kind={
+          // The newest radar picture says how old it is.
+          latest?.kind === 'radar' && stop.frame === latest
+            ? `${fill(source, { time: '' }).replace(/[\s,،、，]+$/, '')}, ${relativeFromNow(latest.time * 1000, a.now * 1000)}`
+            : fill(source, { time: '' }).replace(/[\s,،、，]+$/, '')
+        }
         measured={layer === 'rain' && stop.frame !== null}
         playing={playing}
         clock={timeOf(stop)}
         label={layer !== 'rain' ? `${stopLabel}: ${summary?.headline ?? ''}` : here === null ? stopLabel : `${stopLabel}: ${amountText(here, snowing)}`}
         time={timeOf}
         onPlay={() => setPlaying((p) => !p)}
+        onHold={() => setPlaying(false)}
         onPick={(i) => {
           setPlaying(false);
-          setChosen(i === now ? null : i);
+          setChosen(i === now ? null : (stops[i] as Stop).time);
         }}
       />
       <Scale layer={layer} speed={a.fmt.wind} degrees={a.fmt.temp} />
@@ -415,6 +432,17 @@ const REPORT_COLOURS: Record<RainKind, string> = { thunder: '#ffb21f', hail: '#a
 
 /** Fetched as soon as the sheet's own file has arrived, so the map is there when the sheet has slid in. */
 if (canShowStreets()) void fetchStreets().catch(() => undefined);
+
+/** Whether the page can be seen: a hidden map stands still. */
+function useShown(): boolean {
+  const [shown, setShown] = useState(() => !document.hidden);
+  useEffect(() => {
+    const change = () => setShown(!document.hidden);
+    document.addEventListener('visibilitychange', change);
+    return () => document.removeEventListener('visibilitychange', change);
+  }, []);
+  return shown;
+}
 
 /* ---------------- The rain at the place, stop by stop ---------------- */
 

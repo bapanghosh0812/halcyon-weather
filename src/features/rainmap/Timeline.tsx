@@ -20,6 +20,7 @@ export function Timeline({
   time,
   onPlay,
   onPick,
+  onHold,
 }: {
   stops: readonly Stop[];
   now: number;
@@ -38,6 +39,8 @@ export function Timeline({
   time: (stop: Stop) => string;
   onPlay: () => void;
   onPick: (index: number) => void;
+  /** A finger on the slider pauses at once. */
+  onHold: () => void;
 }) {
   const words = useT();
   const w = words.rainMap;
@@ -70,7 +73,7 @@ export function Timeline({
           {rain.map((mm, i) => (mm && mm >= 0.1 ? <span key={(stops[i] as Stop).time} className={styles.bar} data-ahead={i > now || undefined} style={{ left: at(i), height: `${barHeight(mm) * 100}%` }} /> : null))}
           <span className={styles.nowLine} style={{ left: at(now) }} />
         </div>
-        <input type="range" min={0} max={last} step={1} value={index} aria-label={w.hourShown} aria-valuetext={label} onChange={(e) => onPick(Number(e.target.value))} />
+        <input type="range" min={0} max={last} step={1} value={index} aria-label={w.hourShown} aria-valuetext={label} onPointerDown={onHold} onChange={(e) => onPick(Number(e.target.value))} />
         <div className={styles.ticks} aria-hidden="true">
           {now > 5 ? <span data-edge="start">{time(stops[0] as Stop)}</span> : null}
           <span className={styles.nowTick} data-edge={now === 0 ? 'start' : undefined} style={now === 0 ? undefined : { left: at(now) }}>
