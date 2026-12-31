@@ -127,7 +127,7 @@ function RainMapBody({ a }: { a: Analysis }) {
 
   const { stops, now } = useMemo(() => stopsOf(frames ?? [], grid.data?.times ?? Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600)), [frames, grid.data, hour]);
   const last = stops.length - 1;
-  const found_ = chosen === null ? now : stops.findIndex((s) => s.time >= chosen);
+  const at = chosen === null ? now : stops.findIndex((s) => s.time >= chosen);
   const index = at < 0 ? last : at;
   const stop = stops[index] as Stop;
 
