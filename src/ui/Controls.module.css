@@ -10,7 +10,8 @@
 }
 
 .segment {
-  flex: 1 1 0;
+  /* Shares start at a finger's width, so a very short word is never narrower. */
+  flex: 1 1 44px;
   min-width: max-content;
   min-height: 44px;
   padding: 0 11px;

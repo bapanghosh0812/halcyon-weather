@@ -9,7 +9,7 @@ export const screens: Pick<
     forecast: 'Прогноз',
     assistant: 'Запитати',
     places: 'Місця',
-    settings: 'Налаштування',
+    settings: 'Параметри',
     main: 'Головне меню',
     askAi: 'Запитати Halcyon AI',
   },

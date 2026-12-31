@@ -9,7 +9,7 @@ export const screens: Pick<
     forecast: 'Previsão',
     assistant: 'Perguntar',
     places: 'Locais',
-    settings: 'Configurações',
+    settings: 'Ajustes',
     main: 'Principal',
     askAi: 'Perguntar ao Halcyon AI',
   },
