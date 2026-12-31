@@ -1,5 +1,6 @@
 import { moonState, nextPhase, type MoonState } from '../astro/moon.ts';
 import { sunAltitude, sunAzimuth, sunEvents, type SunEvents } from '../astro/sun.ts';
+import { knowsWholeDay } from '../weather/carry.ts';
 import { dayAt, dayIndexAt, hourIndexAt, upcomingDays, upcomingHours, type DayPoint, type HourPoint } from '../weather/derive.ts';
 import type { AirQuality, Forecast, Place } from '../weather/model.ts';
 import { createClock, type Clock } from '../weather/time.ts';
@@ -59,6 +60,8 @@ export interface Analysis {
   fmt: Formatters;
   todayIndex: number;
   today: DayPoint;
+  /** False when only the rest of today is known (see knowsWholeDay): then its high and low are not the day's. */
+  todayWhole: boolean;
   tomorrow: DayPoint | null;
   hours: HourPoint[];
   hours48: HourPoint[];
@@ -136,6 +139,7 @@ export function analyze(
     fmt,
     todayIndex,
     today,
+    todayWhole: todayIndex > 0 || knowsWholeDay(forecast),
     tomorrow,
     hours,
     hours48,

@@ -1,4 +1,5 @@
 import { capitalise, fill, inSentence, t } from '../../i18n/active.ts';
+import { knowsWholeDay } from '../weather/carry.ts';
 import { codeInfo, conditionKind, conditionLabel, skyGroup, type SkyGroup } from '../weather/codes.ts';
 import { dayAt, dayIndexAt, upcomingHours, type HourPoint } from '../weather/derive.ts';
 import type { Forecast } from '../weather/model.ts';
@@ -111,8 +112,9 @@ export function composeBriefing(forecast: Forecast, now: number, fmt: BriefingFo
     sentences.push(b.noRain);
   }
 
-  if (tomorrow) {
-    const delta = tomorrow.tempMax - today.tempMax;
+  const whole = knowsWholeDay(forecast);
+  if (tomorrow && (whole || tomorrow.precipProbMax >= 50)) {
+    const delta = whole ? tomorrow.tempMax - today.tempMax : 0;
     const tomorrowLabel = inSentence(conditionLabel(tomorrow.weatherCode, true));
     if (Math.abs(delta) >= 2.5) {
       sentences.push(fill(delta > 0 ? b.tomorrowWarmer : b.tomorrowCooler, { delta: fmt.tempDelta(delta), cond: tomorrowLabel }));
@@ -121,7 +123,7 @@ export function composeBriefing(forecast: Forecast, now: number, fmt: BriefingFo
     } else {
       sentences.push(fill(b.tomorrowSame, { cond: tomorrowLabel, temp: fmt.temp(tomorrow.tempMax) }));
     }
-  } else if (yesterday) {
+  } else if (yesterday && whole) {
     const delta = today.tempMax - yesterday.tempMax;
     if (Math.abs(delta) >= 2) sentences.push(fill(delta > 0 ? b.todayWarmer : b.todayCooler, { delta: fmt.tempDelta(delta) }));
   }

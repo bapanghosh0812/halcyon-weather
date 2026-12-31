@@ -73,7 +73,7 @@ export async function drawShareCard(a: Analysis): Promise<Blob | null> {
   const condition = conditionLabel(c.weatherCode, c.isDay);
   const facts = [
     fill(w.shareCard.feels, { temp: a.fmt.temp(c.feelsLike) }),
-    fill(w.shareCard.highLow, { high: a.fmt.temp(a.today.tempMax), low: a.fmt.temp(a.today.tempMin) }),
+    !a.todayWhole ? null : fill(w.shareCard.highLow, { high: a.fmt.temp(a.today.tempMax), low: a.fmt.temp(a.today.tempMin) }),
     a.today.precipProbMax < 0 ? null : fill(w.shareCard.rain, { percent: Math.round(a.today.precipProbMax) }),
     a.aqi ? fill(w.shareCard.air, { scale: w.aqi.scaleShort[a.aqi.scale], value: a.aqi.value, label: a.aqi.label }) : null,
   ].filter((f): f is string => Boolean(f));

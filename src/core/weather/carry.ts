@@ -4,6 +4,19 @@ const HIGHEST = ['tempMax', 'feelsMax', 'uvMax', 'windMax', 'gustMax'] as const;
 const LOWEST = ['tempMin', 'feelsMin'] as const;
 const HOURS = { tempMax: 'temperature', tempMin: 'temperature', feelsMax: 'feelsLike', feelsMin: 'feelsLike', uvMax: 'uvIndex', windMax: 'windSpeed', gustMax: 'windGusts' } as const;
 
+/** A day's low falls around sunrise; a forecast that begins later than this knows neither the low nor, later still, the high. */
+const DAWN = 5 * 3600;
+
+/**
+ * Whether the forecast covers today from its early hours. The backup service
+ * begins at the present hour, so in the evening its highest number for today is
+ * not the day's high; such a number is left out rather than shown.
+ */
+export function knowsWholeDay(forecast: Forecast): boolean {
+  if (forecast.source !== 'met-norway') return true;
+  return (forecast.hourly.time[0] ?? 0) - (forecast.daily.time[0] ?? 0) <= DAWN;
+}
+
 /**
  * The backup service only looks ahead, so its "today" would lose the afternoon's
  * high by the evening. The hours that have passed are taken from the forecast

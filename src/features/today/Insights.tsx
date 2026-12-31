@@ -88,7 +88,7 @@ function UsualLine({ a }: { a: Analysis }) {
   const rows = useUsual(latitude, longitude).data;
   const w = useT().insights;
   const usual = rows ? usualFor(rows, { latitude, longitude, elevation }, a.clock.dayKey(a.now)) : null;
-  if (!usual) return null;
+  if (!usual || !a.todayWhole) return null;
   const delta = a.today.tempMax - usual.high;
   const line = Math.abs(delta) < UNUSUAL ? w.usualSame : fill(delta > 0 ? w.usualWarmer : w.usualCooler, { delta: a.fmt.tempDelta(Math.abs(delta)) });
   return (

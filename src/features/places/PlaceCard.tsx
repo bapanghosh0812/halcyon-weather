@@ -103,7 +103,7 @@ export function PlaceCard({ place, snapshot, failed, warning, active, editing, f
           ) : (
             <span>{snapshot ? conditionLabel(snapshot.weatherCode, snapshot.isDay) : '\u00a0'}</span>
           )}
-          {snapshot ? (
+          {snapshot && Number.isFinite(snapshot.high) ? (
             <span className={styles.range}>
               <span>
                 <ArrowUp aria-hidden="true" />

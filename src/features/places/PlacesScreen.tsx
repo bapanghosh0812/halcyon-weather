@@ -42,7 +42,7 @@ export function PlacesScreen() {
   const snapshotOf = (place: Place): PlaceSnapshot | undefined => {
     if (analysis?.place.id !== place.id) return snapshots.data?.[place.id];
     const { current, timezone } = analysis.forecast;
-    return { temperature: current.temperature, weatherCode: current.weatherCode, isDay: current.isDay, high: analysis.today.tempMax, low: analysis.today.tempMin, timezone };
+    return { temperature: current.temperature, weatherCode: current.weatherCode, isDay: current.isDay, high: analysis.todayWhole ? analysis.today.tempMax : Number.NaN, low: analysis.todayWhole ? analysis.today.tempMin : Number.NaN, timezone };
   };
 
   /** One warning a card: the official one where it is known, else the gravest of the forecast. */

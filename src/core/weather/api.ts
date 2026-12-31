@@ -664,12 +664,14 @@ async function metnoSnapshots(places: Place[], signal?: AbortSignal): Promise<Re
         const start = Math.max(0, (raw.hourly.time ?? []).findIndex((time) => (time ?? 0) > raw.current.time - 3600));
         const next = (key: string) => known((raw.hourly[key] ?? []).slice(start, start + 12));
         const temperature = raw.current.temperature_2m ?? 0;
+        // Late in the day this source no longer knows the day's high and low (see carry.ts).
+        const whole = (raw.hourly.time?.[0] ?? 0) - (raw.daily.time?.[0] ?? 0) <= 5 * 3600;
         out[place.id] = {
           temperature,
           weatherCode: raw.current.weather_code ?? 0,
           isDay: raw.current.is_day === 1,
-          high: raw.daily.temperature_2m_max?.[0] ?? temperature,
-          low: raw.daily.temperature_2m_min?.[0] ?? temperature,
+          high: whole ? (raw.daily.temperature_2m_max?.[0] ?? temperature) : Number.NaN,
+          low: whole ? (raw.daily.temperature_2m_min?.[0] ?? temperature) : Number.NaN,
           timezone: raw.timezone,
           ahead: { codes: next('weather_code'), feelsLike: next('apparent_temperature'), gusts: next('wind_gusts_10m'), rain: next('precipitation') },
         };

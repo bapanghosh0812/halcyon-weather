@@ -61,8 +61,12 @@ export function DaySheet({ dayIndex, onClose }: { dayIndex: number; onClose: () 
       {hours.length > 1 ? <Hours a={a} hours={hours} icon={iconFor(d.weatherCode, true)} /> : null}
       <Extremes
         items={[
-          { label: words.common.high, value: a.fmt.temp(d.tempMax) },
-          { label: words.common.low, value: a.fmt.temp(d.tempMin) },
+          ...(d.time === a.today.time && !a.todayWhole
+            ? []
+            : [
+                { label: words.common.high, value: a.fmt.temp(d.tempMax) },
+                { label: words.common.low, value: a.fmt.temp(d.tempMin) },
+              ]),
           ...(best ? [{ label: w.bestHours, value: `${a.fmt.hour(best.from)}–${a.fmt.hour(best.to)}` }] : []),
         ]}
       />

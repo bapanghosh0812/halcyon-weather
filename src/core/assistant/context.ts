@@ -112,7 +112,7 @@ function compose(a: Analysis): WeatherContext {
       uv: round(h.uvIndex, 1),
     })),
     days: a.days.slice(0, AI_LIMITS.maxDays).map((d, i) => ({
-      day: (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : a.clock.weekday(d.time)).slice(0, 16),
+      day: (i === 0 ? (a.todayWhole ? 'Today' : 'Rest of today') : i === 1 ? 'Tomorrow' : a.clock.weekday(d.time)).slice(0, 16),
       condition: conditionLabel(d.weatherCode, true).slice(0, 40),
       high: t(d.tempMax),
       low: t(d.tempMin),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withEarlierHours } from './carry.ts';
+import { knowsWholeDay, withEarlierHours } from './carry.ts';
 import type { Forecast } from './model.ts';
 
 const DAY = 1_798_655_400;
@@ -31,5 +31,12 @@ describe('the day so far under the backup forecast', () => {
     expect(withEarlierHours({ ...late, daily: { ...late.daily, time: [DAY + 86_400] } }, morning).daily.tempMax[0]).toBe(21);
     const alone = make('met-norway', 4, [21, 19]);
     expect(withEarlierHours(alone, undefined)).toBe(alone);
+  });
+
+  it('says when only the rest of the day is known, so its high is not shown as the day\'s', () => {
+    expect(knowsWholeDay(make('met-norway', 22, [17, 16]))).toBe(false);
+    expect(knowsWholeDay(make('met-norway', 3, [15, 14]))).toBe(true);
+    expect(knowsWholeDay(make('open-meteo', 22, [17, 16]))).toBe(true);
+    expect(knowsWholeDay(withEarlierHours(make('met-norway', 4, [21, 19]), morning))).toBe(true);
   });
 });

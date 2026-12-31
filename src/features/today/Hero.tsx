@@ -152,16 +152,20 @@ export function Hero({ a }: { a: Analysis }) {
       <p className={styles.headline}>{headline}</p>
       <ul className={styles.facts}>
         {said ? null : <li>{label}</li>}
-        <li>
-          <ArrowUp aria-hidden="true" />
-          <span className="visually-hidden">{w.common.high} </span>
-          {a.fmt.temp(a.today.tempMax)}
-        </li>
-        <li>
-          <ArrowDown aria-hidden="true" />
-          <span className="visually-hidden">{w.common.low} </span>
-          {a.fmt.temp(a.today.tempMin)}
-        </li>
+        {a.todayWhole ? (
+          <>
+            <li>
+              <ArrowUp aria-hidden="true" />
+              <span className="visually-hidden">{w.common.high} </span>
+              {a.fmt.temp(a.today.tempMax)}
+            </li>
+            <li>
+              <ArrowDown aria-hidden="true" />
+              <span className="visually-hidden">{w.common.low} </span>
+              {a.fmt.temp(a.today.tempMin)}
+            </li>
+          </>
+        ) : null}
         <li>
           {w.common.feelsLike} {a.fmt.temp(c.feelsLike)}
         </li>
