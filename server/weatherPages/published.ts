@@ -1,7 +1,9 @@
 import { CITIES, type City } from '../../shared/cities.ts';
 import { CITY_NAMES } from '../../shared/city-names-data.js';
 import { LANGS, type Lang, type PageLang } from '../../shared/langs.ts';
+import { climateOf } from './climate.ts';
 import { foundClicks } from './found.ts';
+import { monthLangsFor, monthTowns } from './monthCities.ts';
 
 /**
  * Which pages are published as files. Cloudflare serves files for free and
@@ -14,9 +16,10 @@ import { foundClicks } from './found.ts';
  */
 
 /** How many files each kind of page may use. */
-export const CITY_PAGES = 14_500;
-export const AIR_PAGES = 1_900;
-/** Cloudflare's limit for one Worker on the Free plan, with room for the app's own files, sitemaps and town lists. */
+export const CITY_PAGES = 24_500;
+export const AIR_PAGES = 3_200;
+/** Cloudflare's limit for one Worker on the Free plan, with room for the app's own files, sitemaps and town lists.
+ * The pages are shared between two Workers (scripts/worker-config.mjs); each must stay under it. */
 export const MAX_FILES = 19_800;
 
 /** Countries where English is a language people search in. */
@@ -30,12 +33,12 @@ const ENGLISH_ELSEWHERE = 0.1;
 /** A language that is not spoken there: only the world's best-known cities. */
 const FOREIGN = 0.005;
 
-/** Where readers come from (Search Console, December 2026) and where Google is hardly used. */
-const COUNTRY: Record<string, number> = { IR: 6, EG: 3, DZ: 3, IQ: 2.5, TH: 3, KR: 2, IN: 3, NP: 3, BD: 2, PK: 2, AF: 3, LY: 2.5, SY: 2, YE: 2, SA: 2, MA: 2, TN: 2.5, SD: 1.5, JP: 1, TR: 1.3, US: 0.7, GB: 0.7, DE: 0.7, FR: 0.8, RU: 0.5, CN: 0.015 };
+/** Where readers come from and whose pages Google showed (Search Console, found.json), and where Google is hardly used. */
+const COUNTRY: Record<string, number> = { IR: 6, EG: 3, DZ: 3, IQ: 2.5, TH: 5, KR: 2.5, IN: 3, NP: 3, BD: 2, PK: 2, AF: 3, LY: 2.5, SY: 2, YE: 2, SA: 2, MA: 2, TN: 2.5, SD: 1.5, ES: 1.6, TR: 1.8, BR: 1.2, ID: 1.2, JP: 1.2, VN: 1.2, US: 0.7, GB: 0.7, DE: 0.8, FR: 0.8, RU: 0.7, CN: 0.015 };
 
 let local: Map<string, Set<PageLang>> | null = null;
 /** The languages spoken around a place: those of the smaller towns of its state, or of its country. */
-function localLangs(city: City): Set<PageLang> {
+export function localLangs(city: City): Set<PageLang> {
   if (!local) {
     local = new Map();
     for (const c of CITIES) {
@@ -84,9 +87,9 @@ function pick(kind: 'city' | 'aqi', limit: number, score: (city: City, lang: Lan
   const rows: { id: number; lang: Lang; s: number; found: boolean }[] = [];
   for (const city of CITIES)
     for (const lang of LANGS) {
-      // The pages people found come first and take their places from the limit.
+      // The pages people found, and those the month pages link to, come first and take their places from the limit.
       const clicks = foundClicks(kind, city.id, lang);
-      if (clicks >= 0) rows.push({ id: city.id, lang, s: FOUND + clicks, found: true });
+      if (clicks >= 0 || (kind === 'city' && monthPages(city).includes(lang))) rows.push({ id: city.id, lang, s: FOUND + Math.max(0, clicks), found: true });
       else if (lang === 'en' || city.langs.includes(lang)) rows.push({ id: city.id, lang, s: score(city, lang), found: false });
     }
   rows.sort((a, b) => b.s - a.s);
@@ -95,7 +98,9 @@ function pick(kind: 'city' | 'aqi', limit: number, score: (city: City, lang: Lan
   let left = limit;
   for (const { id, lang, s, found } of rows) {
     if (s <= 0 || left === 0) break;
-    if (!found && isTwin(byId.get(id) as City, lang)) continue;
+    const town = byId.get(id) as City;
+    // Without climate figures a page would say the same as any other town's.
+    if (!found && (isTwin(town, lang) || !climateOf(town))) continue;
     left -= 1;
     const langs = chosen.get(id) ?? new Set<Lang>();
     langs.add(lang);
@@ -103,6 +108,10 @@ function pick(kind: 'city' | 'aqi', limit: number, score: (city: City, lang: Lan
   }
   return chosen;
 }
+
+let monthly: Map<number, Lang[]> | null = null;
+/** The languages of a town's month pages; none for most towns. */
+export const monthPages = (city: City): Lang[] => (monthly ??= new Map(monthTowns().map((c) => [c.id, monthLangsFor(c, localLangs(c))]))).get(city.id) ?? [];
 
 let cityPages: Chosen | null = null;
 let airPages: Chosen | null = null;

@@ -19,7 +19,8 @@ import {
 import { renderCountry, renderIndex, renderRegion } from './hubs.ts';
 import { landingPath, renderLanding } from './landing.ts';
 import { shardOf, type TownRow } from './live.ts';
-import { isAirPublished } from './published.ts';
+import { MONTH_SLUGS, monthPath, renderMonth } from './months.ts';
+import { isAirPublished, monthPages } from './published.ts';
 import { aqiPath, renderAqiPage, renderCityPage, type Baked } from './render.ts';
 import { WATCH_SLUGS, renderWatch, watchLangs, watchPath, type WatchKind } from './season.ts';
 
@@ -31,7 +32,7 @@ export interface PageVersion {
 }
 
 export interface PublishedPage extends PageVersion {
-  kind: 'landing' | 'index' | 'country' | 'region' | 'watch' | 'city' | 'aqi';
+  kind: 'landing' | 'index' | 'country' | 'region' | 'watch' | 'city' | 'aqi' | 'month';
   /** India's pages come first in the sitemaps. */
   india: boolean;
   /** The same page in every language it exists in, this one included. */
@@ -115,6 +116,18 @@ export function publishedPages(): PublishedPage[] {
         (l, site, baked) => renderAqiPage(city, l, site, baked),
       ),
     );
+    const monthly = monthPages(city);
+    if (!monthly.length) continue;
+    MONTH_SLUGS.forEach((_, month) => {
+      out.push(
+        ...versions(
+          { kind: 'month', india },
+          monthly,
+          (l) => monthPath(city, l, month),
+          (l, site) => renderMonth(city, l, month, site),
+        ),
+      );
+    });
   }
   return (pages = out);
 }

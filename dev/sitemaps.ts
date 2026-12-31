@@ -54,13 +54,14 @@ function urlset(entries: Entry[], base: string): string {
 
 /** The sitemap's parts in order: file name stem, pages, pages per file. */
 function sections(pages: readonly PublishedPage[]): [string, PublishedPage[], number][] {
-  const hubs = pages.filter((p) => p.kind !== 'city' && p.kind !== 'aqi');
+  const hubs = pages.filter((p) => p.kind !== 'city' && p.kind !== 'aqi' && p.kind !== 'month');
   const out: [string, PublishedPage[], number][] = [['pages', [...hubs.filter((p) => p.india), ...hubs.filter((p) => !p.india)], HUB_CHUNK]];
   for (const india of [true, false])
     for (const lang of LANG_ORDER)
       for (const [kind, name] of [
         ['city', 'weather'],
         ['aqi', 'aqi'],
+        ['month', 'month'],
       ] as const)
         out.push([`${india ? 'india-' : ''}${name}-${lang}`, pages.filter((p) => p.kind === kind && p.lang === lang && p.india === india), SITEMAP_CHUNK]);
   return out;

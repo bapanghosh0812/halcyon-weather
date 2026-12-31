@@ -27,6 +27,7 @@ import { climateDict } from './i18n/climate/index.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml, type PageDict } from './i18n/index.ts';
 import { NCR_SLUGS, indiaScale } from './indiaAir.ts';
 import type { LivePlace } from './live.ts';
+import { monthLinks } from './months.ts';
 import { isAirPublished } from './published.ts';
 import { aqiLabel, faqHtml } from './sections.ts';
 import { appHome, frontPath, shell, type Alternate } from './shell.ts';
@@ -131,7 +132,8 @@ function nameIsShared(name: string, lang: Lang): boolean {
 }
 
 /** The name for titles: with its state or country where another town has the same one. */
-const titleName = (n: Naming, lang: Lang) => (nameIsShared(n.name, lang) ? joinPlace(lang, [n.name, n.region && n.region !== n.name ? n.region : n.country]) : n.name);
+const nameForTitle = (n: Naming, lang: Lang) => (nameIsShared(n.name, lang) ? joinPlace(lang, [n.name, n.region && n.region !== n.name ? n.region : n.country]) : n.name);
+export const titleName = (city: City, lang: Lang) => nameForTitle(naming(city, lang), lang);
 
 function trail(city: City, lang: Lang, n: Naming, t: PageDict): Crumb[] {
   const country = countryByCode(city.countryCode);
@@ -181,7 +183,7 @@ export function renderCityPage(city: City, lang: Lang, site: string, baked: Bake
   const climate = climateOf(city);
   const input = climate ? { city, name, lang, d, fmt, climate } : null;
 
-  const title = fill(d.title, { city: titleName(n, lang) });
+  const title = fill(d.title, { city: nameForTitle(n, lang) });
   const description = climate
     ? fill(d.description, {
         city: name,
@@ -204,6 +206,7 @@ ${getApp(city, name, lang, t)}
 ${input ? climateSection(input, townSentences(input)) : ''}
 ${faq.length ? `<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2>\n${faqHtml(faq)}</section>` : ''}
 ${input ? compareTable(input, nearby, t.thPlace) : ''}
+${monthLinks(city, lang)}
 ${nearby.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nearby)}</h2><ul class="links">${isAirPublished(city, lang) ? `<li><a href="${esc(aqiPath(city, lang))}">${esc(fill(t.aqiH1, { city: name }))}</a></li>` : ''}${nearby.map((c) => `<li><a href="${esc(cityPath(c, lang))}">${esc(fill(t.cityWeather, { city: cityName(c, lang) }))}</a></li>`).join('')}</ul></section>` : ''}`;
 
   const ld = [pageLd(site, path, lang, title, description, city, n, baked), breadcrumbLd(site, [...crumbs, [name, path]]), ...(faq.length ? [faqLd(faq)] : [])];
@@ -232,7 +235,7 @@ export function renderAqiPage(city: City, lang: Lang, site: string, baked: Baked
   const n = naming(city, lang);
   const { name } = n;
   const path = aqiPath(city, lang);
-  const title = fill(d.airTitle, { city: titleName(n, lang) });
+  const title = fill(d.airTitle, { city: nameForTitle(n, lang) });
   const description = fill(d.airDescription, { city: name, place: n.named });
   const heading = fill(t.aqiH1, { city: name });
   const weather = fill(t.cityWeather, { city: name });
