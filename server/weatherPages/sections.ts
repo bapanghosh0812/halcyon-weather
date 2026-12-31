@@ -179,6 +179,8 @@ const POLLUTANTS: { key: keyof NonNullable<PageContent['pollutants']>; name: str
 /** Whether to expect rain in the next 12 hours, in a sentence. */
 function rainSentence({ t, fmt, c, name }: Ctx): string {
   const { wettest } = c;
+  // No chances from this source: the wettest hour's own condition answers.
+  if (wettest.rain < 0) return `${name}, ${fmt.hour(wettest.t)}: ${condition(t, wettest.code, true)}`;
   const vars = { city: name, time: fmt.hour(wettest.t), chance: fmt.percent(wettest.rain) };
   if (wettest.rain >= 50) return fill(t.aRainLikely, vars);
   if (wettest.rain >= 25) return fill(t.aRainMaybe, vars);

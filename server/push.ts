@@ -3,6 +3,7 @@ import { NOTIFY_MAX_BYTES, subscribeSchema, unsubscribeSchema, type PushPayload,
 import { safeParse } from '../shared/schema.ts';
 import { SITE_URL } from '../shared/site.ts';
 import { emptyAlertState, loadAlertData, PLACES_PER_CALL, planAlerts, stateChanged, withoutUndelivered, type AlertKind, type AlertSpot, type AlertState, type PlannedAlert } from './alerts.ts';
+import { zoneOfCountry } from '../src/core/weather/metno.ts';
 import { copyFromKv, jsonStore, oldKvStore, type JsonStore } from './blobs.ts';
 import { nearestCpcb, readCpcb, withBudget, type CpcbStation } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
@@ -253,7 +254,7 @@ export async function runAlerts(
       load(
         group.map((members): AlertSpot => {
           const { latitude, longitude, countryCode } = (members[0] as [string, StoredSubscription])[1].place;
-          return { latitude, longitude, official: countryCode?.toUpperCase() === 'IN' ? nearestCpcb(latitude, longitude, stations, now) : null };
+          return { latitude, longitude, timezone: zoneOfCountry(countryCode), official: countryCode?.toUpperCase() === 'IN' ? nearestCpcb(latitude, longitude, stations, now) : null };
         }),
       ),
     ),

@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Carte des pluies',
     needsPlace: 'La carte des pluies a besoin d’un lieu. Choisissez-en un dans l’onglet Lieux.',
     reading: 'Lecture des prévisions de pluie…',
+    radarOnly: 'La prévision de pluie heure par heure est en pause pour le moment. La carte montre la pluie mesurée par le radar.',
     failed: 'Les prévisions de pluie n’ont pas pu être chargées',
     retry: 'Réessayer',
     pause: 'Pause',

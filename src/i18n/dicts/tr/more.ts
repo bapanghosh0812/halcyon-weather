@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Yağmur haritası',
     needsPlace: 'Yağmur haritasının bir yere ihtiyacı var. Yerler sekmesinden bir yer seçin.',
     reading: 'Yağmur tahmini okunuyor…',
+    radarOnly: 'Saatlik yağmur tahmini şimdilik beklemede. Harita radarın ölçtüğü yağmuru gösteriyor.',
     failed: 'Yağmur tahmini yüklenemedi',
     retry: 'Tekrar dene',
     pause: 'Duraklat',

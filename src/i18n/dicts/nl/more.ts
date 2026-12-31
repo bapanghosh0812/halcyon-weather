@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Regenkaart',
     needsPlace: 'De regenkaart heeft een plaats nodig. Kies er een op het tabblad Plaatsen.',
     reading: 'Regenverwachting lezen…',
+    radarOnly: 'De neerslagverwachting per uur is even niet beschikbaar. De kaart toont de regen die de radar meet.',
     failed: 'De regenverwachting kon niet worden geladen',
     retry: 'Opnieuw proberen',
     pause: 'Pauzeren',

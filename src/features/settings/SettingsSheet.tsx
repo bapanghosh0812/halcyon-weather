@@ -465,6 +465,7 @@ function DataPart() {
 /** Who the numbers, maps and warnings come from. Names only, so they read the same in every language. */
 const SOURCES: [name: string, href: string][] = [
   ['Open-Meteo', 'https://open-meteo.com/'],
+  ['MET Norway (CC BY 4.0)', 'https://www.met.no/'],
   ['NOAA Aviation Weather Center', 'https://aviationweather.gov/'],
   ['US National Weather Service', 'https://www.weather.gov/'],
   ['WMO Severe Weather Information Centre', 'https://severeweather.wmo.int/'],

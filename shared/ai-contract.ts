@@ -42,6 +42,8 @@ export const AI_LANGUAGE_LABELS: Record<AiLanguage, string> = {
 };
 
 const temperature = number({ min: -150, max: 150 });
+/** -1: the forecast source gave no figure. */
+const orNone = (max: number) => number({ min: -1, max });
 const percent = number({ min: 0, max: 100 });
 const nonNegative = number({ min: 0, max: 100_000 });
 const label = (max: number) => string({ max });
@@ -58,9 +60,9 @@ const hourSchema = object({
   time: label(12),
   condition: label(40),
   temperature,
-  precipChance: percent,
+  precipChance: orNone(100),
   wind: nonNegative,
-  uv: number({ min: 0, max: 20 }),
+  uv: number({ min: -1, max: 20 }),
 });
 
 const daySchema = object({
@@ -68,9 +70,9 @@ const daySchema = object({
   condition: label(40),
   high: temperature,
   low: temperature,
-  precipChance: percent,
+  precipChance: orNone(100),
   precipTotal: nonNegative,
-  uvMax: number({ min: 0, max: 20 }),
+  uvMax: number({ min: -1, max: 20 }),
   windMax: nonNegative,
 });
 
@@ -86,12 +88,12 @@ export const weatherContextSchema = object({
     humidity: percent,
     dewPoint: temperature,
     windSpeed: nonNegative,
-    windGusts: nonNegative,
+    windGusts: orNone(1000),
     windFrom: label(3),
-    uv: number({ min: 0, max: 20 }),
+    uv: number({ min: -1, max: 20 }),
     pressure: number({ min: 0, max: 2000 }),
     pressureTrend: literal('rising', 'falling', 'steady'),
-    visibility: nonNegative,
+    visibility: orNone(100_000),
     cloudCover: percent,
   }),
   air: nullable(

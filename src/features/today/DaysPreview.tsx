@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import type { Analysis } from '@/core/insights/analyze.ts';
-import { iconFor } from '@/core/weather/codes.ts';
+import { conditionLabel, iconFor } from '@/core/weather/codes.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { fill, percent } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
@@ -41,7 +41,7 @@ export function DaysPreview({ a }: { a: Analysis }) {
               type="button"
               className={styles.day}
               aria-haspopup="dialog"
-              aria-label={fill(w.outlook.dayLabel, { day: a.clock.weekday(d.time), high: a.fmt.temp(d.tempMax), low: a.fmt.temp(d.tempMin), percent: Math.round(d.precipProbMax) })}
+              aria-label={d.precipProbMax < 0 ? `${a.clock.weekday(d.time)}: ${conditionLabel(d.weatherCode, true)}, ${a.fmt.temp(d.tempMax)} / ${a.fmt.temp(d.tempMin)}` : fill(w.outlook.dayLabel, { day: a.clock.weekday(d.time), high: a.fmt.temp(d.tempMax), low: a.fmt.temp(d.tempMin), percent: Math.round(d.precipProbMax) })}
               onClick={() => {
                 haptic('tap');
                 openSheet({ kind: 'day', dayIndex: d.index });

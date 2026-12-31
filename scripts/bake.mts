@@ -4,6 +4,7 @@ import { pageContent } from '../server/weatherPages/content.ts';
 import { cityName } from '../server/weatherPages/catalog.ts';
 import { pageFormat } from '../server/weatherPages/format.ts';
 import { dictFor } from '../server/weatherPages/i18n/index.ts';
+import { fromMetno, METNO_AGENT, metnoUrl, zoneFor, zoneOfCountry } from '../src/core/weather/metno.ts';
 import { airUrl, forecastUrl, readAir, readForecast, type PageData } from '../server/weatherPages/pageData.ts';
 import type { PublishedPage } from '../server/weatherPages/pages.ts';
 import { demand } from '../server/weatherPages/published.ts';
@@ -39,6 +40,27 @@ async function getList(url: string): Promise<unknown[] | null> {
   }
 }
 
+/** MET Norway allows 20 requests a second and asks for restraint: only the first towns, a few at a time. */
+const BACKUP_TOWNS = 200;
+
+/** The second source, in Open-Meteo's shape, when the first gives the build nothing. */
+async function metnoList(part: readonly City[]): Promise<unknown[]> {
+  const out: unknown[] = [];
+  for (let i = 0; i < part.length; i += 5) {
+    const five = part.slice(i, i + 5).map(async (city) => {
+      try {
+        const response = await fetch(metnoUrl(city.latitude, city.longitude), { headers: { 'user-agent': METNO_AGENT }, signal: AbortSignal.timeout(15_000) });
+        return response.ok ? fromMetno(await response.json(), city.latitude, city.longitude, zoneFor(city.longitude, zoneOfCountry(city.countryCode))) : null;
+      } catch {
+        return null;
+      }
+    });
+    out.push(...(await Promise.all(five)));
+    await new Promise((done) => setTimeout(done, 500));
+  }
+  return out;
+}
+
 /** The most-wanted towns, the ones whose pages get the day's forecast. */
 export function bakeCandidates(pages: PublishedPage[], limit: number): City[] {
   const best = new Map<City, number>();
@@ -57,7 +79,8 @@ export async function bakePages(pages: PublishedPage[], cities: City[]): Promise
     const part = cities.slice(i, i + BATCH);
     const airPart = part.filter((c) => airTowns.has(c));
     const asked = Date.now();
-    const [forecasts, airs] = await Promise.all([getList(forecastUrl(part)), airPart.length ? getList(airUrl(airPart)) : null]);
+    const [primary, airs] = await Promise.all([getList(forecastUrl(part)), airPart.length ? getList(airUrl(airPart)) : null]);
+    const forecasts = primary ?? (i < BACKUP_TOWNS ? await metnoList(part) : null);
     failures = forecasts ? 0 : failures + 1;
     if (forecasts?.length === part.length) {
       part.forEach((city, k) => {

@@ -73,8 +73,13 @@ function dayName(a: Analysis, d: DayPoint): string {
 
 function describeDay(a: Analysis, d: DayPoint, name: string): string {
   const w = t().local;
+  // Without a chance from the source, only a dry total may be called dry; the condition already names any rain.
   const rain =
-    d.precipProbMax >= 20
+    d.precipProbMax < 0
+      ? d.precipSum >= 0.5
+        ? ''
+        : w.dayDry
+      : d.precipProbMax >= 20
       ? d.precipSum >= 0.5
         ? fill(w.dayRainAmount, { percent: Math.round(d.precipProbMax), amount: a.fmt.precip(d.precipSum) })
         : fill(w.dayRain, { percent: Math.round(d.precipProbMax) })
@@ -97,6 +102,7 @@ function umbrella(a: Analysis): string {
   if (!wettest) return w.umbrellaDry;
   const storm = next.find((h) => isStorm(h.weatherCode));
   if (storm) return fill(w.umbrellaStorm, { time: a.fmt.hour(storm.time) });
+  if (wettest.precipProbability < 0) return total >= 0.5 ? describeDay(a, a.today, dayName(a, a.today)).trim() : w.umbrellaDry;
   if (wettest.precipProbability >= 50) {
     return fill(w.umbrellaYes, { time: a.fmt.hour(wettest.time), percent: Math.round(wettest.precipProbability), amount: a.fmt.precip(total) });
   }
@@ -134,6 +140,7 @@ function umbrellaTomorrow(a: Analysis): string {
   if (!d || !wettest) return w.noTomorrow;
   const time = a.fmt.hour(wettest.time);
   if (hours.some((h) => isStorm(h.weatherCode))) return fill(w.tomorrowStorm, { time, amount: a.fmt.precip(d.precipSum) });
+  if (d.precipProbMax < 0) return describeDay(a, d, dayName(a, d)).trim();
   if (d.precipProbMax >= 50) return fill(w.tomorrowRain, { percent: Math.round(d.precipProbMax), time, amount: a.fmt.precip(d.precipSum) });
   if (d.precipProbMax >= 30) return fill(w.tomorrowMaybe, { percent: Math.round(d.precipProbMax), time });
   return fill(w.tomorrowDry, { percent: below(d.precipProbMax) });
@@ -173,15 +180,17 @@ function week(a: Analysis): string {
   // Today only counts the hours still ahead, so rain that already fell doesn't skew the summary.
   const todayKey = a.clock.dayKey(a.now);
   const remainingToday = Math.max(0, ...a.hours.filter((h) => a.clock.dayKey(h.time) === todayKey).map((h) => h.precipProbability));
-  const days = a.days.slice(0, 7).map((d) => (d.index === a.todayIndex ? { ...d, precipProbMax: remainingToday } : d));
+  const days = a.days.slice(0, 7).map((d) => (d.index === a.todayIndex && d.precipProbMax >= 0 ? { ...d, precipProbMax: remainingToday } : d));
   if (days.length < 2) return w.weekToday;
   const warmest = days.reduce((x, y) => (y.tempMax > x.tempMax ? y : x));
   const coolest = days.reduce((x, y) => (y.tempMax < x.tempMax ? y : x));
   const wettest = days.reduce((x, y) => (y.precipProbMax > x.precipProbMax ? y : x));
-  const nicest = days.reduce((x, y) => (y.precipProbMax - y.sunshine / 3600 < x.precipProbMax - x.sunshine / 3600 ? y : x));
+  // How much rain speaks against a day: its chance, or the amount where no chance is given.
+  const wetness = (d: DayPoint) => (d.precipProbMax >= 0 ? d.precipProbMax : Math.min(100, d.precipSum * 20)) - Math.max(0, d.sunshine) / 3600;
+  const nicest = days.reduce((x, y) => (wetness(y) < wetness(x) ? y : x));
   return [
     fill(w.weekRange, { low: a.fmt.temp(coolest.tempMax), lowDay: dayName(a, coolest), high: a.fmt.temp(warmest.tempMax), highDay: dayName(a, warmest) }),
-    wettest.precipProbMax >= 40 ? fill(w.weekWettest, { day: dayName(a, wettest), percent: Math.round(wettest.precipProbMax) }) : w.weekDry,
+    wettest.precipProbMax >= 40 ? fill(w.weekWettest, { day: dayName(a, wettest), percent: Math.round(wettest.precipProbMax) }) : days.some((d) => d.precipProbMax < 0 && d.precipSum >= 1) ? '' : w.weekDry,
     fill(w.weekPick, { day: dayName(a, nicest), cond: inSentence(conditionLabel(nicest.weatherCode, true)), temp: a.fmt.temp(nicest.tempMax) }),
   ].join(' ');
 }
@@ -251,6 +260,7 @@ const HOURLY_TOPICS = new Set<WeatherIntent | null>(['umbrella', 'now', 'heat', 
 function atHour(a: Analysis, day: number, hour: number): string | null {
   const h = hoursOfDay(a.forecast, a.todayIndex + day).find((x) => a.clock.hourOfDay(x.time) === hour);
   if (!h) return null;
+  if (h.precipProbability < 0) return `${a.fmt.hour(h.time)}: ${conditionLabel(h.weatherCode, h.isDay)}, ${a.fmt.temp(h.temperature)}`;
   return fill(t().local.atHour, {
     time: shortList([day === 0 ? null : day === 1 ? t().common.tomorrow : a.clock.weekday(h.time), a.fmt.hour(h.time)]),
     cond: inSentence(conditionLabel(h.weatherCode, h.isDay)),

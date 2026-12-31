@@ -10,6 +10,7 @@ import { handleNotifyRequest, runAlerts } from '../server/push.ts';
 import { handleRainRequest } from '../server/rain.ts';
 import { handleReportRequest, setAssets, setMailSocket } from '../server/report.ts';
 import { handleStationRequest } from '../server/station.ts';
+import { handleForecastRequest } from '../server/forecast.ts';
 import { handleCrash, handlePulse, recordServerError } from '../server/usage.ts';
 import { handleWhere, type ConnectionPlace } from '../server/where.ts';
 import { refreshSachet } from '../server/warnings.ts';
@@ -119,7 +120,7 @@ export function placeKey(url: URL, perDegree: number, extra: Record<string, stri
 const problem = (status: number, code: string, message: string, headers: Record<string, string> = {}) =>
   Response.json({ error: { code, message } }, { status, headers: { 'cache-control': 'no-store', ...headers } });
 
-const API_PATHS = new Set(['/api/ai', '/api/station', '/api/rain', '/api/notify', '/api/report', '/api/pulse', '/api/crash', '/api/where']);
+const API_PATHS = new Set(['/api/ai', '/api/station', '/api/rain', '/api/forecast', '/api/notify', '/api/report', '/api/pulse', '/api/crash', '/api/where']);
 
 /** Whether this connection has used up its minute on one API address. */
 async function overLimit(request: Request, path: string, ip: string, env: WorkerEnv): Promise<boolean> {
@@ -156,6 +157,7 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
     return placeAnswer(request, placeKey(url, 100, extra), ctx, answer);
   }
   if (path === '/api/rain') return placeAnswer(request, placeKey(url, 4), ctx, handleRainRequest);
+  if (path === '/api/forecast') return handleForecastRequest(request, { cache: edgeCache(), waitUntil: (p) => ctx.waitUntil(p) });
   if (path === '/api/where') return request.method === 'GET' ? handleWhere(cf) : problem(405, 'method_not_allowed', 'Use GET.', { allow: 'GET' });
   if (path === '/api/notify') return handleNotifyRequest(request, { env: vars });
   if (path === '/api/report') return handleReportRequest(request, { env: vars, clientIp: ip });

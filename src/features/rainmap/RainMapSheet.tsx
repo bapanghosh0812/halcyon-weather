@@ -324,10 +324,13 @@ function RainMapBody({ a }: { a: Analysis }) {
     </div>
   );
 
+  // The hourly forecast grid has no second source: while it rests, the radar stands alone, without an alarm.
+  const resting = grid.isError && (grid.error as { status?: number }).status === 429;
+
   return (
     <div className={styles.layout}>
       <div className={styles.summary} aria-live={playing ? 'off' : 'polite'}>
-        <p className={styles.headline}>{summary ? summary.headline : grid.isError ? w.failed : w.reading}</p>
+        <p className={styles.headline}>{summary ? summary.headline : resting ? w.radarOnly : grid.isError ? w.failed : w.reading}</p>
         {summary?.detail ? (
           <p className={styles.detail}>
             {summary.detail}{' '}
@@ -343,7 +346,7 @@ function RainMapBody({ a }: { a: Analysis }) {
         {stage}
       </Movable>
       <div className={styles.more}>
-        {grid.isError ? (
+        {grid.isError && !resting ? (
           <div className={styles.error}>
             <p>{describeFailure(grid.error)}</p>
             <Button icon={<RotateCw />} onClick={() => void grid.refetch()}>

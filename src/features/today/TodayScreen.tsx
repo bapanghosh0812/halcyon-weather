@@ -98,7 +98,7 @@ function Today({ a, updatedAt }: { a: Analysis; updatedAt: number | null }) {
           </CardGrid>
           <div className={styles.last}>
             {offer ? null : <TipCard />}
-            <FreshnessNote updatedAt={updatedAt} />
+            <FreshnessNote updatedAt={updatedAt} source={a.forecast.source} />
           </div>
         </>
       }

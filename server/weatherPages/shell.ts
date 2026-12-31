@@ -141,7 +141,7 @@ ${
     : ''
 }
 <footer class="foot">
-  <p>${fillHtml(t.credits, {}, { openMeteo: link('https://open-meteo.com/', 'Open-Meteo.com'), geonames: link('https://www.geonames.org/', 'GeoNames'), wikidata: link('https://www.wikidata.org/', 'Wikidata') })}</p>
+  <p>${fillHtml(t.credits, {}, { openMeteo: `${link('https://open-meteo.com/', 'Open-Meteo.com')}, ${link('https://www.met.no/', 'MET Norway')}`, geonames: link('https://www.geonames.org/', 'GeoNames'), wikidata: link('https://www.wikidata.org/', 'Wikidata') })}</p>
   <p><a href="${esc(indexPath(o.lang))}">${esc(t.byCity)}</a> (${esc(count)})  <a href="${esc(appHome(o.lang))}">${esc(t.appName)}</a></p>
   <p><a href="/about" hreflang="en">${esc(t.footAbout)}</a>  <a href="/privacy" hreflang="en">${esc(t.footPrivacy)}</a>  <a href="/terms" hreflang="en">${esc(t.footTerms)}</a>  <a href="/contact" hreflang="en">${esc(t.footContact)}</a></p>
 </footer>

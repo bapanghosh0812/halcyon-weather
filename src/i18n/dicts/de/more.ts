@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Regenkarte',
     needsPlace: 'Die Regenkarte braucht einen Ort. Wähle einen im Tab Orte.',
     reading: 'Regenvorhersage wird gelesen…',
+    radarOnly: 'Die stündliche Regenvorhersage pausiert gerade. Die Karte zeigt den vom Radar gemessenen Regen.',
     failed: 'Die Regenvorhersage konnte nicht geladen werden',
     retry: 'Erneut versuchen',
     pause: 'Pause',

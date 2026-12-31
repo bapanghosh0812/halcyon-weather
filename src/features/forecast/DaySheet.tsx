@@ -41,10 +41,10 @@ export function DaySheet({ dayIndex, onClose }: { dayIndex: number; onClose: () 
     [w.wetHours, fill(w.wetHoursValue, { n: Math.round(d.precipHours) })],
     [w.windMax, a.fmt.wind(d.windMax)],
     [w.gusts, a.fmt.wind(d.gustMax)],
-    [w.uvMax, `${Math.round(d.uvMax)} ${inSentence(uvLevel(d.uvMax).label)}`],
+    [w.uvMax, d.uvMax < 0 ? '—' : `${Math.round(d.uvMax)} ${inSentence(uvLevel(d.uvMax).label)}`],
     [w.sunrise, sun ? a.fmt.time(d.sunrise) : '–'],
     [w.sunset, sun ? a.fmt.time(d.sunset) : '–'],
-    [w.sunshine, formatDuration(d.sunshine)],
+    [w.sunshine, d.sunshine < 0 ? '—' : formatDuration(d.sunshine)],
   ];
 
   return (

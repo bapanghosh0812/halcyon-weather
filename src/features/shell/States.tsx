@@ -84,7 +84,8 @@ export function ScreenSkeleton({ label }: { label: string }) {
   );
 }
 
-export function FreshnessNote({ updatedAt }: { updatedAt: number | null }) {
+export function FreshnessNote({ updatedAt, source }: { updatedAt: number | null; source?: 'open-meteo' | 'met-norway' | undefined }) {
+  const [name, href] = source === 'met-norway' ? ['MET Norway (CC BY 4.0)', 'https://www.met.no/'] : ['Open-Meteo.com', 'https://open-meteo.com/'];
   const online = useOnline();
   const w = useT().shell;
   const lang = useLang();
@@ -97,8 +98,8 @@ export function FreshnessNote({ updatedAt }: { updatedAt: number | null }) {
       </p>
       <p>
         {before}
-        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
-          Open-Meteo.com
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {name}
         </a>
         {after}
       </p>

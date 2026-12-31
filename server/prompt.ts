@@ -160,7 +160,7 @@ export function renderContext(context: WeatherContext, question = ''): string {
     `Now: ${c.condition}, ${c.isDay ? 'daytime' : 'night'}. ${c.temperature}${u.temperature} (feels ${c.feelsLike}${u.temperature}).`,
     `Humidity ${c.humidity}%, dew point ${c.dewPoint}${u.temperature}, cloud cover ${c.cloudCover}%.`,
     `Wind ${c.windSpeed} ${u.wind} from ${c.windFrom}, gusts ${c.windGusts} ${u.wind}.`,
-    `UV index ${c.uv}. Pressure ${c.pressure} ${u.pressure} (${c.pressureTrend}). Visibility ${c.visibility} ${u.distance}.`,
+    `A value of -1 means no figure is available: say nothing about it.\nUV index ${c.uv}. Pressure ${c.pressure} ${u.pressure} (${c.pressureTrend}). Visibility ${c.visibility} ${u.distance}.`,
     `Sunrise ${context.sun.sunrise}, sunset ${context.sun.sunset}${context.sun.goldenHour ? `, evening golden hour ${context.sun.goldenHour}` : ''}.`,
   ];
 

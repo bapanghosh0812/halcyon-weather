@@ -297,7 +297,9 @@ export function RainCard({ a }: { a: Analysis }) {
         <CardValue unit={unit}>{value}</CardValue>
         <div className={styles.rainWords}>
           <CardNote strong>{w.next24}</CardNote>
-          <CardNote>{peak.precipProbability >= 20 ? fill(w.rainHighest, { percent: Math.round(peak.precipProbability), time: a.fmt.hour(peak.time) }) : w.rainNone}</CardNote>
+          {peak.precipProbability < 0 && a.hours.some((h) => h.precipitation >= 0.1) ? null : (
+            <CardNote>{peak.precipProbability >= 20 ? fill(w.rainHighest, { percent: Math.round(peak.precipProbability), time: a.fmt.hour(peak.time) }) : w.rainNone}</CardNote>
+          )}
         </div>
       </div>
       {peak.precipProbability >= DRY ? (

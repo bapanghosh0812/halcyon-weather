@@ -153,7 +153,8 @@ export function percentParts(value: number): { text: string; sign: boolean }[] {
 }
 
 /** 0–100 as the active language writes it: "40%", "40 %" in German, "%40" in Turkish. */
-export const percent = (value: number): string => percentParts(value).map((part) => part.text).join('');
+/** A negative figure means the source gave none. */
+export const percent = (value: number): string => (value < 0 ? '—' : percentParts(value).map((part) => part.text).join(''));
 
 /** Keeps a reading such as "-3°" in one piece in Arabic, Persian and Urdu, where its sign and degree would change sides. */
 export const leftToRight = (text: string): string => (LANG_INFO[lang].rtl ? `\u2066${text}\u2069` : text);

@@ -116,7 +116,7 @@ export function composeBriefing(forecast: Forecast, now: number, fmt: BriefingFo
     const tomorrowLabel = inSentence(conditionLabel(tomorrow.weatherCode, true));
     if (Math.abs(delta) >= 2.5) {
       sentences.push(fill(delta > 0 ? b.tomorrowWarmer : b.tomorrowCooler, { delta: fmt.tempDelta(delta), cond: tomorrowLabel }));
-    } else if (codeInfo(tomorrow.weatherCode).severity >= 1 || tomorrow.precipProbMax >= 50) {
+    } else if (tomorrow.precipProbMax >= 0 && (codeInfo(tomorrow.weatherCode).severity >= 1 || tomorrow.precipProbMax >= 50)) {
       sentences.push(fill(b.tomorrowRain, { cond: tomorrowLabel, percent: Math.round(tomorrow.precipProbMax) }));
     } else {
       sentences.push(fill(b.tomorrowSame, { cond: tomorrowLabel, temp: fmt.temp(tomorrow.tempMax) }));

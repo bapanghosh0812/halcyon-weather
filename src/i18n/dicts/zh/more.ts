@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: '降雨地图',
     needsPlace: '降雨地图需要一个地点。请在“地点”标签页中选择。',
     reading: '正在读取降雨预报…',
+    radarOnly: '逐小时降雨预报暂时停用。地图显示雷达实测的降雨。',
     failed: '降雨预报加载失败',
     retry: '重试',
     pause: '暂停',

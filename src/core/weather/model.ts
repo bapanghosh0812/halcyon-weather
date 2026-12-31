@@ -75,6 +75,8 @@ export interface Forecast {
   timezone: string;
   utcOffset: number;
   elevation: number;
+  /** Which service the forecast came from. */
+  source?: 'open-meteo' | 'met-norway';
   fetchedAt: number;
   current: CurrentConditions;
   hourly: HourlySeries;

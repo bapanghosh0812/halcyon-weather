@@ -1,7 +1,8 @@
 import { fill, t } from '../../i18n/active.ts';
 import { RAIN_ENDPOINT, RAIN_VIEW_KM, rainResponseSchema, type RainReport, type RainResponse } from '@shared/rain-contract.ts';
 import { numberSeries, object, safeParse } from '@shared/schema.ts';
-import { getJson, RequestFailure } from '../lib/http.ts';
+import { RequestFailure } from '../lib/http.ts';
+import { openMeteoJson } from './openMeteo.ts';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
@@ -81,7 +82,7 @@ export async function fetchRainGrid(latitude: number, longitude: number, now = D
     forecast_hours: String(RAIN_STEPS + 2),
     timeformat: 'unixtime',
   });
-  const json = await getJson(`${FORECAST_URL}?${params}`, { timeoutMs: 15_000, ...(signal ? { signal } : {}) });
+  const json = await openMeteoJson(`${FORECAST_URL}?${params}`, { timeoutMs: 15_000, ...(signal ? { signal } : {}) });
   const list: unknown[] = Array.isArray(json) ? json : [json];
   const hour = Math.floor(now / 3600) * 3600;
   const times = Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600);
@@ -125,7 +126,7 @@ export async function fetchSpotRain(latitude: number, longitude: number, now = D
     forecast_hours: String(RAIN_STEPS + 2),
     timeformat: 'unixtime',
   });
-  const parsed = safeParse(cellSchema, await getJson(`${FORECAST_URL}?${params}`, { timeoutMs: 12_000, ...(signal ? { signal } : {}) }));
+  const parsed = safeParse(cellSchema, await openMeteoJson(`${FORECAST_URL}?${params}`, { timeoutMs: 12_000, ...(signal ? { signal } : {}) }));
   const hour = Math.floor(now / 3600) * 3600;
   const times = Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600);
   const at = parsed.ok ? times.map((start) => parsed.value.hourly.time.indexOf(start + 3600)) : [];

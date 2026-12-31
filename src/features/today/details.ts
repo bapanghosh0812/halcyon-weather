@@ -155,12 +155,12 @@ export function detailFor(metric: MetricKey, a: Analysis): Detail | null {
     case 'feels':
       return temperatureDetail(a, 'feels');
     case 'uv': {
-      const { points } = hourly(a, { value: (h) => h.uvIndex, text: (h) => String(Math.round(h.uvIndex)), note: (h) => uvLevel(h.uvIndex).label, color: (h) => uvColor(h.uvIndex) });
+      const { points } = hourly(a, { value: (h) => h.uvIndex, text: (h) => (h.uvIndex < 0 ? '—' : String(Math.round(h.uvIndex))), note: (h) => (h.uvIndex < 0 ? '' : uvLevel(h.uvIndex).label), color: (h) => uvColor(h.uvIndex) });
       return {
         lines: [uvLevel(c.uvIndex).advice, a.uv ? fill(w.uvWindow, { from: a.fmt.hour(a.uv.start), to: a.fmt.hour(a.uv.end), peak: Math.round(a.uv.peak) }) : w.uvLow],
         chart: { ...chart, kind: 'bars', points, min: 0, max: Math.max(8, ...points.map((p) => p.value)) },
         extremes: lowAndHigh(points, false),
-        days: a.days.slice(0, DAYS).map((d) => ({ key: d.time, name: dayName(a, d), from: 0, to: Math.min(1, d.uvMax / 12), color: uvColor(d.uvMax), text: `${Math.round(d.uvMax)} ${uvLevel(d.uvMax).label}` })),
+        days: a.days.slice(0, DAYS).map((d) => ({ key: d.time, name: dayName(a, d), from: 0, to: Math.max(0, Math.min(1, d.uvMax / 12)), color: uvColor(d.uvMax), text: d.uvMax < 0 ? '—' : `${Math.round(d.uvMax)} ${uvLevel(d.uvMax).label}` })),
       };
     }
     case 'wind': {
@@ -218,7 +218,7 @@ export function detailFor(metric: MetricKey, a: Analysis): Detail | null {
       const { total, peak } = rainAhead(a);
       return {
         lines: [
-          peak.precipProbability >= 20 ? fill(w.rainBest, { percent: Math.round(peak.precipProbability), time: a.fmt.hour(peak.time) }) : w.rainLow,
+          ...(peak.precipProbability < 0 && total >= 0.1 ? [] : [peak.precipProbability >= 20 ? fill(w.rainBest, { percent: Math.round(peak.precipProbability), time: a.fmt.hour(peak.time) }) : w.rainLow]),
           fill(w.rainTotal, { amount: a.fmt.precip(total) }),
         ],
         chart: { ...chart, kind: 'bars', points, min: 0, max: 100, scale: { top: percent(100), bottom: percent(0) }, color: 'var(--rain)' },
@@ -226,7 +226,7 @@ export function detailFor(metric: MetricKey, a: Analysis): Detail | null {
           key: d.time,
           name: dayName(a, d),
           from: 0,
-          to: d.precipProbMax / 100,
+          to: Math.max(0, d.precipProbMax) / 100,
           color: 'var(--rain)',
           text: shortList([percent(d.precipProbMax), d.precipSum > 0 ? a.fmt.precip(d.precipSum) : null]),
         })),

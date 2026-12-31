@@ -94,6 +94,8 @@ export function unitLabel(unit: WindUnit | PrecipUnit | PressureUnit | DistanceU
 const amount = (value: number, decimals: number, unit: WindUnit | PrecipUnit | PressureUnit | DistanceUnit) => `${num(round(value, decimals), decimals)} ${unitLabel(unit)}`;
 
 export function fmtWind(kmh: number, unit: WindUnit): string {
+  // Negative: the source gave no figure.
+  if (kmh < 0) return '—';
   return amount(convert.wind(kmh, unit), unit === 'ms' ? 1 : 0, unit);
 }
 
@@ -109,6 +111,7 @@ export function fmtPressure(hpa: number, unit: PressureUnit): string {
 }
 
 export function fmtDistance(metres: number, unit: DistanceUnit): string {
+  if (metres < 0) return '—';
   const value = convert.distance(metres, unit);
   return amount(value, value < 10 ? 1 : 0, unit);
 }

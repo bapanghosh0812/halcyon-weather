@@ -12,6 +12,10 @@ import {
 } from '@shared/schema.ts';
 import { getJson, RequestFailure } from '../lib/http.ts';
 import { alignHourly, localMidnights } from './align.ts';
+import { withBackup } from './fallback.ts';
+import { forecastPath, fromMetno, zoneFor } from './metno.ts';
+import { openMeteoJson } from './openMeteo.ts';
+import { searchTowns } from './towns.ts';
 import type { AirQuality, DailySeries, Forecast, HourlySeries, Place, PlaceSnapshot } from './model.ts';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -63,22 +67,22 @@ const DAILY_VARS = [
   'weather_code',
   'temperature_2m_max',
   'temperature_2m_min',
-  'apparent_temperature_max',
-  'apparent_temperature_min',
   'sunrise',
   'sunset',
-  'daylight_duration',
   'sunshine_duration',
-  'uv_index_max',
-  'precipitation_sum',
-  'precipitation_probability_max',
-  'precipitation_hours',
-  'wind_speed_10m_max',
-  'wind_gusts_10m_max',
   'wind_direction_10m_dominant',
 ] as const;
 
+/**
+ * Daily figures that follow from the hours are not asked for, because Open-Meteo
+ * counts every variable as part of a call: fromHours() sums them here.
+ */
+type FromHours = 'apparent_temperature_max' | 'apparent_temperature_min' | 'uv_index_max' | 'precipitation_sum' | 'precipitation_probability_max' | 'precipitation_hours' | 'wind_speed_10m_max' | 'wind_gusts_10m_max' | 'daylight_duration';
+
 const maybeNumber = nullable(number());
+
+/** Stored where the source gives no figure: screens show a dash, and no threshold is ever reached. */
+const NONE = -1;
 
 function seriesShape<const K extends readonly string[]>(keys: K, max: number) {
   const shape = { time: numberSeries({ max }) } as Record<string, ReturnType<typeof numberSeries>>;
@@ -95,6 +99,7 @@ const forecastSchema = object({
   current: object(Object.fromEntries([['time', number()], ...CURRENT_VARS.map((key) => [key, maybeNumber])]) as Record<string, typeof maybeNumber>),
   hourly: seriesShape(HOURLY_VARS, 480),
   daily: seriesShape(DAILY_VARS, 20),
+  source: optional(string({ max: 20 })),
   minutely_15: optional(object({ time: numberSeries({ max: 60 }), precipitation: numberSeries({ max: 60 }) })),
 });
 
@@ -136,13 +141,44 @@ function quartersOf(raw: { time: (number | null)[]; precipitation: (number | nul
 
 const has = (values: (number | null)[] | undefined) => (values ?? []).some((v) => v !== null);
 
+/** Each day's figures from its hours, where the answer does not bring them. */
+function fromHours(h: Record<string, (number | null)[]>, hourTimes: number[], days: number[], d: Record<string, (number | null)[]>): Record<string, (number | null)[]> {
+  const slots = days.map((start, i) => {
+    const end = days[i + 1] ?? start + 86_400;
+    return hourTimes.map((_, k) => k).filter((k) => (hourTimes[k] as number) >= start && (hourTimes[k] as number) < end);
+  });
+  const each = (key: string, sum: (values: number[]) => number) =>
+    slots.map((list) => {
+      const values = list.map((k) => h[key]?.[k]).filter((v): v is number => typeof v === 'number');
+      return values.length ? Math.round(sum(values) * 100) / 100 : null;
+    });
+  const most = (values: number[]) => Math.max(...values);
+  const derived: Record<FromHours, (number | null)[]> = {
+    apparent_temperature_max: each('apparent_temperature', most),
+    apparent_temperature_min: each('apparent_temperature', (v) => Math.min(...v)),
+    uv_index_max: each('uv_index', most),
+    precipitation_sum: each('precipitation', (v) => v.reduce((a, b) => a + b, 0)),
+    precipitation_probability_max: each('precipitation_probability', most),
+    precipitation_hours: each('precipitation', (v) => v.filter((mm) => mm >= 0.1).length),
+    wind_speed_10m_max: each('wind_speed_10m', most),
+    wind_gusts_10m_max: each('wind_gusts_10m', most),
+    daylight_duration: days.map((_, i) => {
+      const [rise, set] = [d.sunrise?.[i], d.sunset?.[i]];
+      return typeof rise === 'number' && typeof set === 'number' ? set - rise : null;
+    }),
+  };
+  return { ...derived, ...d };
+}
+
 function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
   const h = alignHourly(raw.hourly as Record<string, (number | null)[]>, raw.utc_offset_seconds);
-  const d = raw.daily as Record<string, (number | null)[]>;
+  const given = raw.daily as Record<string, (number | null)[]>;
   const c = raw.current as Record<string, number | null>;
 
   const hourTimes = (h.time ?? []).filter((t): t is number => t !== null);
-  const dayTimes = (d.time ?? []).filter((t): t is number => t !== null);
+  const dayTimes = (given.time ?? []).filter((t): t is number => t !== null);
+  const midnights = localMidnights(dayTimes, raw.timezone);
+  const d = fromHours(h, hourTimes, midnights, given);
   const hn = hourTimes.length;
   const dn = dayTimes.length;
   // Without temperatures there is no forecast: better an honest error than a page of zeros.
@@ -150,29 +186,31 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
 
   const hs = (key: string, fallback = 0) => fillSeries(h[key], hn, fallback);
   const ds = (key: string, fallback = 0) => fillSeries(d[key], dn, fallback);
+  // Figures a source may simply not have are never carried over from a neighbouring hour.
+  const bare = (values: (number | null)[] | undefined, length: number) => Array.from({ length }, (_, i) => values?.[i] ?? NONE);
 
   const hourly: HourlySeries = {
     time: hourTimes,
     temperature: hs('temperature_2m'),
     // Without its own values, "feels like" is the temperature, never zero.
     feelsLike: has(h.apparent_temperature) ? hs('apparent_temperature') : hs('temperature_2m'),
-    precipProbability: hs('precipitation_probability'),
+    precipProbability: bare(h.precipitation_probability, hn),
     precipitation: hs('precipitation'),
     weatherCode: hs('weather_code'),
-    uvIndex: hs('uv_index'),
+    uvIndex: bare(h.uv_index, hn),
     isDay: hs('is_day').map((v) => v >= 0.5),
     windSpeed: hs('wind_speed_10m'),
-    windGusts: hs('wind_gusts_10m'),
+    windGusts: bare(h.wind_gusts_10m, hn),
     windDirection: hs('wind_direction_10m'),
     humidity: hs('relative_humidity_2m', 50),
     dewPoint: hs('dew_point_2m'),
-    visibility: hs('visibility', 10_000),
+    visibility: bare(h.visibility, hn),
     pressure: hs('pressure_msl', 1013),
     cloudCover: hs('cloud_cover'),
   };
 
   const daily: DailySeries = {
-    time: localMidnights(dayTimes, raw.timezone),
+    time: midnights,
     weatherCode: ds('weather_code'),
     tempMax: ds('temperature_2m_max'),
     tempMin: ds('temperature_2m_min'),
@@ -181,13 +219,13 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
     sunrise: ds('sunrise'),
     sunset: ds('sunset'),
     daylight: ds('daylight_duration'),
-    sunshine: ds('sunshine_duration'),
-    uvMax: ds('uv_index_max'),
+    sunshine: bare(d.sunshine_duration, dn),
+    uvMax: bare(d.uv_index_max, dn),
     precipSum: ds('precipitation_sum'),
-    precipProbMax: ds('precipitation_probability_max'),
+    precipProbMax: bare(d.precipitation_probability_max, dn),
     precipHours: ds('precipitation_hours'),
     windMax: ds('wind_speed_10m_max'),
-    gustMax: ds('wind_gusts_10m_max'),
+    gustMax: bare(d.wind_gusts_10m_max, dn),
     windDirection: ds('wind_direction_10m_dominant'),
   };
 
@@ -204,6 +242,7 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
     utcOffset: raw.utc_offset_seconds,
     elevation: raw.elevation ?? 0,
     fetchedAt: Date.now(),
+    source: raw.source === 'met-norway' ? 'met-norway' : 'open-meteo',
     current: {
       time,
       temperature: pick('temperature_2m', hourly.temperature),
@@ -236,7 +275,24 @@ function parseOrFail<T>(parse: () => T): T {
   }
 }
 
-export async function fetchForecast(latitude: number, longitude: number, signal?: AbortSignal): Promise<Forecast> {
+/** The second source, through our own server, converted here. */
+async function metnoRaw(latitude: number, longitude: number, zone: string | undefined, signal?: AbortSignal) {
+  const json = await getJson(forecastPath(latitude, longitude), signal ? { signal } : {});
+  const raw = fromMetno(json, roundCoord(latitude), roundCoord(longitude), zoneFor(longitude, zone));
+  if (!raw) throw new RequestFailure('invalid', t().errors.incomplete);
+  return raw;
+}
+
+/** Open-Meteo, and MET Norway at once whenever it cannot answer. `zone` is the place's time zone where known. */
+export async function fetchForecast(latitude: number, longitude: number, signal?: AbortSignal, zone?: string): Promise<Forecast> {
+  const backup = async () => {
+    const raw = await metnoRaw(latitude, longitude, zone, signal);
+    return parseOrFail(() => toForecast(forecastSchema(raw)));
+  };
+  return withBackup(() => openMeteoForecast(latitude, longitude, signal), backup, signal);
+}
+
+async function openMeteoForecast(latitude: number, longitude: number, signal?: AbortSignal): Promise<Forecast> {
   const params = new URLSearchParams({
     latitude: String(roundCoord(latitude)),
     longitude: String(roundCoord(longitude)),
@@ -250,7 +306,7 @@ export async function fetchForecast(latitude: number, longitude: number, signal?
     forecast_days: '14',
     past_days: '1',
   });
-  const json = await getJson(`${FORECAST_URL}?${params}`, signal ? { signal } : {});
+  const json = await getJson(`${FORECAST_URL}?${params}`, signal ? { signal, timeoutMs: 6000 } : { timeoutMs: 6000 });
   return parseOrFail(() => toForecast(forecastSchema(json)));
 }
 
@@ -274,6 +330,8 @@ const AIR_CURRENT = [
 
 const AIR_HOURLY = ['us_aqi', 'european_aqi', 'pm2_5', 'pm10', 'nitrogen_dioxide', 'sulphur_dioxide', 'ozone', 'carbon_monoxide'] as const;
 
+const inPollenArea = (latitude: number, longitude: number) => latitude > 29 && latitude < 72 && longitude > -26 && longitude < 46;
+
 const airSchema = object({
   current: optional(object(Object.fromEntries(AIR_CURRENT.map((key) => [key, maybeNumber])) as Record<string, typeof maybeNumber>)),
   hourly: optional(seriesShape(AIR_HOURLY, 200)),
@@ -283,14 +341,16 @@ export async function fetchAirQuality(latitude: number, longitude: number, signa
   const params = new URLSearchParams({
     latitude: String(roundCoord(latitude)),
     longitude: String(roundCoord(longitude)),
-    current: AIR_CURRENT.join(','),
+    // Pollen is only modelled over Europe; elsewhere it would be six variables of nothing.
+    current: AIR_CURRENT.filter((key) => !key.endsWith('_pollen') || inPollenArea(latitude, longitude)).join(','),
     hourly: AIR_HOURLY.join(','),
     timezone: 'auto',
     timeformat: 'unixtime',
     past_days: '1',
     forecast_days: '4',
   });
-  const json = await getJson(`${AIR_URL}?${params}`, signal ? { signal } : {});
+  // No second model of the air: the measured stations carry it until Open-Meteo answers again.
+  const json = await openMeteoJson(`${AIR_URL}?${params}`, signal ? { signal, timeoutMs: 8000 } : { timeoutMs: 8000 });
   const raw = parseOrFail(() => airSchema(json));
   const c = (raw.current ?? {}) as Record<string, number | null | undefined>;
   const v = (key: string) => (typeof c[key] === 'number' ? (c[key] as number) : null);
@@ -458,7 +518,10 @@ export async function searchPlaces(query: string, signal?: AbortSignal, preferCo
   if (name.length < 2) return [];
 
   let places: Place[] = [];
-  if (!/\d/.test(name)) places = await searchOpenMeteo(name, signal);
+  if (!/\d/.test(name)) {
+    // Without Open-Meteo's geocoder the site's own town lists answer.
+    places = await withBackup(() => searchOpenMeteo(name, signal), () => searchTowns(name, activeLang(), signal), signal).catch(() => []);
+  }
   if (places.length === 0) places = await searchOpenStreetMap(name, signal);
 
   const seen = new Set<string>();
@@ -587,6 +650,38 @@ const known = (series: readonly (number | null)[]): number[] => series.filter((v
 export async function fetchSnapshots(places: Place[], signal?: AbortSignal): Promise<Record<string, PlaceSnapshot>> {
   if (places.length === 0) return {};
   const limited = places.slice(0, 20);
+  return withBackup(() => openMeteoSnapshots(limited, signal), () => metnoSnapshots(limited, signal), signal);
+}
+
+/** The same small picture of each place from the second source, one place at a time. */
+async function metnoSnapshots(places: Place[], signal?: AbortSignal): Promise<Record<string, PlaceSnapshot>> {
+  const out: Record<string, PlaceSnapshot> = {};
+  await Promise.all(
+    places.map(async (place) => {
+      try {
+        const raw = await metnoRaw(place.latitude, place.longitude, place.timezone, signal);
+        const start = Math.max(0, (raw.hourly.time ?? []).findIndex((time) => (time ?? 0) > raw.current.time - 3600));
+        const next = (key: string) => known((raw.hourly[key] ?? []).slice(start, start + 12));
+        const temperature = raw.current.temperature_2m ?? 0;
+        out[place.id] = {
+          temperature,
+          weatherCode: raw.current.weather_code ?? 0,
+          isDay: raw.current.is_day === 1,
+          high: raw.daily.temperature_2m_max?.[0] ?? temperature,
+          low: raw.daily.temperature_2m_min?.[0] ?? temperature,
+          timezone: raw.timezone,
+          ahead: { codes: next('weather_code'), feelsLike: next('apparent_temperature'), gusts: next('wind_gusts_10m'), rain: next('precipitation') },
+        };
+      } catch {
+        /* this place is left out; the others still show */
+      }
+    }),
+  );
+  if (Object.keys(out).length === 0) throw new RequestFailure('invalid', t().errors.incomplete);
+  return out;
+}
+
+async function openMeteoSnapshots(limited: Place[], signal?: AbortSignal): Promise<Record<string, PlaceSnapshot>> {
   const params = new URLSearchParams({
     latitude: limited.map((p) => roundCoord(p.latitude)).join(','),
     longitude: limited.map((p) => roundCoord(p.longitude)).join(','),
@@ -597,7 +692,7 @@ export async function fetchSnapshots(places: Place[], signal?: AbortSignal): Pro
     forecast_days: '1',
     forecast_hours: '12',
   });
-  const json = await getJson(`${FORECAST_URL}?${params}`, signal ? { signal } : {});
+  const json = await getJson(`${FORECAST_URL}?${params}`, signal ? { signal, timeoutMs: 6000 } : { timeoutMs: 6000 });
   const list = Array.isArray(json) ? json : [json];
   const out: Record<string, PlaceSnapshot> = {};
   list.slice(0, limited.length).forEach((entry, index) => {

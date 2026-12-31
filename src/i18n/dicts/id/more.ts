@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Peta hujan',
     needsPlace: 'Peta hujan butuh tempat. Pilih satu di tab Tempat.',
     reading: 'Membaca prakiraan hujan…',
+    radarOnly: 'Prakiraan hujan per jam sedang rehat. Peta menampilkan hujan yang diukur radar.',
     failed: 'Prakiraan hujan gagal dimuat',
     retry: 'Coba lagi',
     pause: 'Jeda',

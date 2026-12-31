@@ -2,7 +2,7 @@ import { sunRisesAndSets } from '@/core/weather/derive.ts';
 import { Sunrise, Sunset } from 'lucide-react';
 import { useId, useMemo } from 'react';
 import { hourAsMeasured, type Analysis } from '@/core/insights/analyze.ts';
-import { iconFor } from '@/core/weather/codes.ts';
+import { iconFor, conditionLabel } from '@/core/weather/codes.ts';
 import type { HourPoint } from '@/core/weather/derive.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { useNav } from '@/state/nav.ts';
@@ -92,7 +92,8 @@ export function HourlyStrip({ a, hours, title, showSun = true }: { a: Analysis; 
             const { hour } = item;
             const now = isNow(hour.time);
             const chance = Math.round(hour.precipProbability / 5) * 5;
-            const label = fill(w.hourly.hourLabel, { time: now ? w.common.now : a.fmt.hour(hour.time), temp: a.fmt.temp(hour.temperature), percent: Math.round(hour.precipProbability) });
+            const unsaid = hour.precipProbability < 0;
+            const label = unsaid ? `${a.fmt.hour(hour.time)}: ${a.fmt.temp(hour.temperature)}, ${conditionLabel(hour.weatherCode, hour.isDay)}` : fill(w.hourly.hourLabel, { time: now ? w.common.now : a.fmt.hour(hour.time), temp: a.fmt.temp(hour.temperature), percent: Math.round(hour.precipProbability) });
             const inside = (
               <>
                 <span dir="auto" className={now && w.common.now.length > 6 ? `${styles.time} ${styles.tight}` : styles.time}>{now ? w.common.now : a.fmt.hour(hour.time)}</span>

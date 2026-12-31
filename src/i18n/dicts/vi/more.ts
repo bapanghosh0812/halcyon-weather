@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Bản đồ mưa',
     needsPlace: 'Bản đồ mưa cần một địa điểm. Chọn trong tab Địa điểm.',
     reading: 'Đang đọc dự báo mưa…',
+    radarOnly: 'Dự báo mưa theo giờ đang tạm nghỉ. Bản đồ hiển thị mưa do radar đo được.',
     failed: 'Không tải được dự báo mưa',
     retry: 'Thử lại',
     pause: 'Tạm dừng',

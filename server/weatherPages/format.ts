@@ -128,7 +128,7 @@ function makeFormat(lang: Lang, countryCode: string, zone: string): PageFormat {
     rain: (value) => (fahrenheit ? inch.format(value / 25.4) : mm.format(value < 10 ? Math.round(value * 10) / 10 : Math.round(value))),
     distance: (value) => km.format(round(miles ? value / 1.609344 : value)),
     height: (value) => height.format(round(fahrenheit ? value * 3.28084 : value)),
-    percent: (value) => percent.format(Math.max(0, Math.min(100, round(value))) / 100),
+    percent: (value) => (value < 0 ? '—' : percent.format(Math.max(0, Math.min(100, round(value))) / 100)),
     number: (value) => integer.format(round(value)),
     hour: (t) => hourFormat.format(t * 1000),
     time: (t) => timeFormat.format(t * 1000),

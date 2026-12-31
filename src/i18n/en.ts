@@ -1499,6 +1499,7 @@ export const en = {
     title: 'Rain map',
     needsPlace: 'The rain map needs a place. Choose one on the Places tab.',
     reading: 'Reading the rain forecast…',
+    radarOnly: 'The hourly rain forecast is resting for now. The map shows the rain that radar measures.',
     failed: 'The rain forecast didn’t load',
     retry: 'Try again',
     pause: 'Pause',

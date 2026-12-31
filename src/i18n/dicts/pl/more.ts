@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Mapa opadów',
     needsPlace: 'Mapa opadów potrzebuje miejsca. Wybierz je w zakładce Miejsca.',
     reading: 'Odczytywanie prognozy opadów…',
+    radarOnly: 'Godzinowa prognoza opadów chwilowo odpoczywa. Mapa pokazuje deszcz zmierzony przez radar.',
     failed: 'Nie udało się wczytać prognozy opadów',
     retry: 'Spróbuj ponownie',
     pause: 'Pauza',

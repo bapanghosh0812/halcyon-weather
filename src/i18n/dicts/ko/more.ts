@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: '강수 지도',
     needsPlace: '강수 지도에는 장소가 필요해요. 장소 탭에서 고르세요.',
     reading: '강수 예보를 읽는 중…',
+    radarOnly: '시간별 비 예보는 잠시 쉬고 있습니다. 지도에는 레이더가 관측한 비가 표시됩니다.',
     failed: '강수 예보를 불러오지 못했어요',
     retry: '다시 시도',
     pause: '일시 정지',

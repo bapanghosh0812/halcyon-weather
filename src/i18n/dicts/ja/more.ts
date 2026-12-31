@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: '雨雲マップ',
     needsPlace: '雨雲マップには地点が必要です。「地点」タブで選んでください。',
     reading: '雨の予報を読み込み中…',
+    radarOnly: '1時間ごとの雨の予報は一時的に休止中です。地図にはレーダーが観測した雨を表示しています。',
     failed: '雨の予報を読み込めませんでした',
     retry: '再試行',
     pause: '一時停止',

@@ -1,7 +1,7 @@
 import { capitalise, fill, inSentence, shortList, t } from '../../i18n/active.ts';
 import { moonAltitude, moonState } from '../astro/moon.ts';
 import { sunAltitude } from '../astro/sun.ts';
-import { isSnow, isStorm, isWet } from '../weather/codes.ts';
+import { isSnow, isStorm, isWet, conditionLabel } from '../weather/codes.ts';
 import type { HourPoint } from '../weather/derive.ts';
 import type { Level } from './comfort.ts';
 import type { AirHour } from './outfit.ts';
@@ -174,7 +174,10 @@ function wet(h: Ctx, weight: number): Factor {
   if (isStorm(h.weatherCode)) return { limiter: 'storm', penalty: 8 + weight * 2, fact: w.storms };
   const chance = Math.round(h.precipProbability);
   const snow = isSnow(h.weatherCode);
-  const penalty = weight * ((chance / 100) * 5 + Math.min(h.precipitation, 5) * 1.2);
+  // Without a chance, rain in the forecast itself counts as likely.
+  const likely = chance < 0 ? (h.precipitation >= 0.2 ? 0.6 : 0) : chance / 100;
+  const penalty = weight * (likely * 5 + Math.min(h.precipitation, 5) * 1.2);
+  if (chance < 0) return { limiter: snow ? 'snow' : 'rain', penalty, fact: h.precipitation >= 0.2 ? conditionLabel(h.weatherCode, true) : w.dry };
   const fact = chance >= 15 || h.precipitation >= 0.2 ? fill(snow ? w.snow : w.rain, { percent: chance }) : w.dry;
   return { limiter: snow ? 'snow' : 'rain', penalty, fact };
 }
@@ -286,6 +289,7 @@ function rainAhead(h: Ctx, f: ActivityFormat): Factor {
   let fact: string;
   if (!h.wetAt) fact = w.noRainDue;
   else if (h.wetAt.time - h.time >= 4 * 3600) fact = fill(w.dryUntil, { time: f.hour(h.wetAt.time) });
+  else if (h.wetAt.chance < 0) fact = h.wetAt.time <= h.time ? conditionLabel(h.weatherCode, true) : fill(w.dryUntil, { time: f.hour(h.wetAt.time) });
   else if (h.wetAt.time <= h.time) fact = fill(w.rainNow, { percent: h.wetAt.chance });
   else fact = fill(w.rainAt, { percent: h.wetAt.chance, time: f.hour(h.wetAt.time) });
   return { limiter: 'rain', penalty, fact };

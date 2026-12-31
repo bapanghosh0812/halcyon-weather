@@ -33,12 +33,20 @@ export function hourSeries(a: Analysis, stretch: readonly HourPoint[], measure: 
   const words = t();
   const w = words.outlook;
   const build = (value: (h: HourPoint) => number, text: (h: HourPoint) => string, note?: (h: HourPoint) => string, second?: (h: HourPoint) => number, color?: (h: HourPoint) => string): ScrubPoint[] =>
-    hours.map((h) => ({ time: h.time, when: when(h.time), value: value(h), text: text(h), note: note?.(h), second: second?.(h), color: color?.(h) }));
+    hours.map((h) => ({ time: h.time, when: when(h.time), value: Math.max(measure === 'temp' ? -Infinity : 0, value(h)), text: text(h), note: note?.(h), second: second?.(h), color: color?.(h) }));
   const top = (points: readonly ScrubPoint[]) => points.reduce((best, p, i) => (p.value > (points[best]?.value ?? -Infinity) ? i : best), 0);
   const highest = (value: (h: HourPoint) => number) => Math.max(...hours.map(value));
 
   switch (measure) {
     case 'rain': {
+      // A source without chances still gives amounts, and those are drawn instead.
+      if (hours.every((h) => h.precipProbability < 0)) {
+        const amounts = build((h) => h.precipitation, (h) => a.fmt.precip(h.precipitation));
+        const most = top(amounts);
+        const max = Math.max(2, highest((h) => h.precipitation));
+        const wet = (amounts[most]?.value ?? 0) >= 0.1;
+        return { points: amounts, peak: most, kind: 'bars', min: 0, max, color: 'var(--rain)', scale: { top: a.fmt.precip(max), bottom: '' }, summary: wet ? `${amounts[most]?.when}: ${amounts[most]?.text}` : words.tiles.rainNone };
+      }
       const points = build((h) => h.precipProbability, (h) => percent(h.precipProbability), (h) => a.fmt.precip(h.precipitation));
       const peak = top(points);
       const chance = points[peak]?.value ?? 0;
@@ -61,7 +69,7 @@ export function hourSeries(a: Analysis, stretch: readonly HourPoint[], measure: 
       return { points, peak: top(points), kind: 'line', min: 0, max, scale: { top: a.fmt.wind(max), bottom: a.fmt.wind(0) }, summary: fill(w.windStrongest, { time: when(gust.time), wind: a.fmt.wind(gust.windGusts) }) };
     }
     case 'uv': {
-      const points = build((h) => h.uvIndex, (h) => String(Math.round(h.uvIndex)), undefined, undefined, (h) => uvColor(h.uvIndex));
+      const points = build((h) => h.uvIndex, (h) => (h.uvIndex < 0 ? '—' : String(Math.round(h.uvIndex))), undefined, undefined, (h) => uvColor(h.uvIndex));
       const peak = top(points);
       const max = Math.max(6, highest((h) => h.uvIndex));
       return { points, peak, kind: 'bars', min: 0, max, scale: { top: String(Math.round(max)), bottom: '' }, summary: fill(w.uvPeaks, { uv: Math.round(points[peak]?.value ?? 0), time: points[peak]?.when ?? '' }) };

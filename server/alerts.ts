@@ -3,6 +3,7 @@ import { activeLang, appLocale, fill, inSentence, joinSentences, t } from '../sr
 import { resolveAqi, scaleForCountry, type AqiReading, type AqiScale, type OfficialAir } from '../src/core/insights/aqi.ts';
 import { alignHourly } from '../src/core/weather/align.ts';
 import { conditionLabel } from '../src/core/weather/codes.ts';
+import { fromMetno, METNO_AGENT, metnoUrl, zoneFor } from '../src/core/weather/metno.ts';
 import type { AirQuality } from '../src/core/weather/model.ts';
 
 /**
@@ -147,6 +148,11 @@ function rainLine(data: AlertData, from: number, to: number, fmt: ReturnType<typ
   const { time, precipProbability } = data.hourly;
   let peak = 0;
   let first: number | null = null;
+  // The backup source gives no chance of rain outside the Nordic area: then the line says nothing of rain rather than guess.
+  if (precipProbability.every((p, i) => p === null || (time[i] ?? 0) < from)) {
+    const wet = data.hourly.precipitation.findIndex((mm, i) => (time[i] ?? 0) >= from && (time[i] ?? 0) < to && (mm ?? 0) >= 0.5);
+    if (wet >= 0) return conditionLabel(data.hourly.weatherCode[wet] ?? 61, true);
+  }
   for (let i = 0; i < time.length; i++) {
     const t = time[i] ?? 0;
     if (t < from || t >= to) continue;
@@ -245,7 +251,7 @@ function rainAlert(input: PlanInput, fmt: ReturnType<typeof clock>): PlannedAler
     for (let i = 0; i < data.hourly.time.length; i++) {
       const t = data.hourly.time[i] ?? 0;
       if (t <= now || t > now + HOUR) continue;
-      if ((data.hourly.precipProbability[i] ?? 0) >= 70 && (data.hourly.precipitation[i] ?? 0) >= 0.5) {
+      if ((data.hourly.precipProbability[i] ?? 100) >= 70 && (data.hourly.precipitation[i] ?? 0) >= 0.5) {
         start = t;
         heavy = (data.hourly.precipitation[i] ?? 0) >= 7.5;
       }
@@ -363,11 +369,11 @@ export function stateChanged(before: AlertState | undefined, after: AlertState):
 
 /* ---------------- Data ---------------- */
 
-async function getJson(url: string, timeoutMs: number): Promise<unknown> {
+async function getJson(url: string, timeoutMs: number, agent?: string): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, { signal: controller.signal, headers: { accept: 'application/json' } });
+    const response = await fetch(url, { signal: controller.signal, headers: { accept: 'application/json', ...(agent ? { 'user-agent': agent } : {}) } });
     return response.ok ? await response.json() : null;
   } catch {
     return null;
@@ -383,6 +389,8 @@ const times = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is n
 export interface AlertSpot {
   latitude: number;
   longitude: number;
+  /** The place's time zone, where the subscription knows it. */
+  timezone?: string;
   /** The nearest official monitor's reading, where there is one. */
   official: OfficialAir | null;
 }
@@ -391,6 +399,20 @@ export interface AlertSpot {
 export const PLACES_PER_CALL = 50;
 
 type Block = Record<string, Record<string, unknown>>;
+
+/** MET Norway answers one place at a time, and a Worker run has 10 ms of CPU: this many places per run. */
+const BACKUP_PLACES = 8;
+
+/** Fills in what Open-Meteo could not give, in the same shape. Zones come from the longitude where the server knows no better. */
+async function backupForecasts(spots: AlertSpot[], list: (Block | null)[]): Promise<void> {
+  await Promise.all(
+    spots.slice(0, BACKUP_PLACES).map(async (spot, i) => {
+      const json = await getJson(metnoUrl(spot.latitude, spot.longitude), 8000, METNO_AGENT);
+      const zone = zoneFor(spot.longitude, spot.timezone);
+      list[i] = json ? (fromMetno(json, spot.latitude, spot.longitude, zone) as unknown as Block | null) : null;
+    }),
+  );
+}
 
 /** One answer per place, in order; Open-Meteo sends a single place without the list around it. */
 const answers = (json: unknown, count: number): (Block | null)[] => {
@@ -414,9 +436,11 @@ export async function loadAlertData(spots: AlertSpot[]): Promise<(AlertData | nu
     '&current=us_aqi,european_aqi&hourly=us_aqi,pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide' +
     '&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=1';
 
-  const [forecasts, airs] = await Promise.all([getJson(forecastUrl, 10_000), getJson(airUrl, 10_000)]);
+  const [forecasts, airs] = await Promise.all([getJson(forecastUrl, 6000), getJson(airUrl, 10_000)]);
   const air = answers(airs, spots.length);
-  return answers(forecasts, spots.length).map((forecast, i) => readAlertData(forecast, air[i] ?? null, spots[i]?.official ?? null));
+  const list = answers(forecasts, spots.length);
+  if (list.every((forecast) => !forecast)) await backupForecasts(spots, list);
+  return list.map((forecast, i) => readAlertData(forecast, air[i] ?? null, spots[i]?.official ?? null));
 }
 
 function readAlertData(f: Block | null, a: Block | null, official: OfficialAir | null): AlertData | null {

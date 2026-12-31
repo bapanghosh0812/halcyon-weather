@@ -8,6 +8,7 @@ import type { handleNotifyRequest as HandleNotifyRequest } from '../server/push.
 import type { handleReportRequest as HandleReportRequest } from '../server/report.ts';
 import type { handleStationRequest as HandleStationRequest } from '../server/station.ts';
 import type { handleRainRequest as HandleRainRequest } from '../server/rain.ts';
+import type * as ForecastModule from '../server/forecast.ts';
 import type * as ClimateModule from '../server/weatherPages/climate.ts';
 import type * as WhereModule from '../server/where.ts';
 import type * as PagesModule from '../server/weatherPages/pages.ts';
@@ -68,6 +69,13 @@ export function aiGatewayDev(): Plugin {
     configureServer(server) {
       const env: Record<string, string> = { ...readProjectEnv(server.config.root, server.config.mode), HALCYON_LOCAL_DEV: 'true' };
 
+      // The Worker's edge cache, in memory: MET Norway asks that answers are not fetched twice.
+      const stored = new Map<string, Response>();
+      const forecastCache = {
+        match: async (url: string) => stored.get(url)?.clone(),
+        put: async (url: string, answer: Response) => void stored.set(url, answer),
+      } as unknown as Cache;
+
       let byPath: Map<string, PagesModule.PublishedPage> | null = null;
 
       // The same host setup the Worker does: mail goes out over Node's TLS.
@@ -124,6 +132,20 @@ export function aiGatewayDev(): Plugin {
         } catch (error) {
           server.config.logger.error(`[pages-dev] ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
           return send(500, 'text/plain', 'See the terminal.');
+        }
+      });
+
+      server.middlewares.use('/api/forecast', async (req, res) => {
+        try {
+          const { handleForecastRequest } = (await server.ssrLoadModule('/server/forecast.ts')) as typeof ForecastModule;
+          const response = await handleForecastRequest(toFetchRequest(req, '/api/forecast'), { cache: forecastCache });
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => res.setHeader(key, value));
+          res.end(await response.text());
+        } catch (error) {
+          server.config.logger.error(`[forecast-dev] ${error instanceof Error ? error.message : String(error)}`);
+          res.statusCode = 500;
+          res.end();
         }
       });
 

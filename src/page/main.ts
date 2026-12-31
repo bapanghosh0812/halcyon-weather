@@ -7,6 +7,8 @@ import type { ClimateDict } from '../../server/weatherPages/i18n/climate/types.t
 import type { PageDict } from '../../server/weatherPages/i18n/types.ts';
 import type { Monitor } from '../../server/weatherPages/indiaAir.ts';
 import { shardOf, type LivePlace, type LiveWatch, type TownRow } from '../../server/weatherPages/live.ts';
+import { openMeteoRests, withBackup } from '../core/weather/fallback.ts';
+import { forecastPath, fromMetno, zoneFor, zoneOfCountry } from '../core/weather/metno.ts';
 import { airUrl, forecastUrl, readAir, readForecast, type PageData } from '../../server/weatherPages/pageData.ts';
 import { liveAir, liveWeather } from '../../server/weatherPages/sections.ts';
 import { liveWatch, readWatch, watchUrl } from '../../server/weatherPages/watchTable.ts';
@@ -45,10 +47,37 @@ const live = document.getElementById('live');
 type Station = StationResponse & { monitors?: Monitor[] };
 
 /** The live sections of a town's page, or null when the forecast can't be had. */
+/** The forecast from our own server's copy of MET Norway, in Open-Meteo's shape. */
+async function metno(latitude: number, longitude: number, cc: string) {
+  const json = await getJson(forecastPath(latitude, longitude), 10_000);
+  return json ? fromMetno(json, latitude, longitude, zoneFor(longitude, zoneOfCountry(cc))) : null;
+}
+
+/** An Open-Meteo answer, or a failure that names its status so a used-up limit is remembered. */
+async function openMeteo(url: string, timeoutMs: number): Promise<unknown> {
+  if (openMeteoRests()) throw Object.assign(new Error('resting'), { status: 429 });
+  const response = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : null });
+  if (!response.ok) throw Object.assign(new Error('unavailable'), { status: response.status });
+  return response.json();
+}
+
+const forecastOf = (place: LivePlace) =>
+  withBackup(
+    async () => {
+      const read = readForecast(await openMeteo(forecastUrl([{ latitude: place.lat, longitude: place.lon }]), 6000));
+      if (!read) throw new Error('unusable');
+      return read;
+    },
+    async () => {
+      const read = readForecast(await metno(place.lat, place.lon, place.cc));
+      if (!read) throw new Error('unavailable');
+      return read;
+    },
+  ).catch(() => null);
+
 async function town(place: LivePlace, t: PageDict): Promise<((s: Station | null) => string | null) | null> {
   const spot = [{ latitude: place.lat, longitude: place.lon }];
-  const [forecastRaw, airRaw] = await Promise.all([getJson(forecastUrl(spot), 12_000), getJson(airUrl(spot), 9000)]);
-  const forecast = readForecast(forecastRaw);
+  const [forecast, airRaw] = await Promise.all([forecastOf(place), openMeteoRests() ? null : getJson(airUrl(spot), 9000)]);
   if (!forecast) return null;
   const air = readAir(airRaw);
   const fetchedAt = Date.now();
@@ -100,7 +129,14 @@ async function runTown(place: LivePlace): Promise<void> {
 async function runWatch(place: LiveWatch): Promise<void> {
   const { t, d } = await words(place.lang);
   const draw = async () => {
-    const weeks = readWatch(await getJson(watchUrl(place.towns), 12_000), place.towns.length);
+    const weeks = await withBackup(
+      async () => {
+        const read = readWatch(await openMeteo(watchUrl(place.towns), 8000), place.towns.length);
+        if (!read) throw new Error('unusable');
+        return read;
+      },
+      async () => readWatch(await Promise.all(place.towns.map((c) => metno(c.lat, c.lon, place.cc))), place.towns.length),
+    ).catch(() => null);
     if (weeks) show(liveWatch(place, weeks, t));
     else failed(place, d, () => void draw());
   };

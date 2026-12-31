@@ -355,6 +355,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     title: 'Mapa de chuva',
     needsPlace: 'O mapa de chuva precisa de um local. Escolha um na aba Locais.',
     reading: 'Lendo a previsão de chuva…',
+    radarOnly: 'A previsão de chuva por hora está em pausa por enquanto. O mapa mostra a chuva medida pelo radar.',
     failed: 'A previsão de chuva não carregou',
     retry: 'Tentar de novo',
     pause: 'Pausar',

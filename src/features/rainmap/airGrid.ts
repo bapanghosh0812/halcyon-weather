@@ -1,5 +1,6 @@
 import { numberSeries, object, safeParse } from '@shared/schema.ts';
-import { getJson, RequestFailure } from '@/core/lib/http.ts';
+import { RequestFailure } from '@/core/lib/http.ts';
+import { openMeteoJson } from '@/core/weather/openMeteo.ts';
 import { GRID_SIZE, gridFor, RAIN_STEPS, type RainGrid } from '@/core/weather/rain.ts';
 import { t } from '@/i18n/active.ts';
 
@@ -29,7 +30,7 @@ export async function fetchAirGrid(latitude: number, longitude: number, stepDeg:
     forecast_hours: String(RAIN_STEPS + 1),
     timeformat: 'unixtime',
   });
-  const json = await getJson(`https://api.open-meteo.com/v1/forecast?${params}`, { timeoutMs: 15_000, ...(signal ? { signal } : {}) });
+  const json = await openMeteoJson(`https://api.open-meteo.com/v1/forecast?${params}`, { timeoutMs: 15_000, ...(signal ? { signal } : {}) });
   const cells = (Array.isArray(json) ? json : [json]).map((cell) => safeParse(cellSchema, cell));
   const times = Array.from({ length: RAIN_STEPS + 2 }, (_, k) => hour + (k - 2) * 3600);
   const read = (name: 'temperature_2m' | 'wind_speed_10m' | 'wind_direction_10m') =>

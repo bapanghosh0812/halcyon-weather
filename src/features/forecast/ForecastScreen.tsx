@@ -50,7 +50,7 @@ export function ForecastScreen() {
         second={
           <>
             <Fortnight a={a} />
-            <FreshnessNote updatedAt={updatedAt} />
+            <FreshnessNote updatedAt={updatedAt} source={a.forecast.source} />
           </>
         }
       />
@@ -90,7 +90,7 @@ function Day({ a, d, position, low, span, wet }: { a: Analysis; d: DayPoint; pos
   const name = position === 0 ? words.common.today : a.clock.weekdayShort(d.time);
   const rainy = d.precipProbMax >= WORTH_SAYING;
   const now = position === 0 ? Math.min(100, Math.max(0, at(a.forecast.current.temperature))) : null;
-  const label = fill(words.outlook.dayLabel, { day: position === 0 ? name : position === 1 ? words.common.tomorrow : a.clock.weekday(d.time), high: a.fmt.temp(d.tempMax), low: a.fmt.temp(d.tempMin), percent: Math.round(d.precipProbMax) });
+  const label = d.precipProbMax < 0 ? `${position === 0 ? name : a.clock.weekday(d.time)}: ${conditionLabel(d.weatherCode, true)}, ${a.fmt.temp(d.tempMax)} / ${a.fmt.temp(d.tempMin)}` : fill(words.outlook.dayLabel, { day: position === 0 ? name : position === 1 ? words.common.tomorrow : a.clock.weekday(d.time), high: a.fmt.temp(d.tempMax), low: a.fmt.temp(d.tempMin), percent: Math.round(d.precipProbMax) });
   // The low stands where the line starts: on the left, or on the right in Arabic, Persian and Urdu.
   const towardsHigh = document.documentElement.dir === 'rtl' ? '270deg' : '90deg';
 

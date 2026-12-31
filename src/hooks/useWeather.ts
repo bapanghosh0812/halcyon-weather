@@ -11,6 +11,8 @@ const MINUTE = 60_000;
 /** Live data: checked every 10 minutes while the app is open, and on return after 5. */
 export const LIVE_INTERVAL = 10 * MINUTE;
 const FRESH_FOR = 5 * MINUTE;
+/** Forecasts and modelled air change about hourly, and every request counts against a shared free limit. */
+const FORECAST_EVERY = 15 * MINUTE;
 
 const coordKey = (place: Place | null) => (place ? [roundCoord(place.latitude), roundCoord(place.longitude)] : ['none']);
 
@@ -31,13 +33,13 @@ export function sameSpot(shownKey: readonly unknown[] | undefined, place: Place 
 /** The live queries of one place, for screens and for questions about another city. */
 export const forecastQuery = (place: Place) => ({
   queryKey: ['forecast', ...coordKey(place)],
-  queryFn: ({ signal }: { signal: AbortSignal }) => fetchForecast(place.latitude, place.longitude, signal),
-  staleTime: FRESH_FOR,
+  queryFn: ({ signal }: { signal: AbortSignal }) => fetchForecast(place.latitude, place.longitude, signal, place.timezone),
+  staleTime: FORECAST_EVERY,
 });
 export const airQuery = (place: Place) => ({
   queryKey: ['air', ...coordKey(place)],
   queryFn: ({ signal }: { signal: AbortSignal }) => fetchAirQuality(place.latitude, place.longitude, signal),
-  staleTime: FRESH_FOR,
+  staleTime: FORECAST_EVERY,
 });
 export const stationQuery = (place: Place) => ({
   queryKey: ['station', place.latitude.toFixed(2), place.longitude.toFixed(2)],
@@ -48,11 +50,11 @@ export const stationQuery = (place: Place) => ({
 export function useForecast(place: Place | null) {
   return useQuery({
     queryKey: ['forecast', ...coordKey(place)],
-    queryFn: ({ signal }) => fetchForecast(place!.latitude, place!.longitude, signal),
+    queryFn: ({ signal }) => fetchForecast(place!.latitude, place!.longitude, signal, place!.timezone),
     enabled: place !== null,
-    staleTime: FRESH_FOR,
+    staleTime: FORECAST_EVERY,
     gcTime: 24 * 60 * MINUTE,
-    refetchInterval: LIVE_INTERVAL,
+    refetchInterval: FORECAST_EVERY,
     refetchIntervalInBackground: false,
     placeholderData: (shown, query) => (sameSpot(query?.queryKey, place) ? shown : undefined),
   });
@@ -63,9 +65,9 @@ export function useAirQuality(place: Place | null) {
     queryKey: ['air', ...coordKey(place)],
     queryFn: ({ signal }) => fetchAirQuality(place!.latitude, place!.longitude, signal),
     enabled: place !== null,
-    staleTime: FRESH_FOR,
+    staleTime: FORECAST_EVERY,
     gcTime: 24 * 60 * MINUTE,
-    refetchInterval: LIVE_INTERVAL,
+    refetchInterval: FORECAST_EVERY,
     refetchIntervalInBackground: false,
     retry: 1,
   });
@@ -115,9 +117,9 @@ export function useSnapshots(places: Place[]) {
     queryKey: ['snapshots', 'v2', ...places.map((p) => `${roundCoord(p.latitude)},${roundCoord(p.longitude)}`).sort()],
     queryFn: ({ signal }) => fetchSnapshots(places, signal),
     enabled: places.length > 0,
-    staleTime: FRESH_FOR,
+    staleTime: FORECAST_EVERY,
     gcTime: 24 * 60 * MINUTE,
-    refetchInterval: LIVE_INTERVAL,
+    refetchInterval: FORECAST_EVERY,
     refetchIntervalInBackground: false,
     placeholderData: keepPreviousData,
   });
