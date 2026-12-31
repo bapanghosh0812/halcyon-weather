@@ -22,9 +22,16 @@ const WORTH_SAYING = 10;
 
 type Item = { type: 'hour'; hour: HourPoint; temp: number } | { type: 'sun'; time: number; rise: boolean; temp: number };
 
+/** The hour we are in shows what is measured now, the same number as the big one above it. */
+const atPresent = (a: Analysis, hour: HourPoint): HourPoint => {
+  if (a.now < hour.time || a.now >= hour.time + 3600) return hour;
+  const { temperature, weatherCode, isDay } = a.forecast.current;
+  return { ...hour, temperature, weatherCode, isDay };
+};
+
 /** The hours in order, with sunrise and sunset standing between the hours they fall into. */
 function withSun(a: Analysis, hours: HourPoint[], showSun: boolean): Item[] {
-  const list: Item[] = hours.map((hour) => ({ type: 'hour', hour, temp: hour.temperature }));
+  const list: Item[] = hours.map((h) => atPresent(a, h)).map((hour) => ({ type: 'hour', hour, temp: hour.temperature }));
   const start = hours[0]?.time;
   if (!showSun || start === undefined || hours.length < 2) return list;
   const end = hours[hours.length - 1]!.time + 3600;
