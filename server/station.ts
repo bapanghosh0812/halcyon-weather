@@ -3,7 +3,7 @@ import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearbyCpcb, nearestCpc
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
 import { cached, within, type Ready } from './lookup.ts';
-import { readMetarSnapshot, refreshMetarForVisitor, reportsInBox } from './metar.ts';
+import { isYoung, readMetarSnapshot, refreshMetarForVisitor, reportsInBox } from './metar.ts';
 import { swicWarnings } from './swic.ts';
 import { recordServerError } from './usage.ts';
 import { describeSachet, inIndia, inUnitedStates, nwsWarnings, readSachetIndex, refreshSachet, refreshSachetForVisitor, sachetNeedsRefresh, warningsAt } from './warnings.ts';
@@ -88,9 +88,12 @@ export async function metarReports(lat: number, lon: number, now = Date.now() / 
   const snapshot = await readMetarSnapshot(now * 1000);
   // Longitude narrows with latitude: the box always reaches 30 km to each side.
   const dLon = d / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
-  const data = snapshot
-    ? reportsInBox(snapshot, lat - d, lon - dLon, lat + d, lon + dLon)
-    : await getJson(`${METAR_URL}?bbox=${[lat - d, lon - d, lat + d, lon + d].map((v) => v.toFixed(3)).join(',')}&format=json&hours=12`, 8000);
+  let data: unknown = snapshot ? reportsInBox(snapshot, lat - d, lon - dLon, lat + d, lon + dLon) : null;
+  // No airport here: there may be one that closed before the table began, and people want to know when it last reported.
+  if (!snapshot || (Array.isArray(data) && data.length === 0 && isYoung(snapshot, now * 1000))) {
+    const asked = await getJson(`${METAR_URL}?bbox=${[lat - d, lon - dLon, lat + d, lon + dLon].map((v) => v.toFixed(3)).join(',')}&format=json&hours=12`, 8000);
+    data = Array.isArray(asked) || !snapshot ? asked : data;
+  }
   if (!Array.isArray(data)) return { ok: false, live: null, latest: null };
 
   let best: StationWeather | null = null;

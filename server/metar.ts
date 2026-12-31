@@ -27,6 +27,8 @@ const MIN_STATIONS = 1000;
 
 export interface MetarSnapshot {
   at: number;
+  /** Since when the table has been kept without a gap: airports that closed before then are not in it. */
+  since?: number;
   /**
    * Lines "id,time,lat,lon,temp,dew,dir,knots,gust,miles,inHg;weather;metres" by whole degree of latitude:
    * the file's own text, so nothing is converted until a place asks.
@@ -89,8 +91,11 @@ export function buildSnapshot(csv: string, previous: MetarSnapshot | null, nowMs
     }
     if (kept) rows[degree] = rows[degree] ? `${rows[degree]}${kept}` : kept.slice(1);
   }
-  return { at: nowMs, rows };
+  return { at: nowMs, since: previous?.since ?? nowMs, rows };
 }
+
+/** Whether the table is too young to know the airports that closed for the night. */
+export const isYoung = (snapshot: MetarSnapshot, nowMs: number): boolean => nowMs - (snapshot.since ?? nowMs) < KEEP_MS;
 
 /** The station's name, or its code when it is not in the list. */
 export function airportName(id: string): string {

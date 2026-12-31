@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMemoryStores } from './blobs.ts';
 import { resetLookups } from './lookup.ts';
-import { airportName, buildSnapshot, parseMetarCsv, readMetarSnapshot, refreshMetarSnapshot, reportsInBox, resetMetarCache } from './metar.ts';
+import { airportName, buildSnapshot, isYoung, parseMetarCsv, readMetarSnapshot, refreshMetarSnapshot, reportsInBox, resetMetarCache } from './metar.ts';
 import { handleRainRequest } from './rain.ts';
 import { metarReports } from './station.ts';
 
@@ -69,5 +69,20 @@ describe('the worldwide airport file', () => {
 
     vi.setSystemTime(NOW + 31 * 60_000);
     expect(await readMetarSnapshot()).toBeNull();
+  });
+
+  it('asks once more for an airport that closed before the table began, and not once the table is old enough', async () => {
+    vi.useFakeTimers({ now: NOW });
+    const packed = async () => new Response(await new Response(new Blob([csv(row('FARR', 50, 10, 5))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    const closed = [{ icaoId: 'VEDG', name: 'Durgapur/Kazi Nazrul Arpt', lat: 23.623, lon: 87.243, obsTime: NOW / 1000 - 3 * 3600, temp: 17 }];
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('cache') ? packed() : (asked.push(String(url)), Response.json(closed)))));
+    await refreshMetarSnapshot();
+    const reports = await metarReports(23.52, 87.31);
+    expect([reports.live, reports.latest?.id, reports.latest?.observedAt]).toEqual([null, 'VEDG', NOW / 1000 - 3 * 3600]);
+    expect(asked).toHaveLength(1);
+    const young = buildSnapshot(csv(), null, NOW) as NonNullable<ReturnType<typeof buildSnapshot>>;
+    expect([isYoung(young, NOW), isYoung({ ...young, since: NOW - 13 * 3600_000 }, NOW)]).toEqual([true, false]);
+    expect(buildSnapshot(csv(), young, NOW + 600_000)?.since).toBe(NOW);
   });
 });
