@@ -229,6 +229,9 @@ function RainMapBody({ a }: { a: Analysis }) {
             ? { headline: `${words.common.now}: ${amountText(mmOf(overhead.data ?? 0), snowing)}`, detail: text.detail }
             : // A satellite only estimates rain, half an hour late: it is quoted with its time and never overrules the rest.
               { headline: text.headline, detail: latest?.kind === 'satellite' && here ? `${stopLabel}: ${amountText(here)}` : nearest.data && outlook?.startsStep !== 0 ? near : text.detail };
+  // The line under the map never contradicts the sentence above it: "no rain" only when radar, picture and forecast agree on it.
+  const radarWetNow = seen === true || (seen !== null && (rain[now] ?? 0) > 0);
+  const radarLine = radarWetNow ? w.radarWet : seen === false && outlook?.startsStep !== 0 ? w.radarDry : describeLive(live.data ?? null, live.isPending, reports, a);
   const airports = useMemo(() => (layer === 'rain' && Math.abs(index - now) <= 1 ? reports.map((r) => ({ latitude: r.latitude, longitude: r.longitude, kind: r.kind, colour: REPORT_COLOURS[r.kind], word: reportText(r) })) : []), [layer, index, now, reports]);
   const label = summary ? fill(w.mapLabel, { time: stopLabel, headline: summary.headline, detail: summary.detail }) : fill(w.mapAround, { place: a.place.name });
   const onFail = useCallback(() => {
@@ -373,7 +376,7 @@ function RainMapBody({ a }: { a: Analysis }) {
             </Button>
           </div>
         ) : null}
-        <p className={styles.live}>{seen !== null ? (seen ? w.radarWet : w.radarDry) : describeLive(live.data ?? null, live.isPending, reports, a)}</p>
+        <p className={styles.live}>{radarLine}</p>
         {streets ? <p className={styles.hint}>{w.tapHint}</p> : null}
         {reports.length ? (
           <>
