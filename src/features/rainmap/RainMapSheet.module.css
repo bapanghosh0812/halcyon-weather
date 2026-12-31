@@ -432,7 +432,7 @@
 
 .ranges button {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 12px;
   color: var(--text-2);

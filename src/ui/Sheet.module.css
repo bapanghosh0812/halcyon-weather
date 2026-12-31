@@ -83,10 +83,18 @@
   flex: none;
   width: 36px;
   height: 36px;
+  position: relative;
   margin-top: 2px;
   border-radius: 50%;
   background: var(--fill-2);
   color: var(--text-2);
+}
+
+/* The circle looks 36 px; a finger gets 44. */
+.close::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .close svg {

@@ -160,11 +160,9 @@ button.result:is(:hover, :active) {
 }
 
 .resultSub {
-  overflow: hidden;
   color: var(--text-2);
   font-size: var(--fs-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .message,
