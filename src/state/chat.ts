@@ -41,6 +41,8 @@ const messageSchema = object({
 
 const chatSchema = object({ messages: array(messageSchema, { max: MAX_KEPT }) });
 
+const disk = validatedStorage(chatSchema);
+
 export const useChat = create<ChatState>()(
   persist(
     (set) => ({
@@ -52,11 +54,14 @@ export const useChat = create<ChatState>()(
     {
       name: 'halcyon.chat',
       version: 1,
-      storage: validatedStorage(chatSchema),
-      partialize: (s) => ({
-        // Never persist a half-streamed answer.
-        messages: s.messages.map((m) => (m.status === 'streaming' ? { ...m, status: 'done' as const } : m)),
-      }),
+      storage: {
+        ...disk,
+        // An answer changes many times a second while it is written: it is saved once, when it is complete.
+        setItem: (name, value) => {
+          if (!value.state.messages.some((m) => m.status === 'streaming')) return disk.setItem(name, value);
+        },
+      },
+      partialize: (s) => ({ messages: s.messages }),
     },
   ),
 );

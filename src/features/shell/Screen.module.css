@@ -21,6 +21,37 @@
   padding: calc(var(--safe-top) + var(--s4)) var(--gutter) calc(var(--tabbar-h) + var(--safe-bottom) + 40px);
 }
 
+/* The parts of a wide screen, one after the other on phones and side by side on computers. */
+.columns,
+.column {
+  display: contents;
+}
+
+@media (min-width: 1000px) {
+  .content {
+    width: min(100%, 640px);
+    margin-inline: auto;
+  }
+
+  .wide .content {
+    width: min(100%, 1120px);
+    padding-top: calc(var(--safe-top) + var(--s6));
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    gap: var(--s6);
+    align-items: start;
+  }
+
+  .column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+}
+
 .pull {
   display: grid;
   place-items: center;

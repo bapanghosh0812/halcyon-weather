@@ -44,8 +44,6 @@
   background: var(--fill-2);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
 }
 
 .quiet {
@@ -91,8 +89,6 @@
 .tone-glass {
   background: var(--fill-2);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
 }
 
 .tone-plain {

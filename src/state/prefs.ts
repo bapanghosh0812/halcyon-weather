@@ -50,10 +50,15 @@ interface PrefsData {
   /** Opt-in push alerts and what was last sent to the server. */
   alerts: AlertsPrefs;
   alertsSynced: string | null;
-  /** When alerts were last asked about, so the reminder comes at most once an hour. */
+  /** When alerts were last offered, so the card on Today comes back at most every two weeks. */
   alertsOfferedAt: number | null;
-  /** The user turned alerts off in Settings: never remind them. */
+  /** How often that card was closed without turning alerts on. */
+  alertsDismissed: number;
+  /** The user turned alerts off in Settings, or closed the card twice: never remind them. */
   alertsOptedOut: boolean;
+  /** When this device first opened Halcyon, and how many visits there were. Nothing is offered on the first one. */
+  firstSeenAt: number | null;
+  visits: number;
   onboarded: boolean;
   seenTips: string[];
   /** When the visitor last chose "Not now" on the install offer. */
@@ -82,9 +87,11 @@ interface PrefsActions {
   setAlerts: (patch: Partial<AlertsPrefs>) => void;
   setAlertsSynced: (key: string | null) => void;
   markAlertsOffered: () => void;
+  dismissAlertsOffer: () => void;
   setAlertsOptedOut: (optedOut: boolean) => void;
   completeOnboarding: () => void;
-  restartOnboarding: () => void;
+  /** Counts this launch as a visit; `sameVisit` when only the page was reloaded. */
+  noteVisit: (sameVisit: boolean, now?: number) => void;
   markTipSeen: (id: string) => void;
   dismissInstall: () => void;
   hideInstallBanner: () => void;
@@ -109,7 +116,10 @@ const defaults = (): PrefsData => ({
   alerts: { enabled: false, briefs: true, rain: true, severe: true, air: true },
   alertsSynced: null,
   alertsOfferedAt: null,
+  alertsDismissed: 0,
   alertsOptedOut: false,
+  firstSeenAt: null,
+  visits: 0,
   onboarded: false,
   seenTips: [],
   installDismissedAt: null,
@@ -146,7 +156,10 @@ const prefsSchema = object({
   alerts: optional(object({ enabled: boolean, briefs: boolean, rain: boolean, severe: boolean, air: boolean })),
   alertsSynced: optional(nullable(string({ max: 400 }))),
   alertsOfferedAt: optional(nullable(number({ min: 0 }))),
+  alertsDismissed: optional(number({ min: 0 })),
   alertsOptedOut: optional(boolean),
+  firstSeenAt: optional(nullable(number({ min: 0 }))),
+  visits: optional(number({ min: 0 })),
   onboarded: boolean,
   seenTips: array(string({ max: 40 }), { max: 50 }),
   installDismissedAt: optional(nullable(number({ min: 0 }))),
@@ -177,9 +190,16 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
       setAlerts: (patch) => set((s) => ({ alerts: { ...s.alerts, ...patch } })),
       setAlertsSynced: (alertsSynced) => set({ alertsSynced }),
       markAlertsOffered: () => set({ alertsOfferedAt: Date.now() }),
-      setAlertsOptedOut: (alertsOptedOut) => set({ alertsOptedOut }),
+      dismissAlertsOffer: () => set((s) => ({ alertsDismissed: s.alertsDismissed + 1, alertsOptedOut: s.alertsOptedOut || s.alertsDismissed + 1 >= 2 })),
+      setAlertsOptedOut: (alertsOptedOut) => set(alertsOptedOut ? { alertsOptedOut } : { alertsOptedOut, alertsDismissed: 0 }),
       completeOnboarding: () => set({ onboarded: true }),
-      restartOnboarding: () => set({ onboarded: false }),
+      noteVisit: (sameVisit, now = Date.now()) =>
+        set((s) => {
+          if (sameVisit && s.visits > 0) return s;
+          // People who used Halcyon before visits were counted are no newcomers.
+          const known = s.visits === 0 && s.onboarded;
+          return { visits: known ? 2 : Math.min(s.visits + 1, 1000), firstSeenAt: s.firstSeenAt ?? (known ? 0 : now) };
+        }),
       dismissInstall: () => set({ installDismissedAt: Date.now() }),
       hideInstallBanner: () => set({ installBannerHiddenAt: Date.now() }),
       setUsageStats: (usageStats) => set({ usageStats }),
@@ -203,7 +223,7 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
         return state;
       },
       storage: validatedStorage(prefsSchema),
-      partialize: ({ language, languageOffered, units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, alertsOfferedAt, alertsOptedOut, onboarded, seenTips, installDismissedAt, installBannerHiddenAt, usageStats, activities }) => ({
+      partialize: ({ language, languageOffered, units, unitsCustomized, theme, aqiScale, accent, sky, motion, haptics, autoLocate, ai, alerts, alertsSynced, alertsOfferedAt, alertsDismissed, alertsOptedOut, firstSeenAt, visits, onboarded, seenTips, installDismissedAt, installBannerHiddenAt, usageStats, activities }) => ({
         language,
         languageOffered,
         units,
@@ -219,7 +239,10 @@ export const usePrefs = create<PrefsData & PrefsActions>()(
         alerts,
         alertsSynced,
         alertsOfferedAt,
+        alertsDismissed,
         alertsOptedOut,
+        firstSeenAt,
+        visits,
         onboarded,
         seenTips,
         installDismissedAt,

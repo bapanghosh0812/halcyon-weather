@@ -34,45 +34,63 @@ function linkSignals(signals: (AbortSignal | undefined)[]): AbortSignal {
 }
 
 /**
+ * Runs a request with a time limit that also covers reading the answer: a
+ * weak connection can deliver the headers and then nothing more.
+ * (AbortSignal.timeout would do, but older phones do not have it.)
+ */
+export async function withTimeLimit<T>(ms: number, work: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(new DOMException('Timed out', 'TimeoutError')), ms);
+  try {
+    return await work(linkSignals([signal, limit.signal]));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * JSON GET with a hard timeout, no credentials and typed failures.
  * Retries are owned by the query layer, so this function stays single-shot.
  */
 export async function getJson(url: string, { signal, timeoutMs = 12_000 }: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<unknown> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(new DOMException('Timed out', 'TimeoutError')), timeoutMs);
+  return withTimeLimit(
+    timeoutMs,
+    async (limited) => {
+      /** Why the request stopped, when it was stopped rather than answered badly. */
+      const stopped = () =>
+        signal?.aborted ? new RequestFailure('aborted', t().errors.aborted) : limited.aborted ? new RequestFailure('timeout', t().errors.timeout) : null;
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-      credentials: 'omit',
-      mode: 'cors',
-      redirect: 'error',
-      referrerPolicy: 'strict-origin-when-cross-origin',
-      signal: linkSignals([signal, timeout.signal]),
-    });
-  } catch {
-    if (timeout.signal.aborted) throw new RequestFailure('timeout', t().errors.timeout);
-    if (signal?.aborted) throw new RequestFailure('aborted', t().errors.aborted);
-    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    throw new RequestFailure('offline', offline ? t().errors.offline : t().errors.unreachable, undefined);
-  } finally {
-    clearTimeout(timer);
-  }
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: 'GET',
+          headers: { accept: 'application/json' },
+          credentials: 'omit',
+          mode: 'cors',
+          redirect: 'error',
+          referrerPolicy: 'strict-origin-when-cross-origin',
+          signal: limited,
+        });
+      } catch {
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        throw stopped() ?? new RequestFailure('offline', offline ? t().errors.offline : t().errors.unreachable, undefined);
+      }
 
-  if (!response.ok) {
-    throw new RequestFailure('http', response.status === 429 ? t().errors.busy : fill(t().errors.httpError, { status: response.status }), response.status);
-  }
+      if (!response.ok) {
+        throw new RequestFailure('http', response.status === 429 ? t().errors.busy : fill(t().errors.httpError, { status: response.status }), response.status);
+      }
 
-  const declared = Number(response.headers.get('content-length') ?? '0');
-  if (declared > MAX_RESPONSE_BYTES) throw new RequestFailure('invalid', t().errors.tooLarge);
+      const declared = Number(response.headers.get('content-length') ?? '0');
+      if (declared > MAX_RESPONSE_BYTES) throw new RequestFailure('invalid', t().errors.tooLarge);
 
-  try {
-    return await response.json();
-  } catch {
-    throw new RequestFailure('invalid', t().errors.unreadable);
-  }
+      try {
+        return (await response.json()) as unknown;
+      } catch {
+        throw stopped() ?? new RequestFailure('invalid', t().errors.unreadable);
+      }
+    },
+    signal,
+  );
 }
 
 export function describeFailure(error: unknown): string {

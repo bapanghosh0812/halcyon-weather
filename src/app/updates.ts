@@ -1,9 +1,11 @@
 import { registerSW } from 'virtual:pwa-register';
 import { create } from 'zustand';
 import { isStandalone } from '@/hooks/useDevice.ts';
+import { fill, t } from '@/i18n/active.ts';
+import { useChat } from '@/state/chat.ts';
 import { toast } from '@/ui/toast-store.ts';
-import { currentFiles, isFirstLaunchAfterUpdate, noteUpdateInstalling } from './versionNotes.ts';
-import { t } from '@/i18n/active.ts';
+import { firstForecast } from './firstForecast.ts';
+import { isFirstLaunchOfVersion } from './versionNotes.ts';
 
 /**
  * Keeps every installed copy of Halcyon on the latest version.
@@ -18,7 +20,10 @@ import { t } from '@/i18n/active.ts';
  *   window for a few seconds or leaving Halcyon untouched for two minutes
  *   counts as leaving it.
  * - Settings offers a manual "Check for updates" that installs at once.
- * - The first launch after every update opens "What's new".
+ * - When another tab or window installed the update, this one follows at its
+ *   own next quiet moment.
+ * - The first launch with a new version number opens "What's new"; smaller
+ *   updates are silent.
  */
 
 export type UpdateStatus = 'idle' | 'checking' | 'available' | 'updating' | 'current' | 'unsupported' | 'error';
@@ -69,6 +74,10 @@ export const useUpdates = create<UpdateState>()(() => ({
 let registration: ServiceWorkerRegistration | undefined;
 let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
 let resumedAt = Date.now();
+/** The last tap, key or scroll in this window. */
+let lastActiveAt = 0;
+/** Another tab already switched to the new version: only a reload is left to do here. */
+let takenOver = false;
 let started = false;
 
 function markChecked(): void {
@@ -97,16 +106,22 @@ function waitForInstalled(reg: ServiceWorkerRegistration, timeoutMs: number): Pr
 }
 
 /**
- * True while switching versions would lose something: a field being typed in,
- * or unsent text in any box (a report, a question, a search). Automatic
- * installs wait for a quieter moment; Settings can still install at once.
+ * True while switching versions would lose something: an answer being written
+ * or read aloud, a field being typed in, or unsent text in any box (a report,
+ * a question, a search). Automatic installs wait for a quieter moment;
+ * Settings can still install at once.
  */
 export function busyHere(doc: Document = document): boolean {
+  if (useChat.getState().messages.some((m) => m.status === 'streaming')) return true;
+  if ('speechSynthesis' in window && window.speechSynthesis.speaking) return true;
   const active = doc.activeElement;
   if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || (active instanceof HTMLElement && active.isContentEditable)) return true;
   const boxes = doc.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input[type="text"], input[type="email"], input[type="search"], input:not([type])');
   return Array.from(boxes).some((box) => box.tabIndex >= 0 && box.value.trim().length > 0);
 }
+
+/** A card or the welcome is open: nothing would be lost, but it must not close under someone's eyes. */
+export const cardOpen = (): boolean => document.querySelector('[role="dialog"]') !== null;
 
 function autoInstallAllowed(): boolean {
   try {
@@ -119,14 +134,18 @@ function autoInstallAllowed(): boolean {
   }
 }
 
+/** An automatic install: only with a version waiting, and never in the middle of something. */
+function installQuietly(): void {
+  if (useUpdates.getState().available && !busyHere() && autoInstallAllowed()) void installUpdate();
+}
+
 /** Installs the waiting version and reloads into it. */
 export async function installUpdate(): Promise<void> {
   if (!updateSW) return;
   useUpdates.setState({ status: 'updating' });
-  try {
-    noteUpdateInstalling(window.localStorage);
-  } catch {
-    /* storage unavailable */
+  if (takenOver) {
+    window.location.reload();
+    return;
   }
   // If the new worker is already in control (another tab took it), a reload is all that is left.
   window.setTimeout(() => window.location.reload(), 6000);
@@ -164,11 +183,23 @@ export async function checkForUpdates({ manual = false } = {}): Promise<UpdateSt
 
 function onNewVersion(): void {
   useUpdates.setState({ available: true, status: 'available' });
-  // Just opened or just came back: install now, before anything is in progress.
-  if ((Date.now() - resumedAt < FRESH_START || document.visibilityState === 'hidden') && !busyHere() && autoInstallAllowed()) void installUpdate();
+  // Just opened or just came back, and nothing touched yet: install now, before anything is in progress.
+  const untouched = Date.now() - resumedAt < FRESH_START && lastActiveAt <= resumedAt;
+  if ((untouched && !cardOpen()) || document.visibilityState === 'hidden') installQuietly();
 }
 
-/** Greets the first launch after every update with a toast and the release notes. */
+/** The new version is in charge of this page: at once when it was asked for here, otherwise when nobody is busy. */
+function onTakenOver(): void {
+  if (useUpdates.getState().status === 'updating') {
+    window.location.reload();
+    return;
+  }
+  takenOver = true;
+  useUpdates.setState({ available: true, status: 'available' });
+  if (document.visibilityState === 'hidden') installQuietly();
+}
+
+/** Greets the first launch with a new version number with a toast and the release notes. */
 function announceNewVersion(onAnnounce: () => void): void {
   let storage: Storage;
   try {
@@ -176,8 +207,8 @@ function announceNewVersion(onAnnounce: () => void): void {
   } catch {
     return;
   }
-  if (isFirstLaunchAfterUpdate(storage, { version: __APP_VERSION__, files: currentFiles() }, isStandalone())) {
-    toast(`Halcyon updated to version ${__APP_VERSION__}`, 'success');
+  if (isFirstLaunchOfVersion(storage, __APP_VERSION__, isStandalone())) {
+    toast(fill(t().install.updatedTo, { version: __APP_VERSION__ }), 'success');
     onAnnounce();
   }
 }
@@ -192,9 +223,19 @@ export function startUpdates(onAnnounce: () => void): void {
     return;
   }
 
+  // A first visit copies the app for offline use: over a megabyte that would compete with the
+  // first forecast on a slow line. With a copy in place already, the check for a new version is immediate.
+  if (navigator.serviceWorker.controller) register();
+  else void firstForecast.then(register);
+
+  watchForQuietMoments();
+}
+
+function register(): void {
   updateSW = registerSW({
     immediate: true,
     onNeedRefresh: onNewVersion,
+    onNeedReload: onTakenOver,
     onOfflineReady() {
       toast(t().install.offlineReady, 'success');
     },
@@ -207,14 +248,16 @@ export function startUpdates(onAnnounce: () => void): void {
       useUpdates.setState({ status: 'unsupported' });
     },
   });
+}
 
+function watchForQuietMoments(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       resumedAt = Date.now();
       void checkForUpdates();
-    } else if (useUpdates.getState().available && !busyHere() && autoInstallAllowed()) {
+    } else {
       // Leaving the app is the quietest moment to switch versions.
-      void installUpdate();
+      installQuietly();
     }
   });
 
@@ -232,18 +275,17 @@ export function startUpdates(onAnnounce: () => void): void {
   window.addEventListener('blur', () => {
     window.clearTimeout(awayTimer);
     awayTimer = window.setTimeout(() => {
-      if (!document.hasFocus() && useUpdates.getState().available && !busyHere() && autoInstallAllowed()) void installUpdate();
+      if (!document.hasFocus()) installQuietly();
     }, AWAY_INSTALL);
   });
   // A window left untouched for a while is also a quiet moment, unless someone is typing.
-  let lastActiveAt = Date.now();
+  const idleSince = Date.now();
   const markActive = () => {
     lastActiveAt = Date.now();
   };
   for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) window.addEventListener(type, markActive, { passive: true, capture: true });
   window.setInterval(() => {
-    if (!useUpdates.getState().available || Date.now() - lastActiveAt < IDLE_INSTALL || busyHere()) return;
-    if (autoInstallAllowed()) void installUpdate();
+    if (Date.now() - Math.max(lastActiveAt, idleSince) >= IDLE_INSTALL && !cardOpen()) installQuietly();
   }, 30_000);
 }
 

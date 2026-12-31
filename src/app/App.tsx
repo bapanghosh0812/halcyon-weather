@@ -1,45 +1,66 @@
-import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { SheetHost } from '@/features/help/SheetHost.tsx';
 import { Onboarding } from '@/features/onboarding/Onboarding.tsx';
 import { OfflineBanner, UpdatePrompt, UpdatingOverlay } from '@/features/shell/SystemBanners.tsx';
 import { AlertSync, useNotificationClicks } from '@/hooks/useAlerts.ts';
-import { startUpdates } from './updates.ts';
+import { useFirstPlace } from './firstPlace.ts';
+import { firstForecast, markFirstForecast } from './firstForecast.ts';
+import { lazyRetry } from './lazyRetry.ts';
+import { PartBoundary } from './PartBoundary.tsx';
+import { busyHere, cardOpen, startUpdates } from './updates.ts';
+import { ScreenSkeleton } from '@/features/shell/States.tsx';
 import { TabBar } from '@/features/shell/TabBar.tsx';
 import { SkyBackdrop } from '@/features/sky/SkyBackdrop.tsx';
 import { TodayScreen } from '@/features/today/TodayScreen.tsx';
-import { isStandalone, useResolvedTheme } from '@/hooks/useDevice.ts';
+import { isInAppBrowser, isStandalone, useResolvedTheme } from '@/hooks/useDevice.ts';
 import { holdPlaceOnOpen, useAutoLocation } from '@/hooks/useLocationSync.ts';
 import { chooseLanguage } from '@/features/settings/chooseLanguage.ts';
 import { LANGS, type Lang } from '@shared/langs.ts';
-import { TABS, useNav, type Tab } from '@/state/nav.ts';
+import { startHistory, TABS, useNav, type Tab } from '@/state/nav.ts';
 import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
+import { knownSinceEarlierDay, takeOffer } from '@/state/visit.ts';
 import { ToastHost } from '@/ui/Toast.tsx';
 import styles from './App.module.css';
-import { WeatherProvider } from './WeatherProvider.tsx';
+import { useWeather, WeatherProvider } from './WeatherProvider.tsx';
 import { useT } from '@/i18n/react.ts';
 
-// Today ships with the app; the other tabs are their own files, fetched after Today is on screen.
+// Today ships with the app; the other tabs are their own files, fetched once the first forecast is here.
 const loadForecast = () => import('@/features/forecast/ForecastScreen.tsx').then((m) => ({ default: m.ForecastScreen }));
 const loadAssistant = () => import('@/features/assistant/AssistantScreen.tsx').then((m) => ({ default: m.AssistantScreen }));
 const loadPlaces = () => import('@/features/places/PlacesScreen.tsx').then((m) => ({ default: m.PlacesScreen }));
 const loadSettings = () => import('@/features/settings/SettingsScreen.tsx').then((m) => ({ default: m.SettingsScreen }));
-const ForecastScreen = lazy(loadForecast);
-const AssistantScreen = lazy(loadAssistant);
-const PlacesScreen = lazy(loadPlaces);
-const SettingsScreen = lazy(loadSettings);
+const ForecastScreen = lazyRetry(loadForecast);
+const AssistantScreen = lazyRetry(loadAssistant);
+const PlacesScreen = lazyRetry(loadPlaces);
+const SettingsScreen = lazyRetry(loadSettings);
 
-/** Once the browser is idle, fetch the other tabs too, so switching to them is instant. */
+/** Once the first forecast is here and the browser is idle, fetch the other tabs too, so switching to them is instant. */
 function usePreloadTabs() {
   useEffect(() => {
-    const run = () => void Promise.all([loadForecast(), loadAssistant(), loadPlaces(), loadSettings()]).catch(() => undefined);
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(run, { timeout: 8000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(run, 3000);
-    return () => clearTimeout(id);
+    let cancelled = false;
+    const run = () => {
+      // One that fails here is asked for again when its tab is opened.
+      if (!cancelled) void Promise.allSettled([loadForecast(), loadAssistant(), loadPlaces(), loadSettings()]);
+    };
+    void firstForecast.then(() => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 5000 });
+      else setTimeout(run, 1000);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+}
+
+/** Tells the downloads that waited for it that the first forecast is on screen. */
+function FirstForecastSignal(): null {
+  const { analysis } = useWeather();
+  const here = analysis !== null;
+  useEffect(() => {
+    if (here) markFirstForecast();
+  }, [here]);
+  return null;
 }
 
 const SCREENS: [Tab, ComponentType][] = [
@@ -61,6 +82,11 @@ function useDocumentPreferences() {
     root.dataset.theme = theme;
     document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme === 'day' ? 'light' : 'dark');
   }, [accent, motion, theme]);
+
+  const title = useT().shell.documentTitle;
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 }
 
 function useHistorySync() {
@@ -79,6 +105,7 @@ function useHistorySync() {
       const clean = (v: string | null) => (v ?? '').replace(/[^\p{L}\p{M}\p{N}\s.,'()-]/gu, '').trim().slice(0, 80) || undefined;
       const places = usePlaces.getState();
       const countryCode = clean(params.get('cc'))?.toUpperCase().slice(0, 2);
+      const firstPlace = !places.gps && places.saved.length === 0;
       places.add({
         id: `ll:${lat.toFixed(3)},${lon.toFixed(3)}`,
         name,
@@ -88,8 +115,8 @@ function useHistorySync() {
         latitude: lat,
         longitude: lon,
       });
-      // Like a first search: units follow the place's country until the user picks their own.
-      if (!places.gps) usePrefs.getState().applyRegionalUnits(countryCode);
+      // Like a first search: units follow the first place's country until the user picks their own.
+      if (firstPlace) usePrefs.getState().applyRegionalUnits(countryCode);
       usePrefs.getState().completeOnboarding();
       holdPlaceOnOpen();
     }
@@ -105,7 +132,7 @@ function useHistorySync() {
         if (!nav.sheets.some((s) => s.kind === 'install')) nav.openSheet({ kind: 'install' });
       }, 800);
     }
-    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+    startHistory();
     if (requested && (TABS as string[]).includes(requested)) useNav.getState().setTab(requested as Tab);
 
     return () => window.removeEventListener('popstate', onPop);
@@ -113,22 +140,33 @@ function useHistorySync() {
 }
 
 const WEEK = 7 * 24 * 60 * 60_000;
+const INSTALL_OFFER_AFTER = 20_000;
 
-/** Greets visitors with the install offer shortly after the app opens in a browser. */
+/**
+ * Offers the installed app to people who came back on another day, once they
+ * have had time to read the weather. First visits only see the banner on
+ * Today, and social apps' built-in browsers cannot install anything.
+ */
 function useInstallOffer() {
   useEffect(() => {
-    if (isStandalone()) return;
+    if (isStandalone() || isInAppBrowser() || !knownSinceEarlierDay()) return;
     const dismissed = usePrefs.getState().installDismissedAt;
     if (dismissed && Date.now() - dismissed < WEEK) return;
-    const timer = window.setTimeout(() => {
-      const nav = useNav.getState();
-      if (!isStandalone() && nav.sheets.length === 0) nav.openSheet({ kind: 'install' });
-    }, 1500);
-    return () => window.clearTimeout(timer);
+    const timer = window.setInterval(() => {
+      const prefs = usePrefs.getState();
+      // Never over the welcome, another card, or something being written: look again later.
+      if (document.visibilityState !== 'visible' || !prefs.onboarded || cardOpen() || busyHere()) return;
+      window.clearInterval(timer);
+      if (isStandalone() || !takeOffer('install')) return;
+      // Counted when it opens: most people close it with Back, which tells the sheet nothing.
+      prefs.dismissInstall();
+      useNav.getState().openSheet({ kind: 'install' });
+    }, INSTALL_OFFER_AFTER);
+    return () => window.clearInterval(timer);
   }, []);
 }
 
-/** Starts the update manager; the first launch after an update shows what changed. */
+/** Starts the update manager; the first launch with a new version number shows what changed. */
 function useAppUpdates() {
   useEffect(() => {
     startUpdates(() => {
@@ -142,7 +180,12 @@ function useAppUpdates() {
 
 export function App() {
   const tab = useNav((s) => s.tab);
-  const onboarded = usePrefs((s) => s.onboarded);
+  const asking = useFirstPlace((s) => s.asking);
+  const welcome = !usePrefs((s) => s.onboarded) && !asking;
+  const tour = useNav((s) => s.tour);
+  // A tab starts working (and asking the server for things) the first time it is opened, then stays as it was left.
+  const [opened, setOpened] = useState<ReadonlySet<Tab>>(() => new Set<Tab>(['today']));
+  if (!opened.has(tab)) setOpened(new Set(opened).add(tab));
   useDocumentPreferences();
   useHistorySync();
   useInstallOffer();
@@ -171,9 +214,13 @@ export function App() {
         <main id="main" tabIndex={-1} className={styles.stage}>
           {SCREENS.map(([id, Screen]) => (
             <div key={id} className={styles.slot} hidden={tab !== id} inert={tab !== id}>
-              <Suspense fallback={null}>
-                <Screen />
-              </Suspense>
+              {opened.has(id) ? (
+                <PartBoundary>
+                  <Suspense fallback={<ScreenSkeleton label={w.tabs[id]} />}>
+                    <Screen />
+                  </Suspense>
+                </PartBoundary>
+              ) : null}
             </div>
           ))}
         </main>
@@ -184,7 +231,8 @@ export function App() {
       <UpdatePrompt />
       <UpdatingOverlay />
       <AlertSync />
-      {onboarded ? null : <Onboarding />}
+      <FirstForecastSignal />
+      {welcome || tour ? <Onboarding /> : null}
     </WeatherProvider>
   );
 }

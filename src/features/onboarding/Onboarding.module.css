@@ -119,11 +119,11 @@
 }
 
 .examples p:nth-child(2) {
-  margin-left: var(--s6);
+  margin-inline-start: var(--s6);
 }
 
 .examples p:nth-child(3) {
-  margin-left: var(--s3);
+  margin-inline-start: var(--s3);
 }
 
 .fine {

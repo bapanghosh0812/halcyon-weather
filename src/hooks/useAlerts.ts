@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { StatusUnavailable, STATUS_QUERY } from '@/core/lib/serverStatus.ts';
-import { alertsSupport, enableAlerts, fetchNotifyStatus, notificationPermission, syncAlerts, type AlertTarget } from '@/core/notify/push.ts';
+import { alertsSupport, disableAlerts, enableAlerts, fetchNotifyStatus, syncAlerts, type AlertTarget } from '@/core/notify/push.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { TABS, useNav, type Tab } from '@/state/nav.ts';
-import { toast } from '@/ui/toast-store.ts';
 import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
-import { activeLang, fill, t } from '@/i18n/active.ts';
+import { isReturning, takeOffer } from '@/state/visit.ts';
+import { activeLang, t } from '@/i18n/active.ts';
+import { deviceLanguage } from '@/i18n/load.ts';
 
 /** Whether this deployment can send alerts, and the key browsers subscribe with. */
 export function useNotifyStatus() {
@@ -83,6 +84,18 @@ export async function turnOnAlerts(knownKey: string | undefined, { all = false }
   }
 }
 
+/** Long enough for a normal connection; a dead one must not hold up a reset. */
+const STOP_WITHIN = 4_000;
+
+/** Switches alerts off here and on the server, e.g. when their place is removed. */
+export async function stopAlerts(): Promise<void> {
+  const prefs = usePrefs.getState();
+  const wereOn = prefs.alerts.enabled;
+  prefs.setAlerts({ enabled: false });
+  prefs.setAlertsSynced(null);
+  if (wereOn) await Promise.race([disableAlerts(), new Promise((resolve) => setTimeout(resolve, STOP_WITHIN))]);
+}
+
 let checkedThisSession = false;
 
 /**
@@ -100,14 +113,32 @@ export function useAlertSync(): void {
 
   useEffect(() => {
     if (!key || !target || !publicKey) return;
-    if (key === usePrefs.getState().alertsSynced && checkedThisSession) return;
-    const timer = window.setTimeout(() => {
-      void syncAlerts(target, publicKey).then((ok) => {
-        checkedThisSession = true;
-        if (ok) usePrefs.getState().setAlertsSynced(key);
-      });
-    }, 2000);
-    return () => window.clearTimeout(timer);
+    let saved = key === usePrefs.getState().alertsSynced && checkedThisSession;
+    let timer: number | undefined;
+    const save = () => {
+      window.clearTimeout(timer);
+      if (saved) return;
+      timer = window.setTimeout(() => {
+        void syncAlerts(target, publicKey).then((ok) => {
+          if (!ok) return;
+          saved = true;
+          checkedThisSession = true;
+          usePrefs.getState().setAlertsSynced(key);
+        });
+      }, 2000);
+    };
+    // A save that failed is tried again when the connection returns, and when the app comes back.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') save();
+    };
+    save();
+    window.addEventListener('online', save);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', save);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
     // `target` is derived from `key`; re-running on `key` alone is intended.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, publicKey]);
@@ -128,98 +159,66 @@ export function useNotificationClicks(): void {
   }, []);
 }
 
-const REMIND_EVERY = 60 * 60_000;
-
-/** The Today reminder shown when the browser won't show its own prompt (blocked or auto-quieted). */
-export const useAlertsReminder = create<{ visible: boolean; setVisible: (visible: boolean) => void }>()((set) => ({
-  visible: false,
-  setVisible: (visible) => set({ visible }),
-}));
-
-/** Chromium browsers (Chrome, Edge, Samsung Internet) may prompt without a tap; Safari and Firefox need one. */
-const promptsWithoutTap = () => typeof navigator !== 'undefined' && 'userAgentData' in navigator;
+const REMIND_EVERY = 14 * 24 * 60 * 60_000;
 
 /**
- * Until alerts are on, asks with the browser's own permission prompt whenever
- * the app opens or comes back to the foreground, at most once an hour.
- * Chrome and Edge show it straight away; Safari and Firefox only allow it
- * from a tap, so there it appears with the first tap in the app. When the
- * browser will not prompt (notifications blocked, or quieted after repeated
- * dismissals) a reminder on Today explains how to turn them on. Allowing
- * turns every alert on. Anyone who switched alerts off in Settings is left alone.
+ * The card on Today that offers alerts. Its "Turn on" button asks for the
+ * permission, so the browser's own question only ever follows a tap. Closing
+ * it without turning alerts on counts as "not now"; the second time as "never".
  */
-export function useAlertsOnOpen(): void {
+export const useAlertsReminder = create<{ visible: boolean; setVisible: (visible: boolean) => void }>()((set, get) => ({
+  visible: false,
+  setVisible: (visible) => {
+    if (get().visible && !visible && !usePrefs.getState().alerts.enabled) usePrefs.getState().dismissAlertsOffer();
+    set({ visible });
+  },
+}));
+
+/** Whether alerts may be offered now: from the second visit on, at most every two weeks, and never after a clear no. */
+export function alertsOfferDue(prefs: Pick<ReturnType<typeof usePrefs.getState>, 'alerts' | 'alertsOptedOut' | 'alertsOfferedAt'>, returning: boolean, now = Date.now()): boolean {
+  if (!returning || prefs.alerts.enabled || prefs.alertsOptedOut) return false;
+  return !prefs.alertsOfferedAt || now - prefs.alertsOfferedAt >= REMIND_EVERY;
+}
+
+/** The offer to switch to the phone's language is on Today; it goes first. */
+const languageOfferShowing = () => {
+  const { language, languageOffered } = usePrefs.getState();
+  const device = deviceLanguage();
+  return !languageOffered && device !== null && device !== language;
+};
+
+/** Offers alerts on Today, a moment after the app opens or comes back to the foreground. */
+export function useAlertsOffer(): void {
   const status = useNotifyStatus();
-  const publicKey = status.data?.enabled ? status.data.publicKey : undefined;
+  const available = status.data?.enabled === true && Boolean(status.data.publicKey);
   const onboarded = usePrefs((s) => s.onboarded);
   const hasPlace = usePlaces((s) => Boolean(s.gps ?? s.saved[0]));
 
   useEffect(() => {
-    if (!publicKey || !onboarded || !hasPlace) return;
-    const events = ['click', 'keydown'] as const;
-    let armed = false;
+    if (!available || !onboarded || !hasPlace) return;
     let timer: number | undefined;
-
-    const disarm = () => {
-      if (!armed) return;
-      armed = false;
-      events.forEach((type) => document.removeEventListener(type, onGesture, true));
-    };
-    // Runs synchronously up to the permission request, so it counts as part of a tap.
-    const request = () => {
-      disarm();
-      usePrefs.getState().markAlertsOffered();
-      const started = Date.now();
-      void turnOnAlerts(publicKey, { all: true }).then((result) => {
-        if (result.ok) {
-          useAlertsReminder.getState().setVisible(false);
-          toast(fill(t().reminder.on, { place: result.placeName }), 'success');
-        } else if (result.reason === 'error') {
-          // Permission was given but the subscription failed: say so instead of failing silently.
-          toast(result.message, 'warning');
-        } else if (result.reason === 'denied' || (result.reason === 'dismissed' && Date.now() - started < 400)) {
-          // Blocked, or answered without showing anything: the browser is holding the prompt back.
-          useAlertsReminder.getState().setVisible(true);
-        }
-      });
-    };
-    function onGesture() {
-      request();
-    }
     const attempt = () => {
-      const prefs = usePrefs.getState();
-      if (prefs.alerts.enabled || prefs.alertsOptedOut || alertsSupport() !== 'supported') return;
-      if (prefs.alertsOfferedAt && Date.now() - prefs.alertsOfferedAt < REMIND_EVERY) return;
-      const permission = notificationPermission();
-      if (permission === 'denied') {
-        prefs.markAlertsOffered();
-        useAlertsReminder.getState().setVisible(true);
-      } else if (permission === 'granted' || promptsWithoutTap()) {
-        request();
-      } else if (!armed) {
-        armed = true;
-        events.forEach((type) => document.addEventListener(type, onGesture, true));
-      }
+      if (!alertsOfferDue(usePrefs.getState(), isReturning()) || alertsSupport() !== 'supported') return;
+      if (languageOfferShowing() || !takeOffer('alerts')) return;
+      usePrefs.getState().markAlertsOffered();
+      useAlertsReminder.getState().setVisible(true);
     };
     const onVisibility = () => {
       window.clearTimeout(timer);
       if (document.visibilityState === 'visible') timer = window.setTimeout(attempt, 1200);
-      else disarm();
     };
-
     timer = window.setTimeout(attempt, 1500);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
-      disarm();
     };
-  }, [publicKey, onboarded, hasPlace]);
+  }, [available, onboarded, hasPlace]);
 }
 
-/** Renders nothing; isolates alert syncing and the permission request so preference changes don't re-render the app shell. */
+/** Renders nothing; isolates alert syncing and the offer so preference changes don't re-render the app shell. */
 export function AlertSync(): null {
   useAlertSync();
-  useAlertsOnOpen();
+  useAlertsOffer();
   return null;
 }

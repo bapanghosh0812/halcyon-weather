@@ -1,4 +1,6 @@
 import { t } from '../../i18n/active.ts';
+import { withTimeLimit } from './http.ts';
+
 /**
  * Status checks for the server features (cloud AI, alerts, reports).
  *
@@ -50,7 +52,12 @@ async function deployedStatus(url: string): Promise<Record<string, unknown> | nu
   return typeof file.vapidPublicKey === 'string' ? { enabled: true, publicKey: file.vapidPublicKey } : null;
 }
 
-export async function readStatus(url: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+/** A status check on a dead connection gives up after this long, and is tried again later. */
+const TIMEOUT_MS = 15_000;
+
+export const readStatus = (url: string, signal?: AbortSignal): Promise<Record<string, unknown>> => withTimeLimit(TIMEOUT_MS, (limited) => checkStatus(url, limited, signal), signal);
+
+async function checkStatus(url: string, limited: AbortSignal, signal?: AbortSignal): Promise<Record<string, unknown>> {
   try {
     const deployed = await deployedStatus(url);
     if (deployed && !signal?.aborted) return deployed;
@@ -61,7 +68,7 @@ export async function readStatus(url: string, signal?: AbortSignal): Promise<Rec
 
   let response: Response;
   try {
-    response = await fetch(url, { headers: { accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store', ...(signal ? { signal } : {}) });
+    response = await fetch(url, { headers: { accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store', signal: limited });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new StatusUnavailable();

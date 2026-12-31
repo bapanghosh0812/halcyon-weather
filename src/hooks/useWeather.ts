@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { fetchAirQuality, fetchForecast, fetchSnapshots, roundCoord, searchPlaces } from '@/core/weather/api.ts';
+import { fetchUsual } from '@/core/weather/usual.ts';
+import { cellOf } from '@shared/map-cells.ts';
 import { fetchStation } from '@/core/weather/station.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { useLang } from '@/i18n/react.ts';
@@ -12,6 +14,37 @@ const FRESH_FOR = 5 * MINUTE;
 
 const coordKey = (place: Place | null) => (place ? [roundCoord(place.latitude), roundCoord(place.longitude)] : ['none']);
 
+/** About 5 km: a refreshed position of the same spot, not another place. */
+const SAME_SPOT = 0.05;
+
+/**
+ * Whether the forecast on screen may stay while the next one loads. Only when
+ * the current location moved a little: another city's numbers must never
+ * appear under a new name.
+ */
+export function sameSpot(shownKey: readonly unknown[] | undefined, place: Place | null): boolean {
+  const [, latitude, longitude] = shownKey ?? [];
+  if (!place || typeof latitude !== 'number' || typeof longitude !== 'number') return false;
+  return Math.abs(latitude - place.latitude) < SAME_SPOT && Math.abs(longitude - place.longitude) < SAME_SPOT;
+}
+
+/** The live queries of one place, for screens and for questions about another city. */
+export const forecastQuery = (place: Place) => ({
+  queryKey: ['forecast', ...coordKey(place)],
+  queryFn: ({ signal }: { signal: AbortSignal }) => fetchForecast(place.latitude, place.longitude, signal),
+  staleTime: FRESH_FOR,
+});
+export const airQuery = (place: Place) => ({
+  queryKey: ['air', ...coordKey(place)],
+  queryFn: ({ signal }: { signal: AbortSignal }) => fetchAirQuality(place.latitude, place.longitude, signal),
+  staleTime: FRESH_FOR,
+});
+export const stationQuery = (place: Place) => ({
+  queryKey: ['station', place.latitude.toFixed(2), place.longitude.toFixed(2)],
+  queryFn: ({ signal }: { signal: AbortSignal }) => fetchStation(place.latitude, place.longitude, signal),
+  staleTime: FRESH_FOR,
+});
+
 export function useForecast(place: Place | null) {
   return useQuery({
     queryKey: ['forecast', ...coordKey(place)],
@@ -21,7 +54,7 @@ export function useForecast(place: Place | null) {
     gcTime: 24 * 60 * MINUTE,
     refetchInterval: LIVE_INTERVAL,
     refetchIntervalInBackground: false,
-    placeholderData: keepPreviousData,
+    placeholderData: (shown, query) => (sameSpot(query?.queryKey, place) ? shown : undefined),
   });
 }
 
@@ -48,6 +81,17 @@ export function useStation(place: Place | null) {
     refetchInterval: LIVE_INTERVAL,
     refetchIntervalInBackground: false,
     retry: 2,
+  });
+}
+
+/** Usual temperatures around a place: averages that never change, so one download lasts. */
+export function useUsual(latitude: number, longitude: number) {
+  return useQuery({
+    queryKey: ['usual', cellOf(latitude, longitude)],
+    queryFn: ({ signal }) => fetchUsual(latitude, longitude, signal),
+    staleTime: 30 * 24 * 60 * MINUTE,
+    gcTime: 30 * 24 * 60 * MINUTE,
+    retry: 1,
   });
 }
 

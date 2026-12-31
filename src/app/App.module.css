@@ -2,6 +2,8 @@
   position: relative;
   z-index: 1;
   width: min(100%, var(--frame));
+  /* Phones whose browser stopped updating before 2022 know only vh. */
+  height: 100vh;
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
@@ -48,13 +50,20 @@
   inset: 0;
 }
 
-/* On large screens the app sits in its own column, floating in the sky. */
-@media (min-width: 720px) {
+/* On tablets the app sits in its own column, floating in the sky. */
+@media (min-width: 720px) and (max-width: 999px) {
   .frame {
     background: var(--fill);
     box-shadow:
       -1px 0 0 var(--hairline),
       1px 0 0 var(--hairline),
       0 0 120px var(--shadow);
+  }
+}
+
+/* On computers it opens up: screens take the width they can use (see Screen.module.css). */
+@media (min-width: 1000px) {
+  .frame {
+    width: 100%;
   }
 }

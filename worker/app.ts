@@ -10,8 +10,8 @@ import { handleRainRequest } from '../server/rain.ts';
 import { handleReportRequest, setAssets, setMailSocket } from '../server/report.ts';
 import { handleStationRequest } from '../server/station.ts';
 import { handleCrash, handlePulse, recordServerError } from '../server/usage.ts';
+import { handleWhere, type ConnectionPlace } from '../server/where.ts';
 import { refreshSachet } from '../server/warnings.ts';
-import { isPageLang } from '../shared/langs.ts';
 import { withSecurityHeaders } from './headers.ts';
 
 /**
@@ -118,7 +118,7 @@ export function placeKey(url: URL, perDegree: number, extra: Record<string, stri
 const problem = (status: number, code: string, message: string, headers: Record<string, string> = {}) =>
   Response.json({ error: { code, message } }, { status, headers: { 'cache-control': 'no-store', ...headers } });
 
-const API_PATHS = new Set(['/api/ai', '/api/station', '/api/rain', '/api/notify', '/api/report', '/api/pulse', '/api/crash']);
+const API_PATHS = new Set(['/api/ai', '/api/station', '/api/rain', '/api/notify', '/api/report', '/api/pulse', '/api/crash', '/api/where']);
 
 /** Whether this connection has used up its minute on one API address. */
 async function overLimit(request: Request, path: string, ip: string, env: WorkerEnv): Promise<boolean> {
@@ -141,7 +141,8 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
   const url = new URL(request.url);
   const path = url.pathname;
   const ip = request.headers.get('cf-connecting-ip') ?? '';
-  const country = (request as Request & { cf?: { country?: string } }).cf?.country;
+  const cf = (request as Request & { cf?: ConnectionPlace & { country?: string } }).cf;
+  const country = cf?.country;
 
   if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
   if (!API_PATHS.has(path)) return problem(404, 'not_found', 'No such API.');
@@ -152,10 +153,8 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
     const answer = (asked: Request) => handleStationRequest(asked, { env: vars, waitUntil: (p) => ctx.waitUntil(p) });
     return placeAnswer(request, placeKey(url, 100, url.searchParams.get('monitors') === '1' ? { monitors: '1' } : {}), ctx, answer);
   }
-  if (path === '/api/rain') {
-    const lang = url.searchParams.get('lang') ?? 'en';
-    return placeAnswer(request, placeKey(url, 4, lang !== 'en' && isPageLang(lang) ? { lang } : {}), ctx, handleRainRequest);
-  }
+  if (path === '/api/rain') return placeAnswer(request, placeKey(url, 4), ctx, handleRainRequest);
+  if (path === '/api/where') return request.method === 'GET' ? handleWhere(cf) : problem(405, 'method_not_allowed', 'Use GET.', { allow: 'GET' });
   if (path === '/api/notify') return handleNotifyRequest(request, { env: vars });
   if (path === '/api/report') return handleReportRequest(request, { env: vars });
   // What is left: /api/pulse and /api/crash.

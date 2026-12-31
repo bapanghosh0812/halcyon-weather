@@ -29,7 +29,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      // The app lives at "/"; an open city page cannot answer the message below.
+      const open = windows.find((client) => {
+        const url = new URL(client.url);
+        return url.origin === self.location.origin && url.pathname === '/';
+      });
       if (open) {
         await open.focus();
         open.postMessage({ type: 'halcyon:open', search: target.search });

@@ -8,6 +8,7 @@ import { Skeleton } from '@/ui/Panel.tsx';
 import styles from './States.module.css';
 import { fill } from '@/i18n/active.ts';
 import { useLang, useT } from '@/i18n/react.ts';
+import { Screen } from './Screen.tsx';
 
 export function NoPlaceState() {
   const { locate, status, message } = useGeolocation();
@@ -87,6 +88,21 @@ export function OutlookSkeleton() {
         <Skeleton key={i} height={46} radius={14} />
       ))}
     </div>
+  );
+}
+
+/** Any other tab while its file downloads. */
+export function ScreenSkeleton({ label }: { label: string }) {
+  return (
+    <Screen label={label}>
+      <div className={styles.skeleton} aria-busy="true" aria-label={label}>
+        <Skeleton width={160} height={34} radius={16} />
+        <Skeleton width={210} height={14} />
+        <Skeleton height={130} radius={24} />
+        <Skeleton height={190} radius={24} />
+        <Skeleton height={130} radius={24} />
+      </div>
+    </Screen>
   );
 }
 

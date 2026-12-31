@@ -4,10 +4,21 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { LazyMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { RequestFailure } from '@/core/lib/http.ts';
+import { motionState } from '@/ui/motionState.ts';
+import { loadWithRetry } from './lazyRetry.ts';
+import { currentFiles } from './versionNotes.ts';
 
-const PERSISTED_QUERIES = new Set(['forecast', 'air', 'snapshots']);
+const PERSISTED_QUERIES = new Set(['forecast', 'air', 'station', 'snapshots']);
 
-const loadMotion = () => import('@/ui/motionFeatures.ts').then((module) => module.default);
+/** Without this file things simply appear instead of moving, so it is worth asking for more than once. */
+const loadMotion = () =>
+  loadWithRetry(() => import('@/ui/motionFeatures.ts'), [1_500, 5_000]).then((module) => {
+    motionState.ready = true;
+    return module.default;
+  });
+
+/** Every build starts a new cache: a saved forecast may not have the shape the new code expects. */
+const BUILD = `${__APP_VERSION__}|${currentFiles()}`;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,7 +58,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       persistOptions={{
         persister,
         maxAge: 24 * 60 * 60_000,
-        buster: __APP_VERSION__,
+        buster: BUILD,
         dehydrateOptions: {
           shouldDehydrateQuery: (query) => query.state.status === 'success' && PERSISTED_QUERIES.has(String(query.queryKey[0])),
         },

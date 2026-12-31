@@ -1,5 +1,6 @@
 import { NOTIFY_ENDPOINT, notifyStatusSchema, type AlertPrefs, type NotifyStatus, type SubscribeRequest } from '@shared/notify-contract.ts';
 import { safeParse } from '@shared/schema.ts';
+import { withTimeLimit } from '@/core/lib/http.ts';
 import { readStatus, StatusUnavailable } from '@/core/lib/serverStatus.ts';
 import { t } from '@/i18n/active.ts';
 
@@ -52,31 +53,35 @@ export interface AlertTarget {
   language?: SubscribeRequest['language'];
 }
 
+const TIME_LIMIT = 20_000;
+
+/** Registers with the server. Fails with the server's own explanation, or an empty message when there is none. */
 async function post(subscription: PushSubscription, target: AlertTarget): Promise<void> {
   const json = subscription.toJSON();
   const body: SubscribeRequest = {
     subscription: { endpoint: subscription.endpoint, expirationTime: subscription.expirationTime, keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' } },
     ...target,
   };
-  const response = await fetch(NOTIFY_ENDPOINT, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    let message = '';
-    try {
+  let problem: string | null = '';
+  try {
+    problem = await withTimeLimit(TIME_LIMIT, async (signal) => {
+      const response = await fetch(NOTIFY_ENDPOINT, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+        signal,
+      });
+      if (response.ok) return null;
       const data = (await response.json()) as { error?: { message?: string } };
-      if (data.error?.message) message = data.error.message;
-    } catch {
-      /* keep the generic message */
-    }
-    throw new Error(message);
+      return data.error?.message ?? '';
+    });
+  } catch {
+    /* no answer, or one that cannot be read: the general message */
   }
+  if (problem !== null) throw new Error(problem);
 }
 
-/** Asks for permission (from a tap), subscribes and registers with the server. */
 function sameKey(a: ArrayBuffer | null | undefined, b: Uint8Array): boolean {
   if (!a) return false;
   const bytes = new Uint8Array(a);
@@ -97,6 +102,7 @@ async function currentSubscription(publicKey: string): Promise<PushSubscription>
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
 }
 
+/** Asks for permission (from a tap), subscribes and registers with the server. */
 export async function enableAlerts(target: AlertTarget, publicKey: string): Promise<void> {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error(permission === 'denied' ? 'denied' : 'dismissed');
@@ -120,16 +126,23 @@ export async function syncAlerts(target: AlertTarget, publicKey: string): Promis
 /** Removes the subscription here and on the server. */
 export async function disableAlerts(): Promise<void> {
   try {
-    const reg = await registration();
-    const subscription = await reg.pushManager.getSubscription();
+    // Not `ready`: without a service worker there is nothing to wait for, and nothing to remove.
+    const reg = await navigator.serviceWorker.getRegistration();
+    const subscription = await reg?.pushManager.getSubscription();
     if (!subscription) return;
-    await fetch(NOTIFY_ENDPOINT, {
-      method: 'DELETE',
-      credentials: 'same-origin',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ endpoint: subscription.endpoint }),
-    }).catch(() => undefined);
-    await subscription.unsubscribe();
+    // Both at once: on a weak connection the browser still stops receiving straight away.
+    const told = withTimeLimit(TIME_LIMIT, (signal) =>
+      fetch(NOTIFY_ENDPOINT, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+        // The page may reload right after this (a reset); the request still has to arrive.
+        keepalive: true,
+        signal,
+      }),
+    ).catch(() => undefined);
+    await Promise.all([subscription.unsubscribe(), told]);
   } catch {
     /* nothing left to remove */
   }

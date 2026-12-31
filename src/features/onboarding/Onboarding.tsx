@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from 'motion/react';
 import { Languages, LocateFixed, Search, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useReducedMotion } from '@/hooks/useDevice.ts';
 import { useGeolocation } from '@/hooks/useGeolocation.ts';
 import { useLocationPermission } from '@/hooks/useLocationSync.ts';
@@ -9,6 +9,7 @@ import { usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { Button } from '@/ui/Button.tsx';
 import { Segmented } from '@/ui/Controls.tsx';
+import { motionState } from '@/ui/motionState.ts';
 import styles from './Onboarding.module.css';
 import { LANG_INFO, LANGS, type Lang } from '@shared/langs.ts';
 import { fill } from '@/i18n/active.ts';
@@ -19,8 +20,14 @@ import { chooseLanguage } from '../settings/chooseLanguage.ts';
 
 const STEPS = 3;
 
+/**
+ * The welcome, and its replay from Settings. The steps live in the
+ * navigation store, so the phone's Back returns to the step before.
+ */
 export function Onboarding() {
-  const [step, setStep] = useState(0);
+  const step = Math.min(useNav((s) => s.welcomeStep), STEPS - 1);
+  const nextStep = useNav((s) => s.nextWelcomeStep);
+  const leave = useNav((s) => s.leaveWelcome);
   const complete = usePrefs((s) => s.completeOnboarding);
   const units = usePrefs((s) => s.units);
   const setUnits = usePrefs((s) => s.setUnits);
@@ -43,9 +50,10 @@ export function Onboarding() {
   const finish = () => {
     if (device) markLanguageOffered();
     complete();
+    leave();
   };
   const rtl = LANG_INFO[lang].rtl === true;
-  const next = () => (step < STEPS - 1 ? setStep(step + 1) : finish());
+  const next = () => (step < STEPS - 1 ? nextStep() : finish());
   const locateAndOpen = async () => {
     const place = await locate();
     if (place) {
@@ -64,7 +72,6 @@ export function Onboarding() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the last step first shows with permission
   }, [step, permission]);
 
-
   return (
     <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={w.label} ref={dialogRef} tabIndex={-1}>
       <div className={styles.top}>
@@ -82,7 +89,7 @@ export function Onboarding() {
         <m.div
           key={step}
           className={styles.step}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, x: rtl ? -24 : 24 }}
+          initial={!motionState.ready ? false : reduced ? { opacity: 0 } : { opacity: 0, x: rtl ? -24 : 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, x: rtl ? 24 : -24 }}
           transition={{ duration: reduced ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}

@@ -8,8 +8,6 @@
   box-shadow:
     var(--glass-highlight),
     inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
 }
 
 .half {
@@ -38,7 +36,7 @@
 }
 
 .titleButton {
-  text-align: left;
+  text-align: start;
 }
 
 .titleButton:hover .title {
@@ -49,7 +47,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-right: -6px;
+  margin-inline-end: -6px;
 }
 
 .action {

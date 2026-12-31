@@ -22,6 +22,7 @@
   display: flex;
   flex-direction: column;
   width: min(100%, var(--frame));
+  max-height: min(88vh, 820px);
   max-height: min(88dvh, 820px);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   background: var(--sheet);
@@ -102,4 +103,23 @@
 .footer {
   padding: var(--s3) var(--s5) calc(var(--s4) + var(--safe-bottom));
   border-top: 1px solid var(--hairline);
+}
+
+/* A sheet still on its way: invisible for the first moment. */
+.waiting {
+  animation: waiting 160ms var(--ease-out) 260ms both;
+}
+
+.waitingBody {
+  display: grid;
+  align-content: start;
+  gap: var(--s4);
+  min-height: 300px;
+  padding-top: var(--s2);
+}
+
+@keyframes waiting {
+  from {
+    opacity: 0;
+  }
 }

@@ -1,11 +1,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
-import { array, nullable, number, object, optional, string } from '@shared/schema.ts';
+import { nullable, number, object, optional, safeParse, string, type Schema } from '@shared/schema.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { validatedStorage } from './storage.ts';
 
 export const MAX_SAVED_PLACES = 12;
+
+/** Marks the place guessed from the internet connection on a first visit. It makes way for the first place the person picks. */
+export const NEAR_PREFIX = 'near:';
+export const isNearGuess = (id: string): boolean => id.startsWith(NEAR_PREFIX);
+const chosen = (saved: Place[]) => saved.filter((p) => !isNearGuess(p.id));
 
 interface PlacesData {
   saved: Place[];
@@ -13,14 +18,19 @@ interface PlacesData {
   activeId: string | null;
   gps: Place | null;
   gpsUpdatedAt: number | null;
+  /** A place opened from a link while the list is full: shown until another one is chosen, never saved. */
+  guest: Place | null;
 }
 
 interface PlacesActions {
+  /** Saves a place and shows it. With a full list it is only shown: nothing saved is ever pushed out. */
   add: (place: Place) => void;
   remove: (id: string) => void;
   move: (id: string, direction: -1 | 1) => void;
   setActive: (id: string) => void;
   setGps: (place: Place) => void;
+  /** The guess was right: from now on it is a saved place like any other. */
+  keepGuess: () => void;
   clear: () => void;
 }
 
@@ -35,12 +45,23 @@ const placeSchema = object({
   timezone: optional(string({ max: 64 })),
 });
 
+/** One place that cannot be read is left out; it never costs the person the rest of the list. */
+const readable = (value: unknown): Place[] => {
+  const result = safeParse(placeSchema, value);
+  return result.ok ? [result.value] : [];
+};
+const savedSchema: Schema<Place[]> = (input) => (Array.isArray(input) ? input.flatMap(readable).slice(0, MAX_SAVED_PLACES) : []);
+const gpsSchema: Schema<Place | null> = (input) => readable(input)[0] ?? null;
+
 const placesSchema = object({
-  saved: array(placeSchema, { max: MAX_SAVED_PLACES }),
+  saved: savedSchema,
   activeId: nullable(string({ max: 40 })),
-  gps: nullable(placeSchema),
+  gps: gpsSchema,
   gpsUpdatedAt: nullable(number({ min: 0 })),
 });
+
+/** Names from map services can be longer than what is read back at the next launch. */
+const trimmed = (place: Place): Place => ({ ...place, name: place.name.slice(0, 120), ...(place.region ? { region: place.region.slice(0, 120) } : {}) });
 
 export const usePlaces = create<PlacesData & PlacesActions>()(
   persist(
@@ -49,10 +70,13 @@ export const usePlaces = create<PlacesData & PlacesActions>()(
       activeId: null,
       gps: null,
       gpsUpdatedAt: null,
+      guest: null,
       add: (place) =>
         set((s) => {
-          if (s.saved.some((p) => p.id === place.id)) return { activeId: place.id };
-          return { saved: [...s.saved, place].slice(-MAX_SAVED_PLACES), activeId: place.id };
+          if (s.saved.some((p) => p.id === place.id)) return { activeId: place.id, guest: null };
+          const saved = chosen(s.saved);
+          if (saved.length >= MAX_SAVED_PLACES) return { activeId: place.id, guest: trimmed(place) };
+          return { saved: [...saved, trimmed(place)], activeId: place.id, guest: null };
         }),
       remove: (id) =>
         set((s) => {
@@ -71,15 +95,32 @@ export const usePlaces = create<PlacesData & PlacesActions>()(
           return { saved };
         }),
       setActive: (id) => set({ activeId: id }),
-      setGps: (place) => set((s) => ({ gps: { ...place, id: 'gps' }, gpsUpdatedAt: Date.now(), activeId: s.activeId ?? 'gps' })),
-      clear: () => set({ saved: [], activeId: null, gps: null, gpsUpdatedAt: null }),
+      setGps: (place) =>
+        set((s) => ({
+          gps: { ...trimmed(place), id: 'gps' },
+          gpsUpdatedAt: Date.now(),
+          saved: chosen(s.saved),
+          activeId: s.activeId === null || isNearGuess(s.activeId) ? 'gps' : s.activeId,
+        })),
+      keepGuess: () =>
+        set((s) => {
+          const settle = (id: string) => (isNearGuess(id) ? `ll:${id.slice(NEAR_PREFIX.length)}` : id);
+          return { saved: s.saved.map((p) => ({ ...p, id: settle(p.id) })), activeId: s.activeId && settle(s.activeId) };
+        }),
+      clear: () => set({ saved: [], activeId: null, gps: null, gpsUpdatedAt: null, guest: null }),
     }),
-    { name: 'halcyon.places', version: 1, storage: validatedStorage(placesSchema) },
+    {
+      name: 'halcyon.places',
+      version: 1,
+      storage: validatedStorage(placesSchema),
+      partialize: ({ saved, activeId, gps, gpsUpdatedAt }) => ({ saved, activeId, gps, gpsUpdatedAt }),
+    },
   ),
 );
 
 export function selectActivePlace(state: PlacesData): Place | null {
   if (state.activeId === 'gps') return state.gps;
+  if (state.guest && state.guest.id === state.activeId) return state.guest;
   return state.saved.find((p) => p.id === state.activeId) ?? state.gps ?? state.saved[0] ?? null;
 }
 

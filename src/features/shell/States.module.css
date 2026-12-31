@@ -2,6 +2,7 @@
   display: grid;
   justify-items: center;
   gap: var(--s3);
+  min-height: 70vh;
   min-height: 70dvh;
   align-content: center;
   padding: var(--s8) var(--s4);

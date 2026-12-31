@@ -8,6 +8,9 @@ export type LocationPermission = 'granted' | 'prompt' | 'denied' | 'unsupported'
 
 const STALE_MS = 15 * 60_000;
 
+/** True when the last known position is too old to call it the current one. */
+export const locationIsStale = (updatedAt: number | null): boolean => !updatedAt || Date.now() - updatedAt >= STALE_MS;
+
 /** Set when the app was opened on a particular place (a city page's link): that place stays on screen. */
 let heldPlace = false;
 
@@ -15,7 +18,6 @@ let heldPlace = false;
 export function holdPlaceOnOpen(): void {
   heldPlace = true;
 }
-const ASKED_KEY = 'halcyon.location-asked';
 
 const geolocationSupported = () => typeof navigator !== 'undefined' && 'geolocation' in navigator && typeof window !== 'undefined' && window.isSecureContext;
 
@@ -50,28 +52,13 @@ export function useLocationPermission(): LocationPermission {
   return state;
 }
 
-function askedThisSession(): boolean {
-  try {
-    return window.sessionStorage.getItem(ASKED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markAsked(): void {
-  try {
-    window.sessionStorage.setItem(ASKED_KEY, '1');
-  } catch {
-    /* ignore */
-  }
-}
-
 /**
  * Shows the weather where the person is, the way a phone's own weather app does:
  * - location allowed: on opening, find the spot and show it straight away,
  *   then keep it fresh whenever the app comes back with a stale fix;
- * - not decided yet: ask the device once per session (the system's own prompt);
- * - blocked or switched off in Settings: leave it to the buttons and search.
+ * - not decided yet, blocked, or switched off in Settings: leave it to the
+ *   buttons and search. The phone's own question only ever follows a tap, so
+ *   someone who chose "Skip" or a city is not asked the same thing again.
  * The "Use my location" and "Locate me" buttons keep working either way.
  */
 export function useAutoLocation(): void {
@@ -94,7 +81,7 @@ export function useAutoLocation(): void {
 
     if (permission === 'granted') {
       const { gps, gpsUpdatedAt, setActive } = usePlaces.getState();
-      const fresh = gps && gpsUpdatedAt && Date.now() - gpsUpdatedAt < STALE_MS;
+      const fresh = gps && !locationIsStale(gpsUpdatedAt);
       const firstLook = !opened.current && !heldPlace;
       opened.current = true;
       if (fresh) {
@@ -102,11 +89,6 @@ export function useAutoLocation(): void {
       } else {
         run(firstLook);
       }
-    } else if (permission === 'prompt' && !askedThisSession()) {
-      // The device shows its own "Allow location?" prompt; once allowed, the spot opens.
-      markAsked();
-      opened.current = true;
-      run(!heldPlace);
     }
   }, [onboarded, enabled, permission, locate]);
 
@@ -114,8 +96,7 @@ export function useAutoLocation(): void {
     if (!onboarded || !enabled || permission !== 'granted') return;
     const onVisible = () => {
       if (document.visibilityState !== 'visible' || busy.current) return;
-      const { gpsUpdatedAt } = usePlaces.getState();
-      if (gpsUpdatedAt && Date.now() - gpsUpdatedAt <= STALE_MS) return;
+      if (!locationIsStale(usePlaces.getState().gpsUpdatedAt)) return;
       busy.current = true;
       // Coming back to the app refreshes the spot without moving away from the place on screen.
       void locate({ activate: false, silent: true }).finally(() => {

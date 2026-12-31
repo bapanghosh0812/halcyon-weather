@@ -86,6 +86,25 @@ describe('limits per connection', () => {
   });
 });
 
+describe('the city of a connection', () => {
+  const where = async (cf?: Record<string, unknown>, method = 'GET') => {
+    const request = new Request(`${SITE}/api/where`, { method });
+    if (cf) Object.defineProperty(request, 'cf', { value: cf });
+    return createWorker().fetch(request, env(), ctx);
+  };
+
+  it('is told to that visitor only, about as exact as a postcode', async () => {
+    const response = await where({ city: 'Kolkata', region: 'West Bengal', country: 'IN', latitude: '22.56263', longitude: '88.36304' });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ place: { name: 'Kolkata', region: 'West Bengal', countryCode: 'IN', latitude: 22.56, longitude: 88.36 } });
+  });
+
+  it('is null when Cloudflare does not know it', async () => {
+    for (const cf of [undefined, {}, { country: 'T1' }, { city: 'X', latitude: 'a', longitude: '1' }]) expect(await (await where(cf)).json()).toEqual({ place: null });
+    expect((await where({}, 'POST')).status).toBe(405);
+  });
+});
+
 describe('the edge cache', () => {
   const key = (query: string, perDegree = 100, extra = {}) => placeKey(new URL(`${SITE}/api/station?${query}`), perDegree, extra);
 
@@ -128,18 +147,18 @@ describe('the edge cache', () => {
       for (let i = 0; i < 20; i++) await get(`/api/station?lat=48.85&lon=2.35&x=${i}`);
       expect(upstream).toHaveBeenCalledTimes(asked);
 
-      // The list of monitors is another answer; unknown languages share the English rain map.
+      // The list of monitors is another answer; the rain reports are the same in every language.
       expect(await (await get('/api/station?lat=48.85&lon=2.35&monitors=1')).json()).toHaveProperty('monitors');
       await get('/api/rain?lat=48.85&lon=2.35');
       const size = cache.size;
       await get('/api/rain?lat=48.86&lon=2.3&lang=zz');
       expect(cache.size).toBe(size);
       await get('/api/rain?lat=48.86&lon=2.3&lang=hi');
-      expect(cache.size).toBe(size + 1);
+      expect(cache.size).toBe(size);
 
       expect((await get('/api/station')).status).toBe(400);
       expect((await get('/api/rain?lat=1')).status).toBe(400);
-      expect(cache.size).toBe(size + 1);
+      expect(cache.size).toBe(size);
     } finally {
       vi.unstubAllGlobals();
     }

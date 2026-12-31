@@ -10,16 +10,31 @@ interface ScreenProps {
   /** Enables pull-to-refresh on touch devices. */
   onRefresh?: () => Promise<unknown>;
   className?: string;
+  /** Uses the width of a computer screen; its parts go into <Columns>. */
+  wide?: boolean;
+}
+
+/** Two groups of cards: one below the other on phones and tablets, side by side on computers. */
+export function Columns({ first, second }: { first: ReactNode; second: ReactNode }) {
+  return (
+    <div className={styles.columns}>
+      <div className={styles.column}>{first}</div>
+      <div className={styles.column}>{second}</div>
+    </div>
+  );
 }
 
 const THRESHOLD = 72;
+/** A pull shows its loader this long at most; what is still on its way simply arrives later. */
+const LONGEST_REFRESH = 15_000;
+const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 /**
  * Scroll container for a tab, with an optional native-feeling pull-to-refresh.
  * While it refreshes, every card marked `data-shimmer` shows the same
  * shimmer as the loading skeletons, so the whole app has one loader.
  */
-export function Screen({ label, children, onRefresh, className }: ScreenProps) {
+export function Screen({ label, children, onRefresh, className, wide = false }: ScreenProps) {
   const ref = useRef<HTMLElement>(null);
   const start = useRef<number | null>(null);
   const armed = useRef(false);
@@ -58,7 +73,7 @@ export function Screen({ label, children, onRefresh, className }: ScreenProps) {
       setRefreshing(true);
       setPull(56);
       try {
-        await Promise.all([onRefresh(), new Promise((resolve) => window.setTimeout(resolve, 700))]);
+        await Promise.all([Promise.race([onRefresh(), wait(LONGEST_REFRESH)]), wait(700)]);
         haptic('success');
       } finally {
         setRefreshing(false);
@@ -72,7 +87,7 @@ export function Screen({ label, children, onRefresh, className }: ScreenProps) {
   return (
     <section
       ref={ref}
-      className={[styles.screen, className ?? ''].join(' ')}
+      className={[styles.screen, wide ? styles.wide : '', className ?? ''].filter(Boolean).join(' ')}
       aria-label={label}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
