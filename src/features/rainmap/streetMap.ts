@@ -260,7 +260,7 @@ export function createStreetMap(setup: MapSetup) {
         [Math.min(lon, longitude), Math.min(spot.latitude, latitude)],
         [Math.max(lon, longitude), Math.max(spot.latitude, latitude)],
       ],
-      { padding: { top: 56, bottom: 92, left: 48, right: 72 }, maxZoom: 11, duration: calm ? 0 : 900 },
+      { padding: { top: 56, bottom: 124, left: 48, right: 72 }, maxZoom: 11, duration: calm ? 0 : 900 },
     );
   }
 
