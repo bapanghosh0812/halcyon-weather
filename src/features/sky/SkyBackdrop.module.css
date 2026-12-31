@@ -147,7 +147,7 @@
 /* Only as strong as this very photograph needs it for 4.5 to 1, and only behind the words. */
 .shade {
   --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.32);
-  background: radial-gradient(ellipse calc(var(--stage-w) * 1.05) 420px at var(--shade-at) 190px, var(--shade) 0 36%, color-mix(in srgb, var(--shade) 72%, #fff) 56%, color-mix(in srgb, var(--shade) 26%, #fff) 80%, #fff 100%);
+  background: radial-gradient(ellipse calc(var(--stage-w) * 1.05) 420px at var(--shade-at) 190px, var(--shade) 0 44%, color-mix(in srgb, var(--shade) 78%, #fff) 60%, color-mix(in srgb, var(--shade) 26%, #fff) 80%, #fff 100%);
   mix-blend-mode: multiply;
 }
 
