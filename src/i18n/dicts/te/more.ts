@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'మంచు',
     clouds: 'మేఘాలు',
     stormRain: 'తుఫాను స్థాయి వర్షం',
-    thunderAt: '{time} సమయంలో మీ దగ్గర ఉరుములతో కూడిన వాన రావచ్చు.',
     radarAt: 'రాడార్, {time}',
     satelliteAt: 'ఉపగ్రహం, {time}',
     forecastAt: 'సూచన, {time}',

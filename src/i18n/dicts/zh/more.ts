@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: '雪',
     clouds: '云',
     stormRain: '风暴级强降雨',
-    thunderAt: '{time}前后您附近可能有雷暴。',
     radarAt: '雷达，{time}',
     satelliteAt: '卫星，{time}',
     forecastAt: '预报，{time}',

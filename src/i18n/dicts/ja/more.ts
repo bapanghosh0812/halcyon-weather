@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: '雪',
     clouds: '雲',
     stormRain: '嵐並みの雨',
-    thunderAt: '{time}頃、近くで雷雨になる可能性があります。',
     radarAt: 'レーダー、{time}',
     satelliteAt: '衛星、{time}',
     forecastAt: '予報、{time}',

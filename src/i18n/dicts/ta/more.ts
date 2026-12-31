@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'பனி',
     clouds: 'மேகம்',
     stormRain: 'புயல் அளவு கனமழை',
-    thunderAt: '{time} மணியளவில் உங்கள் அருகில் இடியுடன் கூடிய மழை வரலாம்.',
     radarAt: 'ரேடார், {time}',
     satelliteAt: 'செயற்கைக்கோள், {time}',
     forecastAt: 'முன்னறிவிப்பு, {time}',

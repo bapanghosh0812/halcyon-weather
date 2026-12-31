@@ -8,7 +8,7 @@ import { useWeather } from '@/app/WeatherProvider.tsx';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { describeFailure } from '@/core/lib/http.ts';
 import { fetchRainFrames, mmOf, nearestRain, NEAREST_REACH_KM, rainCodeAt, SNOW_BIT, WET_CODE, type RainFrame } from '@/core/weather/radar.ts';
-import { amountText, directionName, fetchRainGrid, fetchRainReports, GRID_SIZE, gridFor, isSnowCode, outlookText, project, RAIN_STEPS, readOutlook, reportText, WIDE_STEP_DEG } from '@/core/weather/rain.ts';
+import { amountText, directionName, fetchRainGrid, fetchRainReports, GRID_SIZE, gridFor, isSnowCode, isThunderCode, outlookText, project, RAIN_STEPS, readOutlook, reportText, WIDE_STEP_DEG } from '@/core/weather/rain.ts';
 import { relativeFromNow } from '@/core/weather/time.ts';
 import { unitLabel } from '@/core/weather/units.ts';
 import { useReducedMotion } from '@/hooks/useDevice.ts';
@@ -80,7 +80,7 @@ function RainMapBody({ a }: { a: Analysis }) {
   // The map opens moving, unless motion or data are being spared.
   const [playing, setPlaying] = useState(() => !calm && !savesData());
   const shown = useShown();
-  const started = useRef(false);
+  const [begun, setBegun] = useState(false);
 
   const grid = useQuery({
     queryKey: ['rain-grid', area.latitude, area.longitude, hour],
@@ -128,11 +128,16 @@ function RainMapBody({ a }: { a: Analysis }) {
   });
 
   const { stops, now } = useMemo(() => stopsOf(frames ?? [], grid.data?.times ?? (grid.isError ? [] : Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600))), [frames, grid.data, grid.isError, hour]);
+  // The first pictures are here: the story starts two hours back.
+  if (!begun && playing && frames) {
+    setBegun(true);
+    if (frames.length) setChosen((frames[0] as RainFrame).time);
+  }
   const last = Math.max(0, stops.length - 1);
   const at = chosen === null ? now : stops.findIndex((s) => s.time >= chosen);
   const index = at < 0 ? last : at;
   // With no source at all the line is one empty hour, never nothing.
-  const stop: Stop = stops[index] ?? { time: hour, frame: null, step: 0 };
+  const stop = useMemo<Stop>(() => stops[index] ?? { time: hour, frame: null, step: 0 }, [stops, index, hour]);
 
   const afar = view.reachKm > WIDE_FROM_KM;
   const wide = useQuery({
@@ -157,13 +162,6 @@ function RainMapBody({ a }: { a: Analysis }) {
   const airGrids = useMemo(() => ({ near: afar ? null : (air.data ?? null), wide: afar ? (air.data ?? null) : null }), [afar, air.data]);
 
   /* ---- Playing ---- */
-
-  // The first pictures are here: the story starts two hours back.
-  useEffect(() => {
-    if (started.current || !playing || !frames) return;
-    started.current = true;
-    if (frames.length) setChosen((frames[0] as RainFrame).time);
-  }, [playing, frames]);
 
   useEffect(() => {
     if (!playing || !shown || measured.isPending || (streets && !map)) return;
@@ -231,7 +229,7 @@ function RainMapBody({ a }: { a: Analysis }) {
             ? { headline: `${words.common.now}: ${amountText(mmOf(overhead.data ?? 0), snowing)}`, detail: text.detail }
             : // A satellite only estimates rain, half an hour late: it is quoted with its time and never overrules the rest.
               { headline: text.headline, detail: latest?.kind === 'satellite' && here ? `${stopLabel}: ${amountText(here)}` : nearest.data && outlook?.startsStep !== 0 ? near : text.detail };
-  const airports = useMemo(() => (layer === 'rain' && Math.abs(index - now) <= 1 ? reports.map((r) => ({ latitude: r.latitude, longitude: r.longitude, kind: r.kind, colour: REPORT_COLOURS[r.kind] })) : []), [layer, index, now, reports]);
+  const airports = useMemo(() => (layer === 'rain' && Math.abs(index - now) <= 1 ? reports.map((r) => ({ latitude: r.latitude, longitude: r.longitude, kind: r.kind, colour: REPORT_COLOURS[r.kind], word: reportText(r) })) : []), [layer, index, now, reports]);
   const label = summary ? fill(w.mapLabel, { time: stopLabel, headline: summary.headline, detail: summary.detail }) : fill(w.mapAround, { place: a.place.name });
   const onFail = useCallback(() => {
     setMap(null);
@@ -334,6 +332,7 @@ function RainMapBody({ a }: { a: Analysis }) {
         label={layer !== 'rain' ? `${stopLabel}: ${summary?.headline ?? ''}` : here === null ? stopLabel : `${stopLabel}: ${amountText(here, snowing)}`}
         time={timeOf}
         onPlay={() => setPlaying((p) => !p)}
+        storms={stops.map((s) => layer === 'rain' && s.step !== null && (grid.data?.codes[s.step]?.some((code, i) => isThunderCode(code) && nearPlace(i)) ?? false))}
         onHold={() => setPlaying(false)}
         onPick={(i) => {
           setPlaying(false);
@@ -430,6 +429,8 @@ function RainMapBody({ a }: { a: Analysis }) {
   );
 }
 
+/** The inner five by five of the grid: within some 65 km of the place. */
+const nearPlace = (i: number) => Math.abs((i % GRID_SIZE) - (GRID_SIZE - 1) / 2) <= 2 && Math.abs(Math.floor(i / GRID_SIZE) - (GRID_SIZE - 1) / 2) <= 2;
 const NO_FRAMES: RainFrame[] = [];
 const NO_RAIN: null[] = [];
 /** The grid's point at the place itself. */

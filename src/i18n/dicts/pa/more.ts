@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'ਬਰਫ਼',
     clouds: 'ਬੱਦਲ',
     stormRain: 'ਤੂਫ਼ਾਨੀ ਤੇਜ਼ ਮੀਂਹ',
-    thunderAt: '{time} ਦੇ ਆਸ-ਪਾਸ ਤੁਹਾਡੇ ਨੇੜੇ ਗਰਜ ਵਾਲਾ ਤੂਫ਼ਾਨ ਆ ਸਕਦਾ ਹੈ।',
     radarAt: 'ਰਡਾਰ, {time}',
     satelliteAt: 'ਸੈਟੇਲਾਈਟ, {time}',
     forecastAt: 'ਪੂਰਵ-ਅਨੁਮਾਨ, {time}',

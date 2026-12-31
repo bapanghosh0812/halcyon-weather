@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'Kar',
     clouds: 'Bulut',
     stormRain: 'Fırtına şiddetinde yağmur',
-    thunderAt: '{time} sularında yakınınızda gök gürültülü fırtına olabilir.',
     radarAt: 'Radar, {time}',
     satelliteAt: 'Uydu, {time}',
     forecastAt: 'Tahmin, {time}',

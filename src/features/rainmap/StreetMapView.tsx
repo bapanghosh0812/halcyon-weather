@@ -8,7 +8,7 @@ import { useLang, useT } from '@/i18n/react.ts';
 import type { AirGrid } from './airGrid.ts';
 import type { LayerId } from './field.ts';
 import { fetchStreets } from './loadStreets.ts';
-import type { Spot, StreetMap } from './streetMap.ts';
+import type { Airport, Spot, StreetMap } from './streetMap.ts';
 import type { Stop } from './stops.ts';
 import styles from './RainMapSheet.module.css';
 
@@ -22,7 +22,7 @@ export interface StreetMapProps {
   wide: RainGrid | null;
   layer: LayerId;
   air: { near: AirGrid | null; wide: AirGrid | null };
-  airports: { latitude: number; longitude: number; colour: string }[];
+  airports: Airport[];
   km: number;
   shareTouch: boolean;
   label: string;
@@ -78,6 +78,7 @@ export function StreetMapView(props: StreetMapProps) {
           words: { title: now.label, twoFingers: words.rainMap.twoFingers },
           marker: element(styles.marker),
           pin: element(styles.pin),
+          pulse: () => element(styles.stormPulse),
           degrees: (celsius) => latest.current.a.fmt.temp(celsius),
           speed: (kmh) => latest.current.a.fmt.wind(kmh).replace(/\s.*$/, ''),
           onReady: () => setReady(true),

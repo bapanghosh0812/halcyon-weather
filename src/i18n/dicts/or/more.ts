@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'ତୁଷାର',
     clouds: 'ମେଘ',
     stormRain: 'ଝଡ଼ ଭଳି ପ୍ରବଳ ବର୍ଷା',
-    thunderAt: '{time} ବେଳକୁ ଆପଣଙ୍କ ପାଖରେ ଘଡ଼ଘଡ଼ି ସହ ଝଡ଼ ହୋଇପାରେ।',
     radarAt: 'ରାଡାର, {time}',
     satelliteAt: 'ଉପଗ୍ରହ, {time}',
     forecastAt: 'ପୂର୍ବାନୁମାନ, {time}',

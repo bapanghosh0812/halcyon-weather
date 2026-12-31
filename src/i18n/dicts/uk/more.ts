@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'Сніг',
     clouds: 'Хмари',
     stormRain: 'Злива грозової сили',
-    thunderAt: 'Близько {time} поруч із вами можлива гроза.',
     radarAt: 'Радар, {time}',
     satelliteAt: 'Супутник, {time}',
     forecastAt: 'Прогноз, {time}',

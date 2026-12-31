@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play, Zap } from 'lucide-react';
 import { useT } from '@/i18n/react.ts';
 import type { Stop } from './stops.ts';
 import styles from './RainMapSheet.module.css';
@@ -21,6 +21,7 @@ export function Timeline({
   onPlay,
   onPick,
   onHold,
+  storms,
 }: {
   stops: readonly Stop[];
   now: number;
@@ -41,6 +42,8 @@ export function Timeline({
   onPick: (index: number) => void;
   /** A finger on the slider pauses at once. */
   onHold: () => void;
+  /** Whether the forecast expects thunder around the place at each stop. */
+  storms: readonly boolean[];
 }) {
   const words = useT();
   const w = words.rainMap;
@@ -71,6 +74,7 @@ export function Timeline({
           <span className={styles.past} style={{ width: at(now) }} />
           <span className={styles.ahead} style={{ left: at(now) }} />
           {rain.map((mm, i) => (mm && mm >= 0.1 ? <span key={(stops[i] as Stop).time} className={styles.bar} data-ahead={i > now || undefined} style={{ left: at(i), height: `${barHeight(mm) * 100}%` }} /> : null))}
+          {storms.map((storm, i) => (storm ? <Zap key={(stops[i] as Stop).time} className={styles.storm} style={{ left: at(i) }} /> : null))}
           <span className={styles.nowLine} style={{ left: at(now) }} />
         </div>
         <input type="range" min={0} max={last} step={1} value={index} aria-label={w.hourShown} aria-valuetext={label} onPointerDown={onHold} onChange={(e) => onPick(Number(e.target.value))} />

@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'برف',
     clouds: 'بادل',
     stormRain: 'طوفانی تیز بارش',
-    thunderAt: '{time} کے قریب آپ کے پاس گرج چمک والا طوفان آ سکتا ہے۔',
     radarAt: 'ریڈار، {time}',
     satelliteAt: 'سیٹلائٹ، {time}',
     forecastAt: 'پیش گوئی، {time}',

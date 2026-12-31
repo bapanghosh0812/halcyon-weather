@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: '눈',
     clouds: '구름',
     stormRain: '폭풍급 비',
-    thunderAt: '{time}쯤 가까운 곳에 뇌우가 올 수 있습니다.',
     radarAt: '레이더, {time}',
     satelliteAt: '위성, {time}',
     forecastAt: '예보, {time}',

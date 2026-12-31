@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'હિમ',
     clouds: 'વાદળ',
     stormRain: 'તોફાન જેવો ભારે વરસાદ',
-    thunderAt: '{time} આસપાસ તમારી નજીક ગાજવીજ સાથે વાવાઝોડું શક્ય છે.',
     radarAt: 'રડાર, {time}',
     satelliteAt: 'સેટેલાઇટ, {time}',
     forecastAt: 'આગાહી, {time}',

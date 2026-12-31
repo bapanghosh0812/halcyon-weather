@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'ثلج',
     clouds: 'الغيوم',
     stormRain: 'مطر بقوة العاصفة',
-    thunderAt: 'قد تحدث عاصفة رعدية بالقرب منك حوالي {time}.',
     radarAt: 'الرادار، {time}',
     satelliteAt: 'القمر الصناعي، {time}',
     forecastAt: 'التوقعات، {time}',

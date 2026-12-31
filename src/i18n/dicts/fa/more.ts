@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'برف',
     clouds: 'ابر',
     stormRain: 'بارش در حد توفان',
-    thunderAt: 'حدود {time} احتمال توفان تندری در نزدیکی شما هست.',
     radarAt: 'رادار، {time}',
     satelliteAt: 'ماهواره، {time}',
     forecastAt: 'پیش‌بینی، {time}',

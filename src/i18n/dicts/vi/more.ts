@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'Tuyết',
     clouds: 'Mây',
     stormRain: 'Mưa cỡ dông bão',
-    thunderAt: 'Có thể có dông gần bạn vào khoảng {time}.',
     radarAt: 'Radar, {time}',
     satelliteAt: 'Vệ tinh, {time}',
     forecastAt: 'Dự báo, {time}',

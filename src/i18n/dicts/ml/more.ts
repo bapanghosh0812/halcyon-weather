@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'മഞ്ഞ്',
     clouds: 'മേഘം',
     stormRain: 'കൊടുങ്കാറ്റിനൊത്ത കനത്ത മഴ',
-    thunderAt: '{time} ഓടെ നിങ്ങളുടെ അടുത്ത് ഇടിമിന്നലോടുകൂടിയ മഴയ്ക്ക് സാധ്യത.',
     radarAt: 'റഡാർ, {time}',
     satelliteAt: 'ഉപഗ്രഹം, {time}',
     forecastAt: 'പ്രവചനം, {time}',

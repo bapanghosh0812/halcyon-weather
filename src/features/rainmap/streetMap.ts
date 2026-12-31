@@ -1,3 +1,4 @@
+import type { RainKind } from '@shared/rain-contract.ts';
 import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Lang } from '@shared/langs.ts';
@@ -45,6 +46,8 @@ export interface MapSetup {
   words: { title: string; twoFingers: string };
   marker: HTMLElement;
   pin: HTMLElement;
+  /** Makes the ring around an airport with a thunderstorm. */
+  pulse: () => HTMLElement;
   degrees: (celsius: number) => string;
   speed: (kmh: number) => string;
   onReady: () => void;
@@ -85,6 +88,60 @@ const outline = (ctx: CanvasRenderingContext2D, line: [number, number][], fill: 
   ctx.fillStyle = fill;
   ctx.fill();
 };
+export interface Airport {
+  latitude: number;
+  longitude: number;
+  kind: RainKind;
+  colour: string;
+  /** What the airport reports, in words. */
+  word: string;
+}
+
+/** The small white sign inside each kind's disc. */
+const GLYPHS: Record<RainKind, (ctx: CanvasRenderingContext2D) => void> = {
+  thunder: (ctx) => shape(ctx, BOLT.map(([x, y]) => [x * 0.75, y * 0.75])),
+  hail: (ctx) => dots(ctx, 4.5, [[-6, 4], [6, 4], [0, -6]]),
+  snow: (ctx) => strokes(ctx, [[0, -11, 0, 11], [-10, -6, 10, 6], [-10, 6, 10, -6]]),
+  rain: (ctx) => strokes(ctx, [[-5, -9, -9, 9], [3, -9, -1, 9], [11, -9, 7, 9]]),
+  showers: (ctx) => strokes(ctx, [[-1, -9, -5, 9], [8, -9, 4, 9]]),
+  drizzle: (ctx) => dots(ctx, 2.8, [[-7, -3], [2, -7], [-1, 6], [8, 2]]),
+  dry: () => undefined,
+};
+function shape(ctx: CanvasRenderingContext2D, line: number[][]): void {
+  ctx.beginPath();
+  line.forEach(([x, y]) => ctx.lineTo(x!, y!));
+  ctx.fill();
+}
+function dots(ctx: CanvasRenderingContext2D, radius: number, at: [number, number][]): void {
+  for (const [x, y] of at) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
+function strokes(ctx: CanvasRenderingContext2D, lines: [number, number, number, number][]): void {
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const [x, y, to, up] of lines) {
+    ctx.moveTo(x, y);
+    ctx.lineTo(to, up);
+  }
+  ctx.stroke();
+}
+const airportSign = (kind: RainKind, colour: string) =>
+  sign((ctx) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, kind === 'dry' ? 9 : 19, 0, 2 * Math.PI);
+    ctx.fillStyle = colour;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle = '#ffffff';
+    GLYPHS[kind](ctx);
+  });
+
 const BOLT: [number, number][] = [[4, -18], [-11, 3], [-1, 3], [-5, 18], [11, -4], [1, -4]];
 const ARROW: [number, number][] = [[0, -17], [10, 1], [3, -1], [3, 16], [-3, 16], [-3, -1], [-10, 1]];
 
@@ -103,6 +160,7 @@ export function createStreetMap(setup: MapSetup) {
   let air: { near: AirGrid | null; wide: AirGrid | null } = { near: null, wide: null };
   let ringSet = '';
   let markSet = '';
+  const rings: Marker[] = [];
   let ready = false;
   let gone = false;
   let flow = 0;
@@ -396,8 +454,16 @@ export function createStreetMap(setup: MapSetup) {
       air = grids;
       onMove(true);
     },
-    setAirports(spots: { latitude: number; longitude: number; colour: string }[]): void {
-      const put = () => draw('airports', spots.map((s) => point(s.longitude, s.latitude, { colour: s.colour })));
+    setAirports(spots: Airport[]): void {
+      for (const ring of rings.splice(0)) ring.remove();
+      for (const s of spots) if (s.kind === 'thunder') rings.push(new Marker({ element: setup.pulse() }).setLngLat([s.longitude, s.latitude]).addTo(map));
+      const put = () => {
+        for (const s of spots) {
+          const image = map.hasImage(`wx-${s.kind}`) ? null : airportSign(s.kind, s.colour);
+          if (image) map.addImage(`wx-${s.kind}`, image, { pixelRatio: 2.4 });
+        }
+        draw('airports', spots.map((s) => point(s.longitude, s.latitude, { icon: `wx-${s.kind}`, word: s.kind === 'dry' ? '' : s.word })));
+      };
       if (map.getSource('airports')) put();
       else void map.once('style.load', put);
     },

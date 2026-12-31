@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'Salju',
     clouds: 'Awan',
     stormRain: 'Hujan sekuat badai',
-    thunderAt: 'Badai petir mungkin terjadi di dekat Anda sekitar {time}.',
     radarAt: 'Radar, {time}',
     satelliteAt: 'Satelit, {time}',
     forecastAt: 'Prakiraan, {time}',

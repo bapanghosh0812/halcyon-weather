@@ -379,7 +379,6 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     snow: 'หิมะ',
     clouds: 'เมฆ',
     stormRain: 'ฝนแรงระดับพายุ',
-    thunderAt: 'อาจมีพายุฝนฟ้าคะนองใกล้คุณราว {time}',
     radarAt: 'เรดาร์ {time}',
     satelliteAt: 'ดาวเทียม {time}',
     forecastAt: 'พยากรณ์ {time}',

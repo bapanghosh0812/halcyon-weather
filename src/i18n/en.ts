@@ -1522,7 +1522,6 @@ export const en = {
     snow: 'Snow',
     clouds: 'Clouds',
     stormRain: 'Storm-strength rain',
-    thunderAt: 'Thunderstorm possible near you around {time}.',
     radarAt: 'Radar, {time}',
     satelliteAt: 'Satellite, {time}',
     forecastAt: 'Forecast, {time}',
