@@ -24,6 +24,9 @@ export interface Field {
 export type Rgba = [number, number, number, number];
 export type Ramp = [value: number, colour: Rgba][];
 
+/** What 50 dBZ means in millimetres an hour; echoes this strong are typical of thunderstorms. */
+export const STORM_MM = 48;
+
 /** Millimetres per hour → colour: blues up to moderate rain, then yellow, orange and red, as on a radar screen. */
 export const RAIN_RAMP: Ramp = [
   [0.16, [112, 198, 250, 0.34]],
@@ -35,7 +38,9 @@ export const RAIN_RAMP: Ramp = [
   [11, [255, 164, 46, 0.93]],
   [22, [248, 84, 50, 0.94]],
   [45, [196, 26, 82, 0.95]],
-  [80, [142, 22, 138, 0.95]],
+  // About 50 dBZ and more, the heart of a storm cell: a step of its own.
+  [STORM_MM, [224, 64, 232, 0.97]],
+  [80, [142, 22, 138, 0.97]],
 ];
 
 /** Snow on its own lavender scale, so it reads apart from rain on light and dark maps alike. */
@@ -116,6 +121,14 @@ export function lookup(layer: LayerId): Uint8Array {
       if (colour) out.set([colour[0], colour[1], colour[2], colour[3] * 255].map(Math.round), (row * 256 + level) * 4);
     }
   }
+  return out;
+}
+
+/** Clouds: a pale veil, never a colour of the rain scale; darker on the light map so that it shows. */
+export function cloudColours(theme: 'day' | 'night'): Uint8Array {
+  const [r, g, b, most] = theme === 'night' ? [205, 214, 232, 0.5] : [112, 122, 146, 0.5];
+  const out = new Uint8Array(512 * 4);
+  for (let i = 0; i < 512; i++) out.set([r, g, b, Math.round((255 * most * Math.min(252, i % 256)) / 252)] as number[], i * 4);
   return out;
 }
 

@@ -18,7 +18,8 @@ export const SATELLITE_MAX_ZOOM = 6;
 export interface RainFrame {
   /** Unix seconds. */
   time: number;
-  kind: 'radar' | 'satellite';
+  /** Cloud pictures: 'cloud' is EUMETSAT's grey infrared, 'gibs' NASA's coloured one. */
+  kind: 'radar' | 'satellite' | 'cloud' | 'gibs';
   maxZoom: number;
   /** Pixels per side of its pictures. */
   size: number;
@@ -54,6 +55,53 @@ function satelliteFor(latitude: number, longitude: number): { layer: string; eve
 }
 
 /** Two hours of satellite rain, oldest first; empty where no satellite of theirs looks. */
+/** A tile of one of EUMETSAT's layers at one moment. */
+const wms = (layer: string, time: number) => (z: number, x: number, y: number) => {
+  const size = (2 * HALF_WORLD) / 2 ** z;
+  const west = -HALF_WORLD + x * size;
+  const north = HALF_WORLD - y * size;
+  const params = new URLSearchParams({
+    service: 'WMS',
+    version: '1.3.0',
+    request: 'GetMap',
+    layers: layer,
+    styles: '',
+    crs: 'EPSG:3857',
+    bbox: [west, north - size, west + size, north].map((v) => v.toFixed(2)).join(','),
+    width: '256',
+    height: '256',
+    format: 'image/png',
+    transparent: 'true',
+    time: new Date(time * 1000).toISOString().replace('.000', ''),
+  });
+  return `${SATELLITE}?${params}`;
+};
+
+/** Which satellite sees the clouds here, how often it looks and how long its picture takes to appear. */
+function cloudSource(latitude: number, longitude: number): { layer: string; gibs: boolean; every: number; delay: number } {
+  const eumetsat = (layer: string, every = 900, delay = 1800) => ({ layer, gibs: false, every, delay });
+  const nasa = (name: string) => ({ layer: `${name}_Band13_Clean_Infrared`, gibs: true, every: 600, delay: 2400 });
+  if (Math.abs(latitude) > 68) return eumetsat('mumi:worldcloudmap_ir108', 10_800, 14_400);
+  if (longitude >= -37 && longitude <= 22) return eumetsat('msg_fes:ir108');
+  if (longitude > 22 && longitude <= 100) return eumetsat('msg_iodc:ir108');
+  if (longitude > 100 || longitude < -170) return nasa('Himawari_AHI');
+  return nasa(longitude < -106 ? 'GOES-West_ABI' : 'GOES-East_ABI');
+}
+
+/** The cloud picture of a moment, or the newest there is if that one is not out yet. */
+export function cloudFrame(latitude: number, longitude: number, time: number, now = Date.now() / 1000): RainFrame {
+  const { layer, gibs, every, delay } = cloudSource(latitude, longitude);
+  const at = Math.floor(Math.min(time, now - delay) / every) * every;
+  const stamp = new Date(at * 1000).toISOString().replace('.000', '');
+  return {
+    time: at,
+    kind: gibs ? 'gibs' : 'cloud',
+    maxZoom: 5,
+    size: 256,
+    tile: gibs ? (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${layer}/default/${stamp}/GoogleMapsCompatible_Level6/${z}/${y}/${x}.png` : wms(layer, at),
+  };
+}
+
 export function satelliteFrames(latitude: number, longitude: number, now = Date.now() / 1000): RainFrame[] {
   const source = satelliteFor(latitude, longitude);
   if (!source) return [];
@@ -61,32 +109,12 @@ export function satelliteFrames(latitude: number, longitude: number, now = Date.
   const count = Math.round(7200 / source.every);
   return Array.from({ length: count + 1 }, (_, i) => {
     const time = last - (count - i) * source.every;
-    const at = new Date(time * 1000).toISOString().replace('.000', '');
     return {
       time,
       kind: 'satellite' as const,
       maxZoom: SATELLITE_MAX_ZOOM,
       size: 256,
-      tile: (z: number, x: number, y: number) => {
-        const size = (2 * HALF_WORLD) / 2 ** z;
-        const west = -HALF_WORLD + x * size;
-        const north = HALF_WORLD - y * size;
-        const params = new URLSearchParams({
-          service: 'WMS',
-          version: '1.3.0',
-          request: 'GetMap',
-          layers: source.layer,
-          styles: '',
-          crs: 'EPSG:3857',
-          bbox: [west, north - size, west + size, north].map((v) => v.toFixed(2)).join(','),
-          width: '256',
-          height: '256',
-          format: 'image/png',
-          transparent: 'true',
-          time: at,
-        });
-        return `${SATELLITE}?${params}`;
-      },
+      tile: wms(source.layer, time),
     };
   });
 }
@@ -205,7 +233,16 @@ export function satelliteRain(brightness: number): number {
 const satelliteCode = (r: number, g: number, b: number, a: number): number => (a < 60 ? 0 : codeOf(dbzOf(satelliteRain(0.299 * r + 0.587 * g + 0.114 * b))));
 
 /** Colours met before: a picture has a few hundred, over a quarter of a million pixels. */
-const known = { radar: new Map<number, number>(), satellite: new Map<number, number>() };
+/** The thickest cloud's code; three of these steps make one of the map's strengths. */
+export const CLOUD_CODE = 84;
+const ramp = (value: number, from: number, to: number) => Math.round(CLOUD_CODE * Math.max(0, Math.min(1, (value - from) / (to - from))));
+/** Infrared: the colder a cloud top, the brighter it is drawn. Warm ground stays clear. */
+const cloudCode = (r: number, g: number, b: number, a: number): number => (a < 60 ? 0 : ramp(0.299 * r + 0.587 * g + 0.114 * b, 70, 200));
+/** NASA paints the coldest tops in colour: those are thick cloud. */
+const gibsCode = (r: number, g: number, b: number, a: number): number => (a < 60 ? 0 : Math.max(r, g, b) - Math.min(r, g, b) > 45 ? CLOUD_CODE : ramp(r, 135, 210));
+
+const READ = { radar: radarCode, satellite: satelliteCode, cloud: cloudCode, gibs: gibsCode };
+const known = { radar: new Map<number, number>(), satellite: new Map<number, number>(), cloud: new Map<number, number>(), gibs: new Map<number, number>() };
 
 let reader: CanvasRenderingContext2D | null = null;
 /** The rain in a picture, one code per pixel; null when it cannot be read. */
@@ -227,7 +264,7 @@ export function readTile(image: HTMLImageElement, kind: RainFrame['kind']): Uint
   }
   const codes = new Uint8Array(width * height);
   const seen = known[kind];
-  const read = kind === 'radar' ? radarCode : satelliteCode;
+  const read = READ[kind];
   let last = 0;
   let code = 0;
   for (let i = 0; i < pixels.length; i++) {

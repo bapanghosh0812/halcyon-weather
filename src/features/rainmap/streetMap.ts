@@ -1,10 +1,10 @@
 import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Lang } from '@shared/langs.ts';
-import { between, worldAt, type RainFrame } from '@/core/weather/radar.ts';
+import { between, worldAt, type RainFrame, cloudFrame} from '@/core/weather/radar.ts';
 import { GRID_SIZE, isThunderCode, snowField, type RainGrid } from '@/core/weather/rain.ts';
 import { atTime, type AirGrid } from './airGrid.ts';
-import { heatField, lookup, rainField, regionFor, regionKey, windField, type Field, type GridShape, type LayerId, type Region } from './field.ts';
+import { heatField, cloudColours, lookup, rainField, regionFor, regionKey, windField, type Field, type GridShape, type LayerId, type Region } from './field.ts';
 import { FieldLayer, worldBox } from './fieldLayer.ts';
 import { STREETS, workerUrl } from './loadStreets.ts';
 import { ABOVE_RAIN, mapStyle, nameIn, type Theme } from './mapStyle.ts';
@@ -134,6 +134,13 @@ export function createStreetMap(setup: MapSetup) {
   map.keyboard.disableRotation();
 
   const paint = new FieldLayer(lookup(layer), 0.84);
+  // The satellite's clouds of the same moment, under the rain: a dry map is not an empty one.
+  const clouds = new FieldLayer(cloudColours(theme), 1, 'clouds');
+  let sky: Region | null = null;
+  const cloudTiles = new RainTiles(() => {
+    if (!gone) refresh();
+  });
+  const cloudsAt = (at: Stop) => cloudFrame(latitude, longitude, at.time);
   const tiles = new RainTiles(() => {
     if (gone) return;
     refresh();
@@ -192,6 +199,9 @@ export function createStreetMap(setup: MapSetup) {
     if (gone || !stop) return;
     const field = fieldOf(stop);
     drawMarks(stop);
+    // Forecast hours have no satellite picture: the veil fades out.
+    const veil = layer === 'rain' && stop.frame && sky ? cloudTiles.field(cloudsAt(stop), sky) : null;
+    if (veil !== clouds.showing && (veil || layer !== 'rain' || !stop.frame)) clouds.show(veil, calm ? 0 : Math.max(flow, 300));
     // While a measured picture is still on its way, the one before it stays.
     if (field === paint.showing || (!field && layer === 'rain' && stop.frame)) return;
     paint.show(field, calm ? 0 : flow);
@@ -202,7 +212,10 @@ export function createStreetMap(setup: MapSetup) {
   function fetchAhead(): void {
     if (!region || layer !== 'rain') return;
     const from = stop?.time ?? Infinity;
-    for (const frame of [...sequence].sort((a, b) => Math.abs(a.time - from) - Math.abs(b.time - from))) tiles.want(frame, region);
+    for (const frame of [...sequence].sort((a, b) => Math.abs(a.time - from) - Math.abs(b.time - from))) {
+      tiles.want(frame, region);
+      if (sky) cloudTiles.want(cloudFrame(latitude, longitude, frame.time), sky);
+    }
   }
 
   /* ---- The view ---- */
@@ -217,6 +230,12 @@ export function createStreetMap(setup: MapSetup) {
         region = next;
         tiles.dropQueue();
         if (stop?.frame) tiles.want(stop.frame, region, true);
+      }
+      const above = regionFor(worldBox(map, width, height), map.getZoom(), cloudsAt({ time: frame.time, frame: null, step: null }).maxZoom);
+      if (!sky || regionKey(above) !== regionKey(sky)) {
+        sky = above;
+        cloudTiles.dropQueue();
+        if (stop?.frame) cloudTiles.want(cloudsAt(stop), sky, true);
       }
       if (settled) fetchAhead();
     }
@@ -322,6 +341,7 @@ export function createStreetMap(setup: MapSetup) {
     const [arrow, bolt] = [sign((ctx) => outline(ctx, ARROW, '#ffffff', '#111936')), sign((ctx) => outline(ctx, BOLT, '#ffd26b', '#111936'))];
     if (arrow) map.addImage('arrow', arrow, { pixelRatio: 2.4 });
     if (bolt) map.addImage('bolt', bolt, { pixelRatio: 2 });
+    map.addLayer(clouds, ABOVE_RAIN);
     map.addLayer(paint, ABOVE_RAIN);
     draw('own', [point(longitude, latitude)]);
     onMove(true);
@@ -339,8 +359,10 @@ export function createStreetMap(setup: MapSetup) {
     if ((event as { sourceId?: string }).sourceId === 'streets' && !(event as { tile?: unknown }).tile) fail();
   });
   map.on('webglcontextrestored', () => {
-    paint.onRemove();
-    paint.onAdd(map, map.getCanvas().getContext('webgl2') as WebGL2RenderingContext);
+    for (const veil of [clouds, paint]) {
+      veil.onRemove();
+      veil.onAdd(map, map.getCanvas().getContext('webgl2') as WebGL2RenderingContext);
+    }
     map.triggerRepaint();
   });
 
@@ -352,6 +374,7 @@ export function createStreetMap(setup: MapSetup) {
       if (next.frame) {
         if (!region) onMove(false);
         if (region) tiles.want(next.frame, region, true);
+        if (sky) cloudTiles.want(cloudsAt(next), sky, true);
       }
       refresh();
     },
@@ -401,6 +424,7 @@ export function createStreetMap(setup: MapSetup) {
       const changed = next.theme !== theme || next.lang !== lang;
       ({ theme, lang, miles, unit, calm } = next);
       drawRings();
+      clouds.setColours(cloudColours(theme));
       if (!changed || !map.getLayer('land')) return;
       for (const { id, paint: colours, layout } of mapStyle(theme, lang, setup.name, STREETS).layers as { id: string; paint?: object; layout?: object }[]) {
         for (const [name, value] of Object.entries(colours ?? {})) map.setPaintProperty(id, name as never, value as never);
@@ -412,6 +436,7 @@ export function createStreetMap(setup: MapSetup) {
       window.clearTimeout(giveUp);
       window.clearTimeout(tapTimer);
       tiles.close();
+      cloudTiles.close();
       fields.clear();
       marker.remove();
       pin.remove();

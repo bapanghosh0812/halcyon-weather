@@ -72,7 +72,7 @@ interface Slot {
 }
 
 export class FieldLayer implements CustomLayerInterface {
-  readonly id = 'weather';
+  readonly id: string;
   readonly type = 'custom' as const;
   readonly renderingMode = '2d' as const;
   private map: MapLibre | null = null;
@@ -89,7 +89,8 @@ export class FieldLayer implements CustomLayerInterface {
   private lasts = 0;
   private opacity: number;
 
-  constructor(colours: Uint8Array, opacity: number) {
+  constructor(colours: Uint8Array, opacity: number, id = 'weather') {
+    this.id = id;
     this.wanted = colours;
     this.opacity = opacity;
   }

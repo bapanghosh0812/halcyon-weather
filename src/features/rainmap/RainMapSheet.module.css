@@ -938,3 +938,14 @@
 .note a {
   color: inherit;
 }
+
+.scaleKeys {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.scaleSnow[data-clouds] {
+  --swatch: rgb(150 160 185);
+}

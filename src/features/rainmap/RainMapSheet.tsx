@@ -19,7 +19,7 @@ import { Button } from '@/ui/Button.tsx';
 import { Sheet } from '@/ui/Sheet.tsx';
 import { atTime, fetchAirGrid } from './airGrid.ts';
 import { CanvasMap } from './CanvasMap.tsx';
-import { HEAT_RAMP, RAIN_RAMP, rgba, SNOW_RAMP, WIND_RAMP, type LayerId, type Ramp } from './field.ts';
+import { HEAT_RAMP, RAIN_RAMP, rampColor, rgba, SNOW_RAMP, STORM_MM, WIND_RAMP, type LayerId, type Ramp } from './field.ts';
 import { canShowStreets, fetchStreets } from './loadStreets.ts';
 import { ranges } from './range.ts';
 import styles from './RainMapSheet.module.css';
@@ -626,8 +626,17 @@ function Scale({ layer, degrees, speed }: { layer: LayerId; degrees: (celsius: n
         <span>{w.heavy}</span>
         <span>{w.veryHeavy}</span>
       </span>
-      <span className={styles.scaleSnow} style={{ ['--swatch' as string]: solid(SNOW_RAMP[2]![1]) }}>
-        {w.snow}
+      <span className={styles.scaleKeys}>
+        {/* The clouds' pale grey is read from the theme, so it matches the map. */}
+        <span className={styles.scaleSnow} data-clouds="">
+          {w.clouds}
+        </span>
+        <span className={styles.scaleSnow} style={{ ['--swatch' as string]: solid(SNOW_RAMP[2]![1]) }}>
+          {w.snow}
+        </span>
+        <span className={styles.scaleSnow} style={{ ['--swatch' as string]: solid(rampColor(RAIN_RAMP, STORM_MM)!) }}>
+          {w.stormRain}
+        </span>
       </span>
     </div>
   );
