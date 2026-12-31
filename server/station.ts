@@ -288,9 +288,10 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
       const sachetRefresh = india && sachetNeedsRefresh(sachet) ? refreshSachetForVisitor(relay) : null;
       if (sachetRefresh) waitUntil(sachetRefresh.catch(() => undefined));
     }
-    if (waitUntil && !(await readMetarSnapshot())) {
+    // Also in local development, which has no scheduled job and would otherwise never have the world's reports.
+    if ((waitUntil || localDev) && !(await readMetarSnapshot())) {
       const refresh = refreshMetarForVisitor();
-      if (refresh) waitUntil(refresh);
+      if (refresh) waitUntil?.(refresh);
     }
     const stations = cpcbState?.snapshot?.stations ?? devStations;
     const official = nearestCpcb(rLat, rLon, stations);
