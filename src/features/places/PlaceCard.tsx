@@ -87,28 +87,30 @@ export function PlaceCard({ place, snapshot, warning, active, editing, first, la
         </span>
         {editing ? null : snapshot ? <span className={styles.temp}>{temp(snapshot.temperature)}</span> : <Skeleton width={58} height={38} radius={10} />}
       </span>
-      {editing ? null : <span className={styles.bottom}>
-        {warning ? (
-          <span className={styles.warning} data-level={warning.level}>
-            <TriangleAlert aria-hidden="true" />
-            <span lang={warning.lang}>{warning.title}</span>
-          </span>
-        ) : (
-          <span>{snapshot ? conditionLabel(snapshot.weatherCode, snapshot.isDay) : '\u00a0'}</span>
-        )}
-        {snapshot ? (
-          <span className={styles.range}>
-            <span>
-              <ArrowUp aria-hidden="true" />
-              {temp(snapshot.high)}
+      {editing ? null : (
+        <span className={styles.bottom}>
+          {warning ? (
+            <span className={styles.warning} data-level={warning.level}>
+              <TriangleAlert aria-hidden="true" />
+              <span lang={warning.lang}>{warning.title}</span>
             </span>
-            <span>
-              <ArrowDown aria-hidden="true" />
-              {temp(snapshot.low)}
+          ) : (
+            <span>{snapshot ? conditionLabel(snapshot.weatherCode, snapshot.isDay) : '\u00a0'}</span>
+          )}
+          {snapshot ? (
+            <span className={styles.range}>
+              <span>
+                <ArrowUp aria-hidden="true" />
+                {temp(snapshot.high)}
+              </span>
+              <span>
+                <ArrowDown aria-hidden="true" />
+                {temp(snapshot.low)}
+              </span>
             </span>
-          </span>
-        ) : null}
-      </span>}
+          ) : null}
+        </span>
+      )}
     </>
   );
 

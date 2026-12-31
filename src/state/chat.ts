@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { array, literal, number, object, optional, string } from '@shared/schema.ts';
+import { array, literal, number, object, optional, safeParse, string, type Schema } from '@shared/schema.ts';
+import type { AnswerCard } from '@/core/assistant/cards.ts';
 import { validatedStorage } from './storage.ts';
 
 export type MessageSource = 'cloud' | 'device';
@@ -16,6 +17,8 @@ export interface ChatMessage {
   placeName?: string | undefined;
   followUps?: string[] | undefined;
   note?: string | undefined;
+  /** The real numbers behind the answer, drawn small above its words. */
+  card?: AnswerCard | undefined;
 }
 
 interface ChatState {
@@ -27,6 +30,26 @@ interface ChatState {
 
 const MAX_KEPT = 40;
 
+const ICONS = ['sun', 'moon', 'sun-cloud', 'moon-cloud', 'cloud', 'fog', 'drizzle', 'rain', 'heavy-rain', 'sleet', 'snow', 'storm'] as const;
+/** A colour of the app (`var(--rain)`) or a plain hex value, nothing else. */
+const color: Schema<string | undefined> = (input) => (typeof input === 'string' && /^(var\(--[a-z0-9-]+\)|#[0-9a-f]{3,8})$/i.test(input) ? input : undefined);
+const share = number({ min: 0, max: 1 });
+
+const cardSchema = object({
+  kind: literal('strip', 'bars', 'days', 'air'),
+  title: string({ max: 80 }),
+  scale: optional(literal('in', 'eu', 'us')),
+  items: array(
+    object({ label: string({ max: 60 }), value: string({ max: 24 }), icon: optional(literal(...ICONS)), level: optional(share), from: optional(share), low: optional(string({ max: 24 })), color }),
+    { max: 8 },
+  ),
+});
+/** A card that cannot be read is left out; its words stay. */
+const card: Schema<AnswerCard | undefined> = (input) => {
+  const result = safeParse(cardSchema, input);
+  return result.ok ? result.value : undefined;
+};
+
 const messageSchema = object({
   id: string({ min: 1, max: 40 }),
   role: literal('user', 'assistant'),
@@ -37,6 +60,7 @@ const messageSchema = object({
   placeName: optional(string({ max: 120 })),
   followUps: optional(array(string({ max: 80 }), { max: 4 })),
   note: optional(string({ max: 200 })),
+  card,
 });
 
 const chatSchema = object({ messages: array(messageSchema, { max: MAX_KEPT }) });

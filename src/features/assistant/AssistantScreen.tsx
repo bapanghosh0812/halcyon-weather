@@ -1,5 +1,12 @@
 import {
   ArrowUp,
+  CalendarDays,
+  CalendarRange,
+  Flame,
+  Snowflake,
+  Sun,
+  SunMedium,
+  TriangleAlert,
   Bike,
   Camera,
   Car,
@@ -17,16 +24,20 @@ import {
   VolumeX,
   Wind,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
 import { AI_LIMITS } from '@shared/ai-contract.ts';
+import { useWeather } from '@/app/WeatherProvider.tsx';
+import { openers, type OpenerIcon } from '@/core/assistant/openers.ts';
 import { useAssistant } from '@/hooks/useAssistant.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { useDictation, useSpeaker } from '@/hooks/useSpeech.ts';
 import { useChat, type ChatMessage } from '@/state/chat.ts';
 import { useNav } from '@/state/nav.ts';
 import { replyLanguage, usePrefs } from '@/state/prefs.ts';
+import { Skeleton } from '@/ui/Panel.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import robot from '@/assets/halcyon-ai-192.png';
+import { AnswerCard } from './AnswerCard.tsx';
 import { RichText } from './RichText.tsx';
 import styles from './Assistant.module.css';
 import type { Dict } from '@/i18n/en.ts';
@@ -42,6 +53,47 @@ const TOOLS: { id: keyof Dict['assistant']['tools']; Icon: ComponentType<SVGProp
   { id: 'air', Icon: Wind },
 ];
 
+const OPENER_ICONS: Record<OpenerIcon, ComponentType<SVGProps<SVGSVGElement>>> = {
+  warning: TriangleAlert, rain: Umbrella, air: Wind, heat: Flame, cold: Snowflake, wind: Wind, uv: Sun, light: Camera, stars: Telescope, outfit: Shirt, run: Bike, day: SunMedium, week: CalendarRange,
+};
+
+/** Questions raised by the weather outside right now; without a place, the ones that always work. */
+function Openers({ onAsk }: { onAsk: (question: string) => void }) {
+  const { analysis } = useWeather();
+  const w = useT().assistant;
+  const list = analysis ? openers(analysis) : [];
+  return (
+    <ul className={styles.openers}>
+      {list.map(({ icon, question, fact }) => {
+        const Icon = OPENER_ICONS[icon];
+        return (
+          <li key={question}>
+            <button type="button" className={styles.opener} onClick={() => onAsk(question)}>
+              <Icon aria-hidden="true" />
+              <span>
+                <strong>{question}</strong>
+                <small>{fact}</small>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+      {list.length
+        ? null
+        : w.starters.slice(2, 3).map((question) => (
+            <li key={question}>
+              <button type="button" className={styles.opener} onClick={() => onAsk(question)}>
+                <CalendarDays aria-hidden="true" />
+                <span>
+                  <strong>{question}</strong>
+                </span>
+              </button>
+            </li>
+          ))}
+    </ul>
+  );
+}
+
 function Orb({ active }: { active: boolean }) {
   return <img src={robot} alt="" width={46} height={46} decoding="async" className={active ? `${styles.orb} ${styles.orbActive}` : styles.orb} />;
 }
@@ -51,41 +103,52 @@ function Message({ message, speakingId, onSpeak, onFollowUp, isLast }: { message
   const w = useT().assistant;
   if (message.role === 'user') {
     return (
-      <li className={styles.userRow}>
+      <li className={styles.userRow} data-question="">
         <p className={styles.user}>{message.content}</p>
       </li>
     );
   }
   const streaming = message.status === 'streaming';
   return (
-    <li className={styles.assistantRow}>
-      {message.content ? <RichText text={message.content} className={styles.assistant} /> : <span className={styles.typing} aria-label={w.thinking}><i /><i /><i /></span>}
-      {!streaming && message.content ? (
-        <div className={styles.meta}>
-          <span className={styles.source}>{message.source === 'cloud' ? w.cloud : w.device}</span>
-          {message.placeName ? <span className={styles.metaPlace}>{message.placeName}</span> : null}
-          <button type="button" className={styles.metaButton} onClick={() => onSpeak(message)} aria-label={speakingId === message.id ? w.stopReading : w.readAloud}>
-            {speakingId === message.id ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            className={styles.metaButton}
-            aria-label={w.copy}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(message.content);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1400);
-              } catch {
-                toast(w.copyUnavailable);
-              }
-            }}
-          >
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          </button>
-        </div>
-      ) : null}
-      {message.note ? <p className={styles.note}>{message.note}</p> : null}
+    <li className={isLast ? `${styles.turn} ${styles.newest}` : styles.turn}>
+      <div className={styles.assistantRow}>
+        {message.card ? <AnswerCard card={message.card} /> : null}
+        {message.content ? (
+          <RichText text={message.content} className={styles.assistant} />
+        ) : (
+          <span className={styles.typing} role="img" aria-label={w.thinking}>
+            <Skeleton width="92%" height={13} />
+            <Skeleton width="78%" height={13} />
+            <Skeleton width="46%" height={13} />
+          </span>
+        )}
+        {!streaming && message.content ? (
+          <div className={styles.meta}>
+            <span className={styles.source}>{message.source === 'cloud' ? w.cloud : w.device}</span>
+            {message.placeName ? <span className={styles.metaPlace}>{message.placeName}</span> : null}
+            <button type="button" className={styles.metaButton} onClick={() => onSpeak(message)} aria-label={speakingId === message.id ? w.stopReading : w.readAloud}>
+              {speakingId === message.id ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              className={styles.metaButton}
+              aria-label={w.copy}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(message.content);
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1400);
+                } catch {
+                  toast(w.copyUnavailable);
+                }
+              }}
+            >
+              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            </button>
+          </div>
+        ) : null}
+        {message.note ? <p className={styles.note}>{message.note}</p> : null}
+      </div>
       {isLast && !streaming && message.followUps?.length ? (
         <div className={styles.followUps}>
           {message.followUps.map((q) => (
@@ -134,12 +197,19 @@ export function AssistantScreen() {
     if (prompt) void send(prompt);
   }, [pendingPrompt, busy, consumePrompt, send]);
 
-  // Keep the newest message in view.
+  /**
+   * A new question moves to the top, and its answer has the room below it (see
+   * `.newest`): the words grow downwards and nothing jumps while they arrive.
+   */
   const last = messages[messages.length - 1];
-  useEffect(() => {
+  const shown = useRef(0);
+  useLayoutEffect(() => {
     const el = listRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-  }, [messages.length, last?.content]);
+    const questions = el?.querySelectorAll<HTMLElement>('[data-question]');
+    const newest = questions?.[questions.length - 1];
+    if (el && newest) el.scrollTo({ top: newest.offsetTop - el.offsetTop, behavior: shown.current ? 'smooth' : 'auto' });
+    shown.current = messages.length;
+  }, [messages.length]);
 
   // Optionally read finished answers aloud.
   useEffect(() => {
@@ -154,7 +224,8 @@ export function AssistantScreen() {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(140, el.scrollHeight)}px`;
+    // Empty, it keeps one line, however long the hint in it is.
+    if (draft) el.style.height = `${Math.min(140, el.scrollHeight)}px`;
   }, [draft]);
 
   const onSpeak = (m: ChatMessage) => (speaker.speakingId === m.id ? speaker.stop() : speaker.speak(m.id, m.content));
@@ -200,30 +271,12 @@ export function AssistantScreen() {
         </div>
       </header>
 
-      <div className={styles.tools} role="toolbar" aria-label={w.quick}>
-        {TOOLS.map(({ id, Icon }) => {
-          const [label, prompt] = w.tools[id];
-          return (
-            <button key={id} type="button" className={styles.tool} onClick={() => submit(prompt)} disabled={busy}>
-              <Icon aria-hidden="true" />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
       <div ref={listRef} className={styles.thread} aria-live="polite" aria-busy={busy}>
         {empty ? (
           <div className={styles.welcome}>
             <p className={styles.welcomeTitle}>{w.welcomeTitle}</p>
-            <p className={styles.welcomeText}>{hasWeather ? w.welcomeText : w.welcomeNoPlace}</p>
-            <div className={styles.starters}>
-              {w.starters.map((q) => (
-                <button key={q} type="button" className={styles.starter} onClick={() => submit(q)}>
-                  {q}
-                </button>
-              ))}
-            </div>
+            {hasWeather ? null : <p className={styles.welcomeText}>{w.welcomeNoPlace}</p>}
+            <Openers onAsk={submit} />
           </div>
         ) : (
           <ol className={styles.messages}>
@@ -232,6 +285,19 @@ export function AssistantScreen() {
             ))}
           </ol>
         )}
+      </div>
+
+      <div className={styles.tools} role="toolbar" aria-label={w.quick}>
+        {TOOLS.map(({ id, Icon }) => {
+          const [label, prompt] = w.tools[id];
+          return (
+            <button key={id} type="button" className={styles.tool} onClick={() => submit(prompt)} disabled={busy}>
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
+              <small>{prompt}</small>
+            </button>
+          );
+        })}
       </div>
 
       <form

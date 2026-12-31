@@ -6,6 +6,7 @@ import { CloudAiError, fetchAiStatus, streamCloudAnswer, trimHistory } from '@/c
 import { STATUS_QUERY } from '@/core/lib/serverStatus.ts';
 import { buildWeatherContext } from '@/core/assistant/context.ts';
 import { findElsewhere } from '@/core/assistant/elsewhere.ts';
+import { cardFor } from '@/core/assistant/cards.ts';
 import { answerAboutApp, answerLocally } from '@/core/assistant/local.ts';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { searchPlaces } from '@/core/weather/api.ts';
@@ -154,6 +155,8 @@ export function useAssistant() {
       try {
         if (!aboutApp && online) await lookElsewhere();
         controller.signal.throwIfAborted();
+        // The numbers are known at once; the words join them.
+        if (!aboutApp) update(replyId, { card: cardFor(question, subject) ?? undefined });
         if (mode === 'cloud' && !aboutApp) {
           const conversation = trimHistory([
             ...history.filter((m) => m.status === 'done' && m.content).map((m) => ({ role: m.role, content: m.content })),

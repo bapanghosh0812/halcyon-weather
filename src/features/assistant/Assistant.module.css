@@ -7,13 +7,6 @@
   animation: enter 240ms var(--ease-out);
 }
 
-/* On computers the conversation keeps a comfortable line length. */
-@media (min-width: 1000px) {
-  .screen {
-    inset-inline: max(0px, calc((100% - 760px) / 2));
-  }
-}
-
 /* Orb on the left; the title shares its row with the actions (top right), and the status line runs underneath both. */
 .header {
   display: grid;
@@ -168,11 +161,14 @@
 
 .tools {
   display: flex;
+  flex: none;
   gap: var(--s2);
-  padding: 0 var(--gutter) var(--s3);
+  padding: var(--s2) var(--gutter) var(--s3);
   overflow-x: auto;
   scrollbar-width: none;
-  flex: none;
+  /* The row goes on beyond the edges. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 34px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 34px), transparent);
 }
 
 .tools::-webkit-scrollbar {
@@ -181,36 +177,46 @@
 
 .tool {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 7px;
-  flex: none;
-  min-height: 36px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 14px 0 12px;
   border-radius: var(--r-pill);
-  background: var(--fill-2);
+  background: var(--card-bg);
   box-shadow: inset 0 0 0 1px var(--hairline);
   font-size: var(--fs-sm);
-  font-weight: 560;
+  font-weight: 580;
   white-space: nowrap;
 }
 
+/* The whole question, where there is room for it (computers). */
+.tool small {
+  display: none;
+}
+
 .tool svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
+  flex: none;
   color: var(--accent-text);
 }
 
 .tool:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
+/* A size container, so that the newest answer can ask for the height of the thread. */
 .thread {
+  container-type: size;
   flex: 1;
   min-height: 0;
+  padding: var(--s2) var(--gutter) var(--s4);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--s2) var(--gutter) var(--s4);
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 22px), transparent);
 }
 
 .thread::-webkit-scrollbar {
@@ -219,15 +225,17 @@
 
 .welcome {
   display: grid;
-  gap: var(--s3);
-  padding: var(--s6) var(--s2);
+  gap: var(--s4);
+  padding-block: var(--s5) var(--s4);
 }
 
 .welcomeTitle {
+  max-width: 15em;
+  padding-inline: 2px;
   font-family: var(--font-display);
-  font-size: 1.875rem;
+  font-size: min(1.875rem, 8.4vw);
   font-weight: 430;
-  line-height: 1.15;
+  line-height: 1.16;
   text-wrap: balance;
 }
 
@@ -236,19 +244,59 @@
   text-wrap: pretty;
 }
 
-.starters {
+.openers {
   display: grid;
   gap: var(--s2);
-  margin-top: var(--s3);
 }
 
-.starter {
-  padding: 13px var(--s4);
-  border-radius: var(--r-tile);
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  font-weight: 540;
+.opener {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 62px;
+  padding: 10px var(--card-pad);
+  border-radius: var(--r-card);
+  background: var(--card-bg);
+  box-shadow: var(--card-edge);
   text-align: start;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.opener:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .opener:hover,
+  .tool:hover:not(:disabled) {
+    background: linear-gradient(var(--fill-2), var(--fill-2)), var(--card-bg);
+  }
+}
+
+.opener svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  color: var(--accent-text);
+  stroke-width: 1.8;
+}
+
+.opener strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.opener small {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .messages {
@@ -264,23 +312,38 @@
 .user {
   max-width: 82%;
   padding: 11px 16px;
-  border-radius: 20px 20px 6px 20px;
+  border-radius: 20px;
+  border-end-end-radius: 6px;
   background: var(--fill-3);
   box-shadow: inset 0 0 0 1px var(--hairline);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+.turn {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+/* Room for the whole answer from its first word on, so that nothing moves while it is written. */
+.newest {
+  min-height: calc(100cqh - 5.4rem);
+}
+
 .assistantRow {
   display: grid;
-  gap: var(--s2);
-  max-width: 94%;
-  padding: var(--s4);
-  border-radius: 6px 22px 22px 22px;
-  background: var(--glass);
-  box-shadow:
-    var(--glass-highlight),
-    inset 0 0 0 1px var(--hairline);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  padding: var(--card-pad);
+  border-radius: 6px var(--r-card) var(--r-card) var(--r-card);
+  background: var(--card-bg);
+  box-shadow: var(--card-edge);
+}
+
+[dir='rtl'] .assistantRow {
+  border-radius: var(--r-card) 6px var(--r-card) var(--r-card);
 }
 
 .assistant {
@@ -308,32 +371,15 @@
 }
 
 .typing {
-  display: inline-flex;
-  gap: 5px;
-  padding: 6px 0;
-}
-
-.typing i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-2);
-  animation: dot 1.2s ease-in-out infinite;
-}
-
-.typing i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.typing i:nth-child(3) {
-  animation-delay: 0.3s;
+  display: grid;
+  gap: 11px;
+  padding: 6px 0 4px;
 }
 
 .meta {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  margin-top: 2px;
   color: var(--text-3);
   font-size: var(--fs-xs);
 }
@@ -355,10 +401,11 @@
 .metaButton {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
+  margin: -8px 0;
   border-radius: 50%;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .metaButton:hover {
@@ -379,13 +426,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2);
-  margin-top: var(--s2);
 }
 
 .chip {
-  padding: 8px 13px;
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-text) 34%, transparent);
   color: var(--accent-text);
   font-size: var(--fs-sm);
   font-weight: 580;
@@ -398,22 +446,21 @@
   align-items: flex-end;
   gap: var(--s2);
   margin: 0 var(--gutter);
-  padding: 6px 6px 6px 16px;
-  border-radius: 26px;
+  padding: 5px;
+  padding-inline-start: 18px;
+  border-radius: 27px;
   background: var(--bar);
   box-shadow:
     inset 0 0 0 1px var(--hairline-strong),
     0 10px 30px var(--shadow);
-  backdrop-filter: saturate(160%) blur(24px);
-  -webkit-backdrop-filter: saturate(160%) blur(24px);
   flex: none;
 }
 
 .input {
   flex: 1;
-  min-height: 40px;
+  min-height: 44px;
   max-height: 140px;
-  padding: 9px 0;
+  padding: 11px 0;
   border: 0;
   outline: 0;
   resize: none;
@@ -429,7 +476,10 @@
 }
 
 .input::placeholder {
+  overflow: hidden;
   color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .counter {
@@ -443,8 +493,8 @@
 .send {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
   border-radius: 50%;
   transition:
@@ -509,19 +559,6 @@
   }
 }
 
-@keyframes dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
-}
-
 @keyframes enter {
   from {
     opacity: 0;
@@ -530,5 +567,98 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* A tablet keeps a comfortable line length. */
+@media (min-width: 720px) {
+  .screen {
+    inset-inline: max(0px, calc((100% - 720px) / 2));
+  }
+
+  .openers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .openers li,
+  .opener {
+    height: 100%;
+  }
+}
+
+/* A computer: who answers and what can be asked on the left, the conversation beside it. */
+@media (min-width: 1000px) {
+  .screen {
+    display: grid;
+    inset-inline: max(0px, calc((100% - 1120px) / 2));
+    grid-template-columns: 316px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    column-gap: var(--s2);
+    padding: calc(var(--safe-top) + var(--s6)) 0 calc(var(--dock) + var(--s6));
+  }
+
+  .header {
+    grid-area: 1 / 1;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'orb title'
+      'orb status'
+      'actions actions';
+    row-gap: 2px;
+    padding-inline-end: 0;
+  }
+
+  .actions {
+    margin: var(--s3) 0 var(--s1);
+  }
+
+  .tools {
+    grid-area: 2 / 1 / 5 / 2;
+    flex-direction: column;
+    overflow: hidden auto;
+    padding-inline-end: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .tool {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 1px var(--s3);
+    min-height: 56px;
+    padding: 8px var(--s4);
+    border-radius: var(--r-control);
+    text-align: start;
+    white-space: normal;
+  }
+
+  .tool svg {
+    grid-row: 1 / 3;
+    width: 19px;
+    height: 19px;
+  }
+
+  .tool small {
+    display: block;
+    grid-column: 2;
+    color: var(--text-2);
+    font-weight: 450;
+    line-height: 1.35;
+  }
+
+  .thread {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .composer {
+    grid-area: 3 / 2;
+  }
+
+  .micError {
+    grid-area: 4 / 2;
+  }
+
+  .assistantRow {
+    padding: var(--s5);
   }
 }
