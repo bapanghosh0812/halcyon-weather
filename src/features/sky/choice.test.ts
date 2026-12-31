@@ -81,10 +81,9 @@ describe('readingFor', () => {
         for (const theme of ['day', 'night'] as const) {
           const { ink, dim, shade } = readingFor({ a: id, b: id, mix: 0 }, wide, theme);
           const [low, high] = wide ? PLATES[id].wide : PLATES[id].tall;
-          const under = (light: number, veil: number, shadeVeil: number) => toLinear((toScreen(light) * (1 - dim) + veil * dim) * (1 - shade) + shadeVeil * shade);
           if (theme === 'night') expect(ink).toBe('light');
-          if (ink === 'light') expect(under(high, 0.1, 0.1)).toBeLessThan(0.36);
-          else expect(under(low, 0.1, 1)).toBeGreaterThan(0.4);
+          if (ink === 'light') expect(toLinear(toScreen(high) * dim * shade)).toBeLessThan(0.25);
+          else expect(toLinear(toScreen(low) * (1 - shade) + shade)).toBeGreaterThan(0.4);
         }
       }
     }

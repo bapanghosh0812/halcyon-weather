@@ -79,6 +79,10 @@
   transition: opacity var(--dur-slow) var(--ease-out);
 }
 
+.scene > [hidden] {
+  display: none;
+}
+
 .heavens,
 .plates,
 .pair,
@@ -132,39 +136,40 @@
   opacity: 1;
 }
 
-/* A filter before the lens: the Night theme sees the same sky, exposed for the evening. */
+/* Filters before the lens (see readingFor). The Night theme sees the same sky, exposed for the evening. */
 .dim {
-  background: #0a1634;
-  opacity: var(--dim);
-  transition: opacity 600ms linear;
+  background: var(--dim);
+  mix-blend-mode: multiply;
 }
 
 /* Only as strong as this very photograph needs it for 4.5 to 1, and only behind the words. */
 .shade {
   --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.24);
-  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 360px at var(--shade-at) 190px, #0a1634 0 40%, rgb(10 22 52 / 0.78) 58%, rgb(10 22 52 / 0.32) 80%, transparent 100%);
-  opacity: var(--shade);
+  background: radial-gradient(ellipse calc(var(--stage-w) * 1.05) 420px at var(--shade-at) 190px, var(--shade) 0 36%, color-mix(in srgb, var(--shade) 72%, #fff) 56%, color-mix(in srgb, var(--shade) 26%, #fff) 80%, #fff 100%);
+  mix-blend-mode: multiply;
 }
 
 .scene[data-ink='dark'] .shade {
-  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 360px at var(--shade-at) 190px, #fff 0 40%, rgb(255 255 255 / 0.78) 58%, rgb(255 255 255 / 0.32) 80%, transparent 100%);
+  background: radial-gradient(ellipse calc(var(--stage-w) * 1.05) 420px at var(--shade-at) 190px, #fff 0 36%, rgb(255 255 255 / 0.72) 56%, rgb(255 255 255 / 0.26) 80%, transparent 100%);
+  mix-blend-mode: normal;
+  opacity: var(--veil, 0);
+}
+
+/* The sentence below the big number runs on under the sun: there a little of its light is taken back. */
+.band {
+  --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.5);
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse calc(var(--stage-w) * 0.9) 130px at var(--shade-at) calc(var(--safe-top) + 285px), var(--band) 0 40%, color-mix(in srgb, var(--band) 60%, #fff) 65%, #fff 100%);
+  mix-blend-mode: multiply;
 }
 
 :global([dir='rtl']) .shade {
   --shade-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.24);
 }
 
-/* The sentence below the big number runs on under the sun: there the light is taken back once more. */
-.band {
-  --band-at: calc(var(--stage-x) + var(--stage-w) * 0.42);
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse calc(var(--stage-w) * 0.78) 118px at var(--band-at) calc(var(--safe-top) + 272px), #0a1634 0 46%, rgb(10 22 52 / 0.7) 64%, rgb(10 22 52 / 0.22) 84%, transparent 100%);
-  opacity: var(--band, 0);
-}
-
 :global([dir='rtl']) .band {
-  --band-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.42);
+  --shade-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.5);
 }
 
 /* ---------- The sun ---------- */
@@ -196,19 +201,29 @@
   background: radial-gradient(
     closest-side,
     #fff 2.4%,
-    color-mix(in srgb, var(--sun-colour) 96%, transparent) 3.2%,
-    color-mix(in srgb, var(--sun-colour) 84%, transparent) 4.4%,
-    color-mix(in srgb, var(--sun-colour) 66%, transparent) 6%,
-    color-mix(in srgb, var(--sun-colour) 47%, transparent) 8.5%,
-    color-mix(in srgb, var(--sun-colour) 32%, transparent) 12%,
-    color-mix(in srgb, var(--sun-colour) 20.5%, transparent) 17%,
-    color-mix(in srgb, var(--sun-colour) 12.5%, transparent) 24%,
-    color-mix(in srgb, var(--sun-colour) 7%, transparent) 34%,
-    color-mix(in srgb, var(--sun-colour) 3.4%, transparent) 48%,
-    color-mix(in srgb, var(--sun-colour) 1.2%, transparent) 66%,
+    color-mix(in srgb, var(--sun-colour) 97%, transparent) 3.2%,
+    color-mix(in srgb, var(--sun-colour) 84%, transparent) 4.2%,
+    color-mix(in srgb, var(--sun-colour) 62%, transparent) 5.6%,
+    color-mix(in srgb, var(--sun-colour) 41%, transparent) 7.6%,
+    color-mix(in srgb, var(--sun-colour) 25%, transparent) 10.5%,
+    color-mix(in srgb, var(--sun-colour) 14%, transparent) 15%,
+    color-mix(in srgb, var(--sun-colour) 8%, transparent) 21%,
+    color-mix(in srgb, var(--sun-colour) 4.4%, transparent) 30%,
+    color-mix(in srgb, var(--sun-colour) 2.2%, transparent) 43%,
+    color-mix(in srgb, var(--sun-colour) 0.8%, transparent) 62%,
     transparent 100%
   );
   opacity: var(--sun-glow, 0);
+}
+
+/* Its middle burns out white whatever stands around it; only clouds dim it. */
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: calc(-34px * var(--sun-size, 1));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0 38%, rgb(255 255 255 / 0.72) 52%, rgb(255 255 255 / 0.3) 70%, rgb(255 255 255 / 0.08) 88%, transparent 100%);
+  opacity: var(--body-strength);
 }
 
 /* The rays of a photographed sun. */

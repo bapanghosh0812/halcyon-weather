@@ -6,7 +6,7 @@ import { conditionKind } from '@/core/weather/codes.ts';
 import { useReducedMotion, useResolvedTheme } from '@/hooks/useDevice.ts';
 import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
-import { coverOf, pickPlates, readingFor } from './choice.ts';
+import { coverOf, filterColour, pickPlates, readingFor } from './choice.ts';
 import { bodyInSky, sunLook } from './heavens.ts';
 import type { LivingSky, SkyState } from './livingSky.ts';
 import { PLATES } from './plates.ts';
@@ -121,7 +121,7 @@ export function SkyBackdrop() {
     const root = document.documentElement;
     if (onSky && ink) root.dataset.sky = ink;
     else delete root.dataset.sky;
-    const top = onSky && colours && state ? mix(colours[0]!, '#0a1634', state.reading.dim) : palette.top;
+    const top = onSky && colours && state ? mix('#0a1634', colours[0]!, state.reading.dim) : palette.top;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
   }, [onSky, ink, colours, state, palette.top]);
 
@@ -193,9 +193,10 @@ export function SkyBackdrop() {
     '--body-h': (body?.height ?? 0).toFixed(3),
     '--body-strength': (body?.strength ?? 0).toFixed(2),
     '--moonlight': (body?.kind === 'moon' && state ? body.strength * (0.05 + 0.95 * state.moonIllumination ** 1.4) : 0).toFixed(2),
-    '--dim': (state?.reading.dim ?? 0).toFixed(3),
-    '--shade': (state?.reading.shade ?? 0).toFixed(3),
-    '--band': (state?.reading.ink === 'light' ? Math.min(0.62, state.reading.shade * 0.45 + (body?.kind === 'sun' ? 0.42 * body.strength : 0)) : 0).toFixed(3),
+    '--dim': filterColour(state?.reading.dim ?? 1),
+    '--veil': (ink === 'dark' ? (state?.reading.shade ?? 0) : 0).toFixed(3),
+    '--shade': filterColour(ink === 'light' ? (state?.reading.shade ?? 1) : 1),
+    '--band': filterColour(body?.kind === 'sun' ? 1 - 0.3 * body.strength : 1),
     ...(colours ? { '--scene-top': colours[0], '--scene-mid': colours[1], '--scene-low': colours[2] } : {}),
     ...(sun ? { '--sun-colour': sun.colour, '--sun-burst': sun.burst.toFixed(2), '--sun-glow': sun.glow.toFixed(2), '--sun-size': sun.size.toFixed(2) } : {}),
   } as CSSProperties;
@@ -204,11 +205,12 @@ export function SkyBackdrop() {
     <div ref={skyRef} className={styles.sky} aria-hidden="true" style={place} data-body={body?.kind}>
       <div className={styles.gradient} />
       <div ref={sceneRef} className={styles.scene} data-shown={onSky} data-ink={ink}>
-        <div className={styles.dim} />
-        <div className={styles.shade} />
+        {/* Filters that change nothing are left out: each costs the phone a blend of the whole screen. */}
+        <div className={styles.dim} hidden={!state || state.reading.dim > 0.99} />
+        <div className={styles.shade} hidden={!state || (ink === 'light' && state.reading.shade > 0.99)} />
         <div className={styles.sun} data-sun="" />
         <div className={styles.moonlight} />
-        <div className={styles.band} />
+        <div className={styles.band} hidden={ink !== 'light' || body?.kind !== 'sun'} />
       </div>
       <canvas ref={frontRef} className={styles.front} data-shown={onSky} />
       <div className={styles.scrim} />

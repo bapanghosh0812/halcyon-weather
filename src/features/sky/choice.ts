@@ -120,7 +120,13 @@ export function pickPlates(cover: Cover, sunAltitude: number, rising: boolean): 
   return { a, b, mix: a === b ? 0 : comeUp((sunAltitude - from) / (to - from)) };
 }
 
-/** How the words stand on the sky: light or dark letters, how far the whole picture is dimmed, and how much more just behind them. */
+/**
+ * How the words stand on the sky: light or dark letters; how far the whole
+ * picture is dimmed, and how much further just behind the words. Both are
+ * filters before the lens, 1 for none: they deepen a blue sky as a
+ * photographer's filter does, instead of greying it. Behind dark letters the
+ * shade is a veil of white instead, 0 for none.
+ */
 export interface Reading {
   ink: 'light' | 'dark';
   dim: number;
@@ -128,25 +134,26 @@ export interface Reading {
 }
 
 const toScreen = (light: number) => (light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055);
-/** How strong a veil of brightness `veil` must be to bring a part of the picture from `light` to `wanted`. */
-const veilFor = (light: number, wanted: number, veil: number) => {
-  const now = toScreen(light);
-  return Math.min(0.9, Math.max(0, (now - toScreen(wanted)) / (now - veil)));
-};
-const NAVY = 0.1;
+const filterFor = (now: number, wanted: number) => Math.min(1, wanted / now);
 
 /** Light letters need a ground no brighter than this, dark ones no darker, for 4.5 to 1 (their own soft shadow does the rest). */
-const LIGHT_INK_LIMIT = 0.18;
-const DARK_INK_LIMIT = 0.42;
+const LIGHT_INK_LIMIT = toScreen(0.235);
+const DARK_INK_LIMIT = toScreen(0.42);
+/** The brightest light behind the words in the Night theme: the same photograph, exposed for the evening. */
+const EVENING = toScreen(0.21);
 
 export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' | 'night'): Reading {
   const [lowA, highA] = wide ? PLATES[a].wide : PLATES[a].tall;
   const [lowB, highB] = wide ? PLATES[b].wide : PLATES[b].tall;
-  const low = lowA + (lowB - lowA) * mix;
-  const high = highA + (highB - highA) * mix;
-  if (theme === 'day' && low > 0.27) return { ink: 'dark', dim: 0, shade: veilFor(low, DARK_INK_LIMIT, 1) };
-  // The Night theme keeps its calm at noon too: the same photograph, exposed for the evening.
-  const dim = theme === 'night' ? veilFor(high, 0.21, NAVY) : 0;
-  const dimmed = toScreen(high) * (1 - dim) + NAVY * dim;
-  return { ink: 'light', dim, shade: Math.min(0.5, Math.max(0, (dimmed - toScreen(LIGHT_INK_LIMIT)) / (dimmed - NAVY))) };
+  const low = toScreen(lowA + (lowB - lowA) * mix);
+  const high = toScreen(highA + (highB - highA) * mix);
+  if (theme === 'day' && low > 0.55) return { ink: 'dark', dim: 1, shade: Math.max(0, (DARK_INK_LIMIT - low) / (1 - low)) };
+  const dim = theme === 'night' ? filterFor(high, EVENING) : 1;
+  return { ink: 'light', dim, shade: Math.max(0.6, filterFor(high * dim, LIGHT_INK_LIMIT)) };
+}
+
+/** The filter's own colour: a little bluer than grey, so shadows on clouds stay the colour of the sky. */
+export function filterColour(strength: number): string {
+  const part = (tint: number) => Math.round(255 * Math.min(1, strength + (1 - strength) * tint));
+  return `rgb(${part(-0.14)}, ${part(-0.02)}, ${part(0.16)})`;
 }
