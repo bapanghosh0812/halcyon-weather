@@ -327,6 +327,8 @@ button.main:focus-visible {
 }
 
 .sub time {
+  display: inline-block;
+  white-space: nowrap;
   margin-inline-end: 8px;
   font-weight: 640;
   font-variant-numeric: tabular-nums;
