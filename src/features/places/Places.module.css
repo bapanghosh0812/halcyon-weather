@@ -165,13 +165,14 @@ button.result:is(:hover, :active) {
   overflow-wrap: anywhere;
 }
 
-/* The letters that match what was typed. */
+/* The letters that match what was typed stand out; the rest of the name steps back. */
+.resultName:has(mark) {
+  color: var(--text-2);
+}
+
 .resultName mark {
   background: none;
-  color: inherit;
-  text-decoration: underline 2px;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-underline-offset: 3px;
+  color: var(--text);
 }
 
 .meant {

@@ -68,6 +68,7 @@ describe('finding places', () => {
     ['Panagad', 'Panagarh'],
     ['Mumbay', 'Mumbai'],
     ['Drugapur', 'Durgapur'],
+    ['Jhilmili', 'Jhilimili'],
   ])('%s is understood as %s', async (typed, meant) => {
     expect((await first(typed))?.spot.name).toBe(meant);
   });

@@ -47,6 +47,8 @@ interface Wanted {
   key: string;
   /** Tamil writes one letter for k and g, t and d, p and b. */
   voiceless: boolean;
+  /** An old or new name of what was typed: only that very name is meant. */
+  alias: boolean;
   /** A state or district named after the place. */
   within?: string | undefined;
 }
@@ -66,15 +68,15 @@ export function readQuery(query: string): Wanted[] {
     break;
   }
   const voiceless = /[\u0b80-\u0bff]/.test(query);
-  const make = (spelt: string, inside = within): Wanted => {
+  const make = (spelt: string, inside = within, alias = false): Wanted => {
     const heard = sound(spelt);
-    return { spelt, heard, key: keyLetters(heard), voiceless, within: inside };
+    return { spelt, heard, key: keyLetters(heard), voiceless, alias, within: inside };
   };
   const name = rest.join('');
   const out = [make(name)];
   const heard = out[0]!.heard;
   for (const group of ALIASES) {
-    if (heard.length >= 4 && group.some((g) => distance(heard, sound(g), 0.5, false) <= 0.5)) out.push(...group.filter((g) => g !== name).map((g) => make(g)));
+    if (heard.length >= 4 && group.some((g) => distance(heard, sound(g), 0.5, false) <= 0.5)) out.push(...group.filter((g) => g !== name).map((g) => make(g, within, true)));
   }
   // "Memari Burdwan": the last word may name the district.
   if (rest.length > 1) out.push(make(rest.slice(0, -1).join(''), rest[rest.length - 1]));
@@ -88,44 +90,82 @@ function score(cost: number, exact: boolean, size: number, km: number | null, ho
   const right = exact ? 0.6 + (km === null ? 4.5 : 4.5 * Math.exp(-((km / 260) ** 2))) : 0;
   const big = size >= 6 ? 3 * (size - 4) : size >= 4 ? 1.2 * (size - 3) : size * 0.25;
   // A city's size speaks for it only as far as the spelling does.
-  return -6 * cost + right + near + big * Math.max(0.35, 1 - 1.2 * cost) + (home ? 1.5 : 0);
+  return -6 * cost + right + near + big * Math.max(size >= 7 ? 0.8 : 0.35, 1 - 1.2 * cost) + (home ? 1.5 : 0);
 }
 
 const unvoiced = (text: string) => text.replace(/[gdbj]/g, (c) => ({ g: 'k', d: 't', b: 'p', j: 's' })[c]!);
 
+/** How many wrong consonants a whole group of names may have. */
+const reach = (q: Wanted) => (q.alias || q.key.length <= 2 ? 0.6 : q.key.length <= 4 ? 1 : 1.3);
+
+/** Consonants as bits, those easily taken for one another sharing one: a cheap first look. */
+const SAME: Record<string, string> = { g: 'k', c: 's', d: 't', r: 't', l: 't', b: 'p', f: 'p', v: 'p', j: 's', z: 's', n: 'm' };
+const marks = new Map<string, number>();
+function maskOf(key: string): number {
+  let mask = marks.get(key);
+  if (mask === undefined) {
+    mask = 0;
+    for (const c of key) if (c !== 'a' && c !== 'h') mask |= 1 << ((SAME[c] ?? c).charCodeAt(0) - 97);
+    marks.set(key, mask);
+  }
+  return mask;
+}
+/** At most one kind of consonant typed that the name does not have. */
+function couldBe(q: Wanted, key: string): boolean {
+  const gone = maskOf(q.key) & ~maskOf(key);
+  return key.length >= q.key.length - 1 && (gone & (gone - 1)) === 0;
+}
+
 /** The places worth measuring: those whose consonants are near what was typed. */
 export function candidates(groups: Iterable<Group>, wanted: readonly Wanted[]): Spot[] {
   const out: Spot[] = [];
+  const seen = new Map<string, boolean>();
   for (const group of groups) {
-    const near = wanted.some((q) => distance(q.voiceless ? unvoiced(q.key) : q.key, q.voiceless ? unvoiced(group.key) : group.key, q.key.length <= 2 ? 0.6 : q.key.length <= 4 ? 1 : 1.3) < Infinity);
+    let near = seen.get(group.key);
+    if (near === undefined) {
+      near = wanted.some(
+        (q) => couldBe(q, group.key) && distance(q.voiceless ? unvoiced(q.key) : q.key, q.voiceless ? unvoiced(group.key) : group.key, reach(q)) < Infinity,
+      );
+      seen.set(group.key, near);
+    }
     if (near) for (const spot of spotsIn(group)) out.push(spot);
   }
   return out;
 }
 
+/** How one name compares with what was typed. */
+function compare(spot: Spot, wanted: readonly Wanted[]) {
+  const spelt = speltOf(spot);
+  let cost = Infinity;
+  let exact = false;
+  const matched: Wanted[] = [];
+  for (const q of wanted) {
+    if (q.spelt.length - spelt.length > 4) continue;
+    const limit = q.alias ? 0.5 : allowed(q.heard.length);
+    const heard = heardOf(spot);
+    if (q.heard.length - heard.length > 3) continue;
+    let now = q.voiceless ? distance(unvoiced(q.heard), unvoiced(heard), limit) : distance(q.heard, heard, limit);
+    // The letters as typed can be nearer than the sound made of them.
+    if (now > 0 && now < Infinity) now = Math.min(now, distance(q.spelt, spelt, now));
+    if (now === Infinity) continue;
+    matched.push(q);
+    if (now < cost) cost = now;
+    if (q.spelt === spelt) exact = true;
+  }
+  return { cost, exact, matched };
+}
+
 export function rank(spots: Iterable<Spot>, wanted: readonly Wanted[], near?: Position, country?: string): Found[] {
   const found: Found[] = [];
   const home = country?.toUpperCase();
+  // Hundreds of villages share a name: each name is measured once.
+  const measured = new Map<string, ReturnType<typeof compare>>();
   for (const spot of spots) {
-    const spelt = speltOf(spot);
-    let cost = Infinity;
-    let exact = false;
-    let within = false;
-    for (const q of wanted) {
-      const limit = allowed(q.heard.length);
-      if (q.spelt.length - spelt.length > 4) continue;
-      const heard = heardOf(spot);
-      if (q.heard.length - heard.length > 3) continue;
-      let now = q.voiceless ? distance(unvoiced(q.heard), unvoiced(heard), limit) : distance(q.heard, heard, limit);
-      if (now > 0) {
-        const raw = distance(q.spelt, spelt, Math.min(limit, now));
-        if (raw < now) now = raw;
-      }
-      if (q.within && now < Infinity && `${spot.area[0]} ${spot.area[1]}`.toLowerCase().includes(q.within.toLowerCase())) within = true;
-      if (now < cost) cost = now;
-      if (q.spelt === spelt) exact = true;
-    }
+    let match = measured.get(spot.name);
+    if (!match) measured.set(spot.name, (match = compare(spot, wanted)));
+    const { cost, exact, matched } = match;
     if (cost === Infinity) continue;
+    const within = matched.some((q) => q.within && `${spot.area[0]} ${spot.area[1]}`.toLowerCase().includes(q.within.toLowerCase()));
     const km = near ? kmBetween(near, spot) : null;
     found.push({ spot, cost, km, score: score(cost, exact, spot.size, km, home === spot.area[2]) + (within ? 6 : 0), sure: false });
   }

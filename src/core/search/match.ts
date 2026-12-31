@@ -7,7 +7,7 @@ const ALIKE = new Set('gk kg dt td bp pb rd dr rl lr nm mn sj js cs sc cj jc fp 
 
 /** Bengali's ড় is written r by some and d by others. */
 const NEAR = new Set(['rd', 'dr']);
-const skip = (c: string) => (VOWELS.includes(c) ? 0.25 : c === 'h' || c === 'y' ? 0.3 : 1);
+const skip = (c: string) => (VOWELS.includes(c) ? 0.25 : c === 'h' || c === 'y' ? 0.3 : c === 'n' ? 0.75 : 1); // the nasal before a consonant is often left out
 function swapOne(a: string, b: string): number {
   if (a === b) return 0;
   const va = VOWELS.includes(a) || a === 'y';
