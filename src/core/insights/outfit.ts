@@ -1,5 +1,5 @@
 import { capitalise, fill, inSentence, t } from '../../i18n/active.ts';
-import { isSnow, isStorm } from '../weather/codes.ts';
+import { conditionLabel, isSnow, isStorm } from '../weather/codes.ts';
 import type { HourPoint } from '../weather/derive.ts';
 import type { Level } from './comfort.ts';
 import type { Dict } from '../../i18n/en.ts';
@@ -150,6 +150,10 @@ function adviseWindow(hours: HourPoint[], fmt: OutfitFormat, airAt?: (t: number)
   if (storm) {
     add('shell', fill(w.stormAt, { time: fmt.hour(storm.time) }));
     facts.push(w.stormsLikely);
+  } else if (rainiest.precipProbability < 0 && rainTotal >= 1) {
+    // The backup forecast gives no chance of rain: name the wettest hour's weather instead.
+    const wettest = hours.reduce((best, h) => (h.precipitation > best.precipitation ? h : best), hours[0]!);
+    add(rainTotal >= 4 ? 'shell' : 'umbrella', `${conditionLabel(wettest.weatherCode, wettest.isDay)} · ${fmt.hour(wettest.time)}`);
   } else if (rainiest.precipProbability >= 40 || rainTotal >= 1) {
     add(rainTotal >= 4 ? 'shell' : 'umbrella', fill(w.rainAt, { percent: Math.round(rainiest.precipProbability), time: fmt.hour(rainiest.time) }));
     facts.push(fill(w.rainFact, { percent: Math.round(rainiest.precipProbability) }));
@@ -162,8 +166,8 @@ function adviseWindow(hours: HourPoint[], fmt: OutfitFormat, airAt?: (t: number)
 
   const windiest = hours.reduce((best, h) => (Math.max(h.windSpeed, h.windGusts * 0.65) > Math.max(best.windSpeed, best.windGusts * 0.65) ? h : best), hours[0]!);
   if ((windiest.windSpeed >= 30 || windiest.windGusts >= 50) && typical < 27) {
-    add('windbreaker', fill(w.gustsUpTo, { wind: fmt.wind(windiest.windGusts) }));
-    facts.push(fill(w.gustsFact, { wind: fmt.wind(windiest.windGusts) }));
+    add('windbreaker', windiest.windGusts < 0 ? fill(t().activities.facts.wind, { wind: fmt.wind(windiest.windSpeed) }) : fill(w.gustsUpTo, { wind: fmt.wind(windiest.windGusts) }));
+    if (windiest.windGusts >= 0) facts.push(fill(w.gustsFact, { wind: fmt.wind(windiest.windGusts) }));
   }
 
   // Sun protection only counts daylight hours.

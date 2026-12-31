@@ -31,6 +31,8 @@ export function dewPointComfort(dewPoint: number): Level {
 
 export function visibilityLevel(metres: number): Level {
   const w = t().comfort.visibility;
+  // No figure from the source is no verdict, never "very poor".
+  if (metres < 0) return { label: '—', advice: '', tone: 'calm' };
   if (metres >= 20_000) return level(w.crystal, 'calm');
   if (metres >= 10_000) return level(w.clear, 'calm');
   if (metres >= 5_000) return level(w.moderate, 'fair');
