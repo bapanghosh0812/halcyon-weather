@@ -63,7 +63,13 @@ export function PlaceSearch({ onChoose }: { onChoose: (place: Place) => void }) 
   );
 
   return (
-    <div className={styles.finder}>
+    <div
+      className={styles.finder}
+      onBlur={(event) => {
+        // Tab moves on into the list of recent places; only leaving both closes it.
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <div className={styles.search} role="search">
         <Search aria-hidden="true" className={styles.searchIcon} />
         <label htmlFor="place-search" className="visually-hidden">
@@ -82,11 +88,13 @@ export function PlaceSearch({ onChoose }: { onChoose: (place: Place) => void }) 
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
           onKeyDown={(event) => {
             const first = known[0] ?? found[0];
             if (event.key === 'Enter' && first) choose(first);
-            if (event.key === 'Escape') setQuery('');
+            if (event.key === 'Escape') {
+              setQuery('');
+              setOpen(false);
+            }
           }}
         />
         {query ? (

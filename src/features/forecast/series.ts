@@ -1,4 +1,4 @@
-import type { Analysis } from '@/core/insights/analyze.ts';
+import { hourAsMeasured, type Analysis } from '@/core/insights/analyze.ts';
 import type { HourPoint } from '@/core/weather/derive.ts';
 import { fill, percent, t } from '@/i18n/active.ts';
 import type { MetricKey } from '@/state/nav.ts';
@@ -28,7 +28,8 @@ export interface HourSeries {
 const WET = 20;
 
 /** Hours of any stretch of the forecast as one chart, with every reading in words for the finger on it. */
-export function hourSeries(a: Analysis, hours: readonly HourPoint[], measure: Measure, when: (time: number) => string): HourSeries {
+export function hourSeries(a: Analysis, stretch: readonly HourPoint[], measure: Measure, when: (time: number) => string): HourSeries {
+  const hours = stretch.map((h) => hourAsMeasured(a, h));
   const words = t();
   const w = words.outlook;
   const build = (value: (h: HourPoint) => number, text: (h: HourPoint) => string, note?: (h: HourPoint) => string, second?: (h: HourPoint) => number, color?: (h: HourPoint) => string): ScrubPoint[] =>

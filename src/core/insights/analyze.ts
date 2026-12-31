@@ -160,3 +160,9 @@ export function analyze(
     nearestStation: observation || !station?.nearestWeather ? null : { name: station.nearestWeather.name, distanceKm: station.nearestWeather.distanceKm, observedAt: station.nearestWeather.observedAt },
   };
 }
+
+/** The hour we are in shows what is measured now, the same readings as the big number on Today; every other hour stays as forecast. */
+export function hourAsMeasured(a: Analysis, hour: HourPoint): HourPoint {
+  if (a.now < hour.time || a.now >= hour.time + 3600) return hour;
+  return { ...hour, ...a.forecast.current, time: hour.time, precipProbability: hour.precipProbability, precipitation: hour.precipitation };
+}

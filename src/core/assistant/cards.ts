@@ -1,5 +1,5 @@
 import { percent, t } from '../../i18n/active.ts';
-import type { Analysis } from '../insights/analyze.ts';
+import { hourAsMeasured, type Analysis } from '../insights/analyze.ts';
 import type { AqiScale } from '../insights/aqi.ts';
 import { iconFor, type IconKey } from '../weather/codes.ts';
 import { hoursOfDay, type DayPoint, type HourPoint } from '../weather/derive.ts';
@@ -51,7 +51,7 @@ const thinned = (hours: readonly HourPoint[]): HourPoint[] => {
 
 function hourCard(a: Analysis, topic: Topic, hours: readonly HourPoint[], title: string): AnswerCard | null {
   if (hours.length < 2) return null;
-  const chosen = thinned(hours);
+  const chosen = thinned(hours).map((h) => hourAsMeasured(a, h));
   const step = Math.max(1, Math.ceil(hours.length / SHOWN));
   const label = (h: HourPoint) => (a.now >= h.time && a.now < h.time + 3600 ? t().common.now : a.fmt.hour(h.time));
   /** A bar that stands for several hours shows the highest of them: rain at 5 must not hide between 4 and 6. */

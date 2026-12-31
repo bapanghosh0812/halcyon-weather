@@ -228,6 +228,7 @@ button.result:is(:hover, :active) {
     var(--card-shadow);
   color: #fff;
   isolation: isolate;
+  container-type: inline-size;
 }
 
 .active::after {
@@ -412,6 +413,14 @@ button.main:focus-visible {
   box-shadow:
     0 0 18px 6px rgb(255 222 150 / 0.55),
     0 0 60px 26px rgb(255 214 140 / 0.22);
+}
+
+/* With large text the words need the whole card. */
+@container (max-width: 15rem) {
+  .sun,
+  .moon {
+    display: none;
+  }
 }
 
 .moon {

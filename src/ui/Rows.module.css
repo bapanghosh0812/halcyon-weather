@@ -92,6 +92,7 @@
   flex: 1 1 auto;
   max-width: 100%;
   overflow-wrap: anywhere;
+  hyphens: auto;
   font-weight: 580;
   line-height: 1.35;
 }

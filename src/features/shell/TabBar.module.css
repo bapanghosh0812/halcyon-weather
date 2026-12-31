@@ -152,7 +152,8 @@
   }
 
   .label {
-    font-size: calc(min(0.6875rem, 15px) * var(--fit, 1));
+    /* The second limit is for large text, where a long name would be cut. */
+    font-size: min(0.6875rem * var(--fit, 1), 15px * var(--tight, 1));
     letter-spacing: -0.015em;
   }
 }
