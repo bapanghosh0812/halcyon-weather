@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Vraag Halcyon naar vandaag',
     askButtonTomorrow: 'Vraag Halcyon naar morgen',
     askButtonDay: 'Vraag Halcyon naar {day}',
+    bestHours: 'Beste tijd buiten',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: '{place} toegevoegd',
     full: 'Je kunt maximaal {max} plaatsen opslaan. Verwijder er een om een nieuwe toe te voegen.',
     area: 'Gebied',
+    edit: 'Bewerken',
+    done: 'Klaar',
+    recent: 'Recente zoekopdrachten',
+    clearRecent: 'Wissen',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'De regenkaart toont nu echte regen: wat weerradars en satellieten de afgelopen twee uur hebben gemeten en daarna de verwachting voor de komende twaalf. Versleep en zoom overal ter wereld.',
-    'Regen in de komende twee uur, per kwartier: wanneer het begint, hoe hard het valt en wanneer het voorbij zou moeten zijn.',
-    'Vraag Halcyon AI naar elke stad (‘Gaat het maandag regenen in Amsterdam?’), elke dag en elk uur. Het weet ook van mist en onweer, en antwoordt in de taal waarin je schrijft.',
-    'Is het vandaag warmer dan normaal? Je overzicht vergelijkt de dag nu met wat bij jou normaal is voor de tijd van het jaar.',
-    'Nauwkeuriger: temperaturen en regentijden kloppen nu met de tijdzone van India, die een half uur verschilt, bergdorpen krijgen niet meer het weer van een vliegveld in het dal, en adviezen voor de dag tellen geen uren meer mee die al voorbij zijn.',
-    'Bij slechte lucht noemt Halcyon hardlopen of wandelen geen goed idee meer, hoe mooi het weer ook is.',
-    'Zuiniger met je batterij, soepeler op kleine telefoons en een echte indeling in twee kolommen op de computer.',
-    'Officiële waarschuwingen: gelden er meerdere tegelijk, dan zie je ze nu allemaal.',
+    'De regenkaart opent nu in jouw straat, met wegen, plaatsnamen en afstandsringen. Tik op een plek om te zien hoe hard het daar regent.',
+    'Live metingen zijn sneller en juister: ze komen van weerstations op luchthavens over de hele wereld, en een oude melding wordt nooit als actueel getoond.',
+    'Officiële waarschuwingen uit veel meer landen: wat er komt, hoe ernstig het is en tot wanneer, in jouw taal.',
+    'Een nieuw Vandaag: een levende lucht met de echte zon, maan en wolken, de komende uren in één oogopslag en details achter elke kaart. Schuif met je vinger over de grafieken.',
+    'Verwachting, Plaatsen, Vragen en Instellingen zijn opnieuw ontworpen: de regen van 14 dagen in één blik, plaatsen in de kleuren van hun lucht van nu en instellingen die je meteen vindt.',
+    'Halcyon AI antwoordt in jouw taal en toont de uren, de dagen, de regen of de lucht naast de woorden.',
   ],
 };

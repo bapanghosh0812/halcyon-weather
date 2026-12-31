@@ -24,6 +24,19 @@ export function Columns({ first, second }: { first: ReactNode; second: ReactNode
   );
 }
 
+/** The top of a screen: its name, one line about it, and at the end at most one action. */
+export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string | undefined; action?: ReactNode }) {
+  return (
+    <header className={styles.header}>
+      <div>
+        <h1 className={styles.title}>{title}</h1>
+        {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+      </div>
+      {action}
+    </header>
+  );
+}
+
 const THRESHOLD = 72;
 /** A pull shows its loader this long at most; what is still on its way simply arrives later. */
 const LONGEST_REFRESH = 15_000;

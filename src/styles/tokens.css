@@ -31,7 +31,8 @@
   --fill-2: rgb(255 255 255 / 0.09);
   --fill-3: rgb(255 255 255 / 0.16);
   --sunken: rgb(0 0 0 / 0.22);
-  --bar: rgb(10 16 38 / 0.64);
+  /* Nothing scrolls behind the bar (the page fades out before it), so it needs no blur, only enough body to carry its words over any sky. */
+  --bar: rgb(10 16 38 / 0.84);
   --overlay: rgb(3 6 18 / 0.55);
   --sheet: linear-gradient(180deg, rgb(24 34 74 / 0.96), rgb(12 19 44 / 0.98));
   --shadow: rgb(0 0 0 / 0.35);
@@ -126,6 +127,8 @@
   --frame: 460px;
   --gutter: 18px;
   --tabbar-h: 68px;
+  /* What the tab bar takes from the bottom of a screen: its height, its gap and the phone's own edge. */
+  --dock: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -175,7 +178,7 @@
   --fill-2: rgb(19 32 63 / 0.065);
   --fill-3: rgb(255 255 255 / 0.95);
   --sunken: rgb(19 32 63 / 0.07);
-  --bar: rgb(255 255 255 / 0.76);
+  --bar: rgb(255 255 255 / 0.9);
   --overlay: rgb(20 28 52 / 0.28);
   --sheet: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(244 247 252 / 0.98));
   --shadow: rgb(30 45 80 / 0.16);
@@ -267,5 +270,12 @@
     --gutter: 14px;
     --card-pad: 14px;
     --card-value: 1.75rem;
+  }
+}
+
+/* From here on the tabs stand beside the page (see TabBar.module.css), and the bottom is free. */
+@media (min-width: 1360px) {
+  :root {
+    --dock: 0px;
   }
 }

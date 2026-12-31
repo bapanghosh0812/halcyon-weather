@@ -4,42 +4,58 @@
   bottom: calc(var(--safe-bottom) + 12px);
   z-index: 40;
   width: calc(100% - 28px);
-  max-width: 420px;
+  max-width: 440px;
   transform: translateX(-50%);
 }
 
 .list {
+  --inset: 5px;
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: end;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   height: var(--tabbar-h);
-  padding: 0 6px;
+  padding: var(--inset);
   border-radius: 26px;
   background: var(--bar);
   box-shadow:
     var(--glass-highlight),
     inset 0 0 0 1px var(--hairline),
-    0 18px 40px var(--shadow);
-  backdrop-filter: saturate(160%) blur(26px);
-  -webkit-backdrop-filter: saturate(160%) blur(26px);
+    0 14px 34px -10px var(--shadow);
+}
+
+/* The lit place behind the open tab. It glides to the next one. */
+.glide {
+  position: absolute;
+  inset-block: var(--inset);
+  inset-inline-start: var(--inset);
+  width: calc((100% - 2 * var(--inset)) / 5);
+  border-radius: 21px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-text) 22%, transparent);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 340ms var(--ease-out);
+}
+
+[dir='rtl'] .glide {
+  transform: translateX(calc(var(--at) * -100%));
 }
 
 .item {
-  display: flex;
-  justify-content: center;
+  position: relative;
   min-width: 0;
-  height: 100%;
 }
 
+/* 58 px high and a fifth of the bar wide: never smaller than a finger. */
 .button {
-  position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 4px;
   width: 100%;
   height: 100%;
-  color: var(--text-3);
+  min-width: 48px;
+  border-radius: 21px;
+  color: var(--text-2);
   transition: color var(--dur-base) var(--ease-out);
 }
 
@@ -47,6 +63,10 @@
   width: 22px;
   height: 22px;
   stroke-width: 1.7;
+}
+
+.button:active svg {
+  transform: scale(0.92);
 }
 
 .label {
@@ -60,66 +80,45 @@
   white-space: nowrap;
 }
 
-/* Small phones: long names ("Einstellungen") need every pixel. */
-@media (max-width: 380px) {
-  .bar {
-    width: calc(100% - 14px);
-  }
-
-  .list {
-    padding: 0 1px;
-  }
-
-  .label {
-    font-size: calc(min(0.6875rem, 15px) * var(--fit, 1));
-    letter-spacing: -0.015em;
-  }
-}
-
 .active {
-  color: var(--text);
-}
-
-.active::after {
-  content: '';
-  position: absolute;
-  bottom: 6px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .active .label {
-  opacity: 0;
+  font-weight: 660;
 }
 
+.active svg {
+  stroke-width: 2;
+}
+
+@media (hover: hover) {
+  .button:hover:not(.active) {
+    color: var(--text);
+  }
+}
+
+/* The robot stands on the bar's upper edge; its name lines up with the others. */
 .centre {
   align-content: end;
-  padding-bottom: 8px;
-}
-
-.centre.active::after {
-  display: none;
-}
-
-.centre .label {
-  opacity: 1;
+  padding-bottom: 7px;
 }
 
 .orb {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-top: -24px;
+  width: 46px;
+  height: 46px;
+  margin-top: -26px;
   overflow: hidden;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 28%, #2a4b8c, #0b1430 74%);
   box-shadow:
-    0 0 0 4px var(--bar),
-    0 8px 22px rgb(38 128 226 / 0.35);
-  transition: transform var(--dur-base) var(--ease-out);
+    0 0 0 3px var(--bar),
+    0 8px 20px -4px rgb(38 128 226 / 0.45);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 
 .centre:active .orb {
@@ -128,16 +127,74 @@
 
 .centre.active .orb {
   box-shadow:
-    0 0 0 4px var(--bar),
-    0 0 0 6px rgb(92 205 255 / 0.55),
-    0 8px 22px rgb(38 128 226 / 0.35);
+    0 0 0 3px var(--bar),
+    0 0 0 5px var(--accent-text),
+    0 8px 20px -4px rgb(38 128 226 / 0.45);
 }
 
 /* The robot sits a little low so its shoulders tuck behind the button's edge. */
 .orb img {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
   transform: translateY(5px);
   pointer-events: none;
+}
+
+/* Small phones: long names ("Einstellungen") need every pixel. */
+@media (max-width: 380px) {
+  .bar {
+    width: calc(100% - 14px);
+  }
+
+  .list {
+    --inset: 4px;
+  }
+
+  .label {
+    font-size: calc(min(0.6875rem, 15px) * var(--fit, 1));
+    letter-spacing: -0.015em;
+  }
+}
+
+/* On a computer the tabs stand beside the page, close to it on the widest screens. */
+@media (min-width: 1360px) {
+  .bar {
+    left: auto;
+    bottom: auto;
+    inset-inline-start: max(8px, calc((100% - 1120px) / 2 - 100px));
+    top: 50%;
+    width: 92px;
+    transform: translateY(-50%);
+  }
+
+  .list {
+    --inset: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 72px;
+    height: auto;
+  }
+
+  .glide,
+  [dir='rtl'] .glide {
+    inset-block: var(--inset) auto;
+    width: calc(100% - 2 * var(--inset));
+    height: 72px;
+    transform: translateY(calc(var(--at) * 100%));
+  }
+
+  .label {
+    font-size: 0.75rem;
+  }
+
+  .centre {
+    align-content: center;
+    padding-bottom: 0;
+  }
+
+  .orb {
+    width: 42px;
+    height: 42px;
+    margin-top: 0;
+  }
 }

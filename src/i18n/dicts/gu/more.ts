@@ -2,6 +2,9 @@ import type { Dict } from '../../en.ts';
 
 export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
+    on: 'ચાલુ',
+    off: 'બંધ',
+    sourcesTitle: 'ડેટાના સ્રોત',
     title: 'સેટિંગ્સ',
     subtitle: 'Halcyon ને તમારી રીતે ગોઠવો. ફેરફારો તરત લાગુ થાય છે અને આ જ ડિવાઇસ પર રહે છે.',
     languageTitle: 'ભાષા',

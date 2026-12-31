@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Interroger Halcyon sur aujourd’hui',
     askButtonTomorrow: 'Interroger Halcyon sur demain',
     askButtonDay: 'Interroger Halcyon sur {day}',
+    bestHours: 'Idéal pour sortir',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: '{place} ajouté',
     full: 'Vous pouvez enregistrer jusqu’à {max} lieux. Supprimez-en un pour en ajouter un autre.',
     area: 'Zone',
+    edit: 'Modifier',
+    done: 'Terminé',
+    recent: 'Recherches récentes',
+    clearRecent: 'Effacer',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'La carte des pluies montre désormais la vraie pluie : ce que les radars météo et les satellites ont mesuré ces deux dernières heures, puis les prévisions des douze prochaines. Déplacez-la et zoomez partout dans le monde.',
-    'La pluie des deux prochaines heures, par tranches de 15 minutes : quand elle commence, avec quelle intensité et quand elle devrait s’arrêter.',
-    'Interrogez Halcyon AI sur n’importe quelle ville (« Va-t-il pleuvoir à Paris lundi ? »), n’importe quel jour ou n’importe quelle heure. Il connaît aussi le brouillard et les orages, et répond dans la langue où vous écrivez.',
-    'Fait-il plus chaud que d’habitude aujourd’hui ? Votre bulletin compare maintenant la journée à ce qui est habituel chez vous à cette période de l’année.',
-    'Plus précis : les températures et les heures de pluie tiennent compte du fuseau d’une demi-heure de l’Inde, les villes de montagne ne reçoivent plus la météo d’un aéroport de vallée, et les conseils du jour n’incluent plus les heures déjà passées.',
-    'Quand l’air est mauvais, Halcyon ne présente plus une course ou une balade comme une bonne idée, même par très beau temps.',
-    'Moins gourmand en batterie, plus fluide sur les petits téléphones, et une vraie mise en page à deux colonnes sur ordinateur.',
-    'Alertes officielles : quand plusieurs sont en vigueur en même temps, vous les voyez maintenant toutes.',
+    'La carte de pluie s’ouvre désormais dans votre rue, avec les routes, les noms de lieux et des cercles de distance. Touchez un endroit pour voir s’il y pleut fort.',
+    'Les relevés en direct sont plus rapides et plus justes : ils viennent des stations météo d’aéroports du monde entier, et un ancien relevé n’est jamais présenté comme actuel.',
+    'Des alertes officielles de bien plus de pays : ce qui arrive, à quel point c’est grave et jusqu’à quand, dans votre langue.',
+    'Un nouvel écran Aujourd’hui : un ciel vivant avec le vrai soleil, la lune et les nuages, les prochaines heures au premier coup d’œil et des détails derrière chaque carte. Glissez le doigt sur les graphiques.',
+    'Prévisions, Lieux, Demander et Réglages ont un nouveau design : la pluie des 14 jours d’un coup d’œil, des lieux aux couleurs de leur ciel du moment et des réglages vite trouvés.',
+    'Halcyon AI répond dans votre langue et montre les heures, les jours, la pluie ou l’air à côté de ses mots.',
   ],
 };

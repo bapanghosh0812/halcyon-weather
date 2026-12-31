@@ -33,6 +33,8 @@ interface ScrubChartProps {
   scale?: { top: string; bottom: string };
   /** Under the chart: at which point, and what to write. */
   ticks: readonly { index: number; label: string }[];
+  /** Points before which a new day begins: a fine line stands there. */
+  marks?: readonly number[];
   /** Any CSS colour; bars may bring their own. */
   color?: string;
 }
@@ -43,7 +45,7 @@ interface ScrubChartProps {
  * every language. Drawn in percentages with letters as text, so it fits any
  * width and grows with the reader's text size.
  */
-export function ScrubChart({ label, points, index, onIndex, kind = 'line', min, max, baseline, scale, ticks, color = 'var(--accent-text)' }: ScrubChartProps) {
+export function ScrubChart({ label, points, index, onIndex, kind = 'line', min, max, baseline, scale, ticks, marks, color = 'var(--accent-text)' }: ScrubChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const haptic = useHaptics();
   const gid = `scrub-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -108,6 +110,7 @@ export function ScrubChart({ label, points, index, onIndex, kind = 'line', min, 
           <line x1="0" x2="100" y1="0" y2="0" className={styles.grid} />
           <line x1="0" x2="100" y1="50" y2="50" className={styles.grid} />
           <line x1="0" x2="100" y1="100" y2="100" className={styles.grid} />
+          {marks?.map((i) => <line key={i} x1={(i / n) * 100} x2={(i / n) * 100} y1="0" y2="100" className={styles.mark} />)}
           {kind === 'bars' ? (
             points.map((p, i) => {
               const height = Math.max(p.value > min ? 2.5 : 1, 100 - y(p.value));

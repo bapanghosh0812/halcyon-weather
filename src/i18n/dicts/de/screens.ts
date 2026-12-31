@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Halcyon zu heute fragen',
     askButtonTomorrow: 'Halcyon zu morgen fragen',
     askButtonDay: 'Halcyon zu {day} fragen',
+    bestHours: 'Am besten draußen',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: '{place} hinzugefügt',
     full: 'Du kannst bis zu {max} Orte speichern. Entferne einen, um einen neuen hinzuzufügen.',
     area: 'Gebiet',
+    edit: 'Bearbeiten',
+    done: 'Fertig',
+    recent: 'Letzte Suchen',
+    clearRecent: 'Löschen',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Die Regenkarte zeigt jetzt echten Regen: was Wetterradar und Satelliten in den letzten zwei Stunden gemessen haben, und danach die Vorhersage für die nächsten zwölf. Überall auf der Welt verschieben und zoomen.',
-    'Regen in den nächsten zwei Stunden, in 15-Minuten-Schritten: wann er beginnt, wie stark er fällt und wann er vorbei sein dürfte.',
-    'Frag Halcyon AI nach jeder Stadt („Regnet es am Montag in Berlin?“), jedem Tag und jeder Stunde. Auch mit Nebel und Gewittern kennt es sich aus, und es antwortet in der Sprache, in der du schreibst.',
-    'Ist es heute wärmer als sonst? Dein Überblick vergleicht den Tag jetzt mit dem, was an deinem Ort zu dieser Jahreszeit üblich ist.',
-    'Genauer: Temperaturen und Regenzeiten passen jetzt zur halbstündigen Zeitzone Indiens, Bergorte bekommen nicht mehr das Wetter eines Flughafens im Tal, und Tipps für den Tag enthalten keine Stunden mehr, die schon vorbei sind.',
-    'Bei schlechter Luft nennt Halcyon Laufen oder Spazierengehen nicht mehr eine gute Idee, so schön das Wetter auch ist.',
-    'Schonender für den Akku, flüssiger auf kleinen Handys und mit einem richtigen zweispaltigen Layout am Computer.',
-    'Amtliche Warnungen: Gelten mehrere gleichzeitig, siehst du jetzt jede einzelne.',
+    'Die Regenkarte öffnet sich jetzt in deiner Straße, mit Straßen, Ortsnamen und Entfernungsringen. Tippe auf eine Stelle, um zu sehen, wie stark es dort regnet.',
+    'Live-Messwerte sind schneller und genauer: Sie kommen von Flughafen-Wetterstationen aus aller Welt, und eine alte Meldung wird nie als aktuell gezeigt.',
+    'Amtliche Warnungen aus viel mehr Ländern: was kommt, wie ernst es ist und bis wann, in deiner Sprache.',
+    'Ein neues Heute: ein lebendiger Himmel mit der echten Sonne, dem Mond und den Wolken, die nächsten Stunden auf den ersten Blick und Details hinter jeder Karte. Fahr mit dem Finger über die Diagramme.',
+    'Ausblick, Orte, Fragen und Einstellungen sind neu gestaltet: der Regen von 14 Tagen auf einen Blick, Orte in den Farben ihres Himmels von jetzt und Einstellungen, die du sofort findest.',
+    'Halcyon AI antwortet in deiner Sprache und zeigt Stunden, Tage, Regen oder Luft gleich neben den Worten.',
   ],
 };

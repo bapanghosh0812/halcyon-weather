@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Hỏi Halcyon về hôm nay',
     askButtonTomorrow: 'Hỏi Halcyon về ngày mai',
     askButtonDay: 'Hỏi Halcyon về {day}',
+    bestHours: 'Đẹp nhất để ra ngoài',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: 'Đã thêm {place}',
     full: 'Bạn có thể lưu tối đa {max} địa điểm. Xóa bớt một cái để thêm cái mới.',
     area: 'Khu vực',
+    edit: 'Sửa',
+    done: 'Xong',
+    recent: 'Tìm kiếm gần đây',
+    clearRecent: 'Xóa',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Bản đồ mưa nay cho thấy mưa thật: lượng mưa mà radar thời tiết và vệ tinh đo được trong hai giờ qua, rồi đến dự báo cho mười hai giờ tới. Kéo và phóng to ở bất cứ đâu trên thế giới.',
-    'Mưa trong hai giờ tới, theo từng 15 phút: khi nào bắt đầu, mưa to đến đâu và khi nào dự kiến tạnh.',
-    'Hỏi Halcyon AI về bất kỳ thành phố nào (“Thứ Hai Hà Nội có mưa không?”), bất kỳ ngày hay giờ nào. Nó cũng biết về sương mù và dông bão, và trả lời bằng chính ngôn ngữ bạn viết.',
-    'Hôm nay có ấm hơn bình thường không? Bản tóm tắt nay so sánh với mức thường thấy ở nơi bạn vào thời gian này trong năm.',
-    'Chính xác hơn: nhiệt độ và giờ mưa nay khớp với múi giờ lệch nửa tiếng của Ấn Độ, thị trấn vùng núi không còn nhận thời tiết của sân bay dưới thung lũng, và lời khuyên trong ngày không còn tính những giờ đã qua.',
-    'Khi không khí kém, Halcyon không còn coi chạy bộ hay đi dạo là ý hay, dù trời đẹp đến đâu.',
-    'Đỡ tốn pin hơn, mượt hơn trên điện thoại nhỏ, và bố cục hai cột đúng nghĩa trên máy tính.',
-    'Cảnh báo chính thức: khi có nhiều cảnh báo cùng hiệu lực, nay bạn thấy được tất cả.',
+    'Bản đồ mưa nay mở ngay tại con phố của bạn, có đường sá, tên địa điểm và các vòng khoảng cách. Chạm vào bất kỳ điểm nào để xem ở đó mưa to đến đâu.',
+    'Số đo trực tiếp nhanh hơn và đúng hơn: lấy từ các trạm thời tiết sân bay trên khắp thế giới, và báo cáo cũ không bao giờ được hiển thị như hiện tại.',
+    'Cảnh báo chính thức từ nhiều quốc gia hơn hẳn: điều gì sắp đến, nghiêm trọng ra sao và đến khi nào, bằng ngôn ngữ của bạn.',
+    'Hôm nay hoàn toàn mới: bầu trời sống động với mặt trời, mặt trăng và mây thật, những giờ tới ngay từ cái nhìn đầu tiên và chi tiết sau mỗi thẻ. Hãy lướt ngón tay trên biểu đồ.',
+    'Dự báo, Địa điểm, Hỏi và Cài đặt được thiết kế lại: mưa của 14 ngày trong một cái nhìn, mỗi nơi mang màu bầu trời lúc này của nó, và cài đặt tìm thấy ngay.',
+    'Halcyon AI trả lời bằng ngôn ngữ của bạn và hiển thị giờ, ngày, mưa hoặc không khí ngay bên cạnh lời nói.',
   ],
 };

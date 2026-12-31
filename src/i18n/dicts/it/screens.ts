@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Chiedi a Halcyon di oggi',
     askButtonTomorrow: 'Chiedi a Halcyon di domani',
     askButtonDay: 'Chiedi a Halcyon di {day}',
+    bestHours: 'Ideale per uscire',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: '{place} aggiunto',
     full: 'Puoi salvare fino a {max} luoghi. Rimuovine uno per aggiungerne un altro.',
     area: 'Zona',
+    edit: 'Modifica',
+    done: 'Fine',
+    recent: 'Ricerche recenti',
+    clearRecent: 'Cancella',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'La mappa della pioggia ora mostra la pioggia vera: quella misurata da radar meteo e satelliti nelle ultime due ore e poi le previsioni per le prossime dodici. Trascina e ingrandisci in qualsiasi parte del mondo.',
-    'La pioggia delle prossime due ore, a passi di 15 minuti: quando inizia, quanto è forte e quando dovrebbe finire.',
-    'Chiedi a Halcyon AI di qualsiasi città («Lunedì pioverà a Roma?»), qualsiasi giorno o qualsiasi ora. Conosce anche nebbia e temporali, e risponde nella lingua in cui scrivi.',
-    'Oggi fa più caldo del solito? Il tuo riepilogo ora confronta la giornata con ciò che è normale da te in questo periodo dell’anno.',
-    'Più preciso: temperature e orari della pioggia ora rispettano il fuso di mezz’ora dell’India, i paesi di montagna non ricevono più il meteo di un aeroporto a valle e i consigli per la giornata non includono più le ore già passate.',
-    'Con l’aria cattiva Halcyon non dice più che correre o passeggiare è una buona idea, per quanto bello sia il tempo.',
-    'Consuma meno batteria, è più fluido sui telefoni piccoli e ha un vero layout a due colonne sul computer.',
-    'Allerte ufficiali: quando ce ne sono diverse in vigore insieme, ora le vedi tutte.',
+    'La mappa della pioggia ora si apre nella tua via, con strade, nomi dei luoghi e cerchi di distanza. Tocca un punto per vedere quanto forte piove lì.',
+    'Le rilevazioni in tempo reale sono più rapide e fedeli: arrivano dalle stazioni meteo degli aeroporti di tutto il mondo, e un vecchio rapporto non viene mai mostrato come attuale.',
+    'Allerte ufficiali da molti più Paesi: che cosa arriva, quanto è grave e fino a quando, nella tua lingua.',
+    'Un nuovo Oggi: un cielo vivo con il vero sole, la luna e le nuvole, le prossime ore al primo sguardo e i dettagli dietro ogni scheda. Fai scorrere il dito sui grafici.',
+    'Previsioni, Luoghi, Chiedi e Impostazioni hanno un nuovo design: la pioggia di 14 giorni a colpo d’occhio, luoghi dipinti con il cielo che hanno ora e impostazioni che trovi subito.',
+    'Halcyon AI risponde nella tua lingua e mostra le ore, i giorni, la pioggia o l’aria accanto alle parole.',
   ],
 };

@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Perguntar ao Halcyon sobre hoje',
     askButtonTomorrow: 'Perguntar ao Halcyon sobre amanhã',
     askButtonDay: 'Perguntar ao Halcyon sobre {day}',
+    bestHours: 'Melhor para sair',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: '{place} adicionado',
     full: 'Você pode salvar até {max} locais. Remova um para adicionar outro.',
     area: 'Área',
+    edit: 'Editar',
+    done: 'Concluir',
+    recent: 'Pesquisas recentes',
+    clearRecent: 'Limpar',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'O mapa de chuva agora mostra a chuva de verdade: o que radares meteorológicos e satélites mediram nas últimas duas horas e, depois, a previsão para as próximas doze. Arraste e amplie em qualquer lugar do mundo.',
-    'A chuva das próximas duas horas, de 15 em 15 minutos: quando começa, com que força cai e quando deve parar.',
-    'Pergunte ao Halcyon AI sobre qualquer cidade (“Vai chover em São Paulo na segunda-feira?”), qualquer dia ou qualquer hora. Ele também entende de nevoeiro e tempestades, e responde no idioma em que você escreve.',
-    'Hoje está mais quente do que deveria? Seu resumo agora compara o dia com o que é normal no seu local nesta época do ano.',
-    'Mais preciso: temperaturas e horários de chuva agora batem com o fuso de meia hora da Índia, cidades de serra não recebem mais o tempo de um aeroporto no vale, e os conselhos do dia não incluem mais as horas que já passaram.',
-    'Com o ar ruim, o Halcyon não diz mais que correr ou caminhar é uma boa ideia, por melhor que esteja o tempo.',
-    'Gasta menos bateria, roda mais suave em celulares pequenos e tem um layout de duas colunas de verdade no computador.',
-    'Alertas oficiais: quando há vários em vigor ao mesmo tempo, agora você vê todos.',
+    'O mapa de chuva agora abre na sua rua, com vias, nomes de lugares e anéis de distância. Toque em qualquer ponto para ver a força da chuva ali.',
+    'As leituras ao vivo estão mais rápidas e fiéis: vêm de estações meteorológicas de aeroportos do mundo todo, e um boletim antigo nunca aparece como atual.',
+    'Avisos oficiais de muito mais países: o que vem aí, a gravidade e até quando, no seu idioma.',
+    'Um novo Hoje: um céu vivo com o sol, a lua e as nuvens reais, as próximas horas à primeira vista e detalhes por trás de cada cartão. Deslize o dedo pelos gráficos.',
+    'Previsão, Locais, Perguntar e Configurações têm novo design: a chuva de 14 dias num relance, locais pintados com o céu que têm agora e configurações que você encontra na hora.',
+    'A Halcyon AI responde no seu idioma e mostra as horas, os dias, a chuva ou o ar ao lado das palavras.',
   ],
 };

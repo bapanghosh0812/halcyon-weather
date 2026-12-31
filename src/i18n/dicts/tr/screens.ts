@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Halcyon’a bugünü sor',
     askButtonTomorrow: 'Halcyon’a yarını sor',
     askButtonDay: 'Halcyon’a sor: {day}',
+    bestHours: 'Dışarısı için en iyi',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: 'Eklendi: {place}',
     full: 'En fazla {max} yer kaydedebilirsiniz. Yenisini eklemek için birini kaldırın.',
     area: 'Bölge',
+    edit: 'Düzenle',
+    done: 'Bitti',
+    recent: 'Son aramalar',
+    clearRecent: 'Temizle',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Yağmur haritası artık gerçek yağmuru gösteriyor: hava radarlarının ve uyduların son iki saatte ölçtüğü yağmur, ardından önümüzdeki on iki saatin tahmini. Dünyanın her yerinde kaydırın ve yakınlaştırın.',
-    'Önümüzdeki iki saatin yağmuru, 15 dakikalık adımlarla: ne zaman başlayacak, ne kadar kuvvetli olacak ve ne zaman bitmesi bekleniyor.',
-    'Halcyon AI’a herhangi bir şehri (“Pazartesi İstanbul’da yağmur yağacak mı?”), herhangi bir günü veya saati sorun. Sis ve fırtınaları da biliyor, hangi dilde yazarsanız o dilde yanıt veriyor.',
-    'Bugün normalden daha mı sıcak? Özetiniz artık günü, yılın bu zamanında bulunduğunuz yerde normal olanla karşılaştırıyor.',
-    'Daha doğru: sıcaklıklar ve yağmur saatleri artık Hindistan’ın yarım saatlik saat dilimine uyuyor, dağ kasabaları vadideki havalimanının havasını göstermiyor, günlük öneriler geçmiş saatleri hesaba katmıyor.',
-    'Hava kalitesi kötüyken, hava ne kadar güzel olursa olsun, Halcyon artık koşmanın veya yürümenin iyi bir fikir olduğunu söylemiyor.',
-    'Pili daha az tüketir, küçük telefonlarda daha akıcı çalışır, bilgisayarlarda düzgün bir iki sütunlu düzen sunar.',
-    'Resmî uyarılar: aynı anda birkaçı geçerliyse artık hepsini görüyorsunuz.',
+    'Yağmur haritası artık doğrudan sokağınızda açılıyor; yollar, yer adları ve uzaklık halkalarıyla. Herhangi bir noktaya dokunup orada ne kadar şiddetli yağdığını görün.',
+    'Canlı ölçümler daha hızlı ve daha doğru: dünyanın dört bir yanındaki havalimanı istasyonlarından geliyor ve eski bir rapor asla şu anki gibi gösterilmiyor.',
+    'Çok daha fazla ülkeden resmî uyarılar: ne geliyor, ne kadar ciddi ve ne zamana kadar, kendi dilinizde.',
+    'Yeni Bugün: gerçek güneş, ay ve bulutlarla yaşayan bir gökyüzü, ilk bakışta önümüzdeki saatler ve her kartın ardında ayrıntılar. Parmağınızı grafiklerde gezdirin.',
+    'Tahmin, Yerler, Sor ve Ayarlar yeniden tasarlandı: 14 günün yağmuru bir bakışta, yerler şu anki gökyüzlerinin renginde ve hemen bulunan ayarlar.',
+    'Halcyon AI kendi dilinizde yanıt verir; sözlerinin yanında saatleri, günleri, yağmuru veya havayı da gösterir.',
   ],
 };

@@ -25,7 +25,8 @@ export function TabBar() {
 
   return (
     <nav className={styles.bar} aria-label={w.main}>
-      <ul className={styles.list}>
+      <ul className={styles.list} style={{ ['--at' as string]: ITEMS.findIndex((item) => item.id === tab) }}>
+        <li className={styles.glide} role="presentation" aria-hidden="true" />
         {ITEMS.map(({ id, Icon }) => {
           const label = w[id];
           const active = tab === id;
@@ -44,7 +45,7 @@ export function TabBar() {
               >
                 {centre ? (
                   <span className={styles.orb}>
-                    <img src={robot} alt="" width={40} height={40} decoding="async" />
+                    <img src={robot} alt="" width={38} height={38} decoding="async" />
                   </span>
                 ) : (
                   <Icon aria-hidden="true" />

@@ -6,6 +6,9 @@
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  /* The page fades away before it reaches the tab bar, so no words shine through it or stand below it, whatever the sky. */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--dock) - 34px), transparent calc(100% - var(--dock) - 2px));
+  mask-image: linear-gradient(#000 calc(100% - var(--dock) - 34px), transparent calc(100% - var(--dock) - 2px));
   animation: enter 240ms var(--ease-out);
 }
 
@@ -18,7 +21,7 @@
   /* One column, never wider than the screen: with large text, wide things wrap instead of pushing out. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s3);
-  padding: calc(var(--safe-top) + var(--s4)) var(--gutter) calc(var(--tabbar-h) + var(--safe-bottom) + 40px);
+  padding: calc(var(--safe-top) + var(--s4)) var(--gutter) calc(var(--dock) + 52px);
 }
 
 /* The parts of a wide screen, one after the other on phones and side by side on computers. */
@@ -27,12 +30,46 @@
   display: contents;
 }
 
-@media (min-width: 1000px) {
+/* The name of a screen, with one line about it and, at its end, one action. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s2) 2px var(--s1);
+}
+
+.header > div:first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: var(--fs-display);
+  font-weight: 430;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.subtitle {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-wrap: pretty;
+}
+
+/* A tablet held upright: one broad column, its card grids three or four wide. */
+@media (min-width: 720px) {
   .content {
-    width: min(100%, 640px);
+    width: min(100%, 720px);
     margin-inline: auto;
   }
+}
 
+@media (min-width: 1000px) {
   .wide .content {
     width: min(100%, 1120px);
     padding-top: calc(var(--safe-top) + var(--s6));

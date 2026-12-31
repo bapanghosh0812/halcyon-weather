@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Zapytaj Halcyon o dziś',
     askButtonTomorrow: 'Zapytaj Halcyon o jutro',
     askButtonDay: 'Zapytaj Halcyon o dzień: {day}',
+    bestHours: 'Najlepiej na dworze',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: 'Dodano: {place}',
     full: 'Możesz zapisać do {max} miejsc. Usuń jedno, by dodać nowe.',
     area: 'Obszar',
+    edit: 'Edytuj',
+    done: 'Gotowe',
+    recent: 'Ostatnie wyszukiwania',
+    clearRecent: 'Wyczyść',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Mapa opadów pokazuje teraz prawdziwy deszcz: to, co radary pogodowe i satelity zmierzyły w ostatnich dwóch godzinach, a potem prognozę na najbliższe dwanaście. Przesuwaj i powiększaj w dowolnym miejscu na świecie.',
-    'Deszcz w najbliższych dwóch godzinach, co 15 minut: kiedy się zacznie, jak mocno będzie padać i kiedy powinien ustać.',
-    'Zapytaj Halcyon AI o dowolne miasto („Czy w poniedziałek w Warszawie będzie padać?”), dowolny dzień i dowolną godzinę. Zna się też na mgle i burzach, a odpowiada w języku, w którym piszesz.',
-    'Czy dziś jest cieplej niż zwykle? Twoje podsumowanie porównuje teraz dzień z tym, co jest u ciebie typowe o tej porze roku.',
-    'Dokładniej: temperatury i godziny deszczu pasują teraz do półgodzinnej strefy czasowej Indii, górskie miejscowości nie dostają już pogody z lotniska w dolinie, a porady na dziś nie obejmują godzin, które już minęły.',
-    'Gdy powietrze jest złe, Halcyon nie nazywa już biegania ani spaceru dobrym pomysłem, choćby pogoda była piękna.',
-    'Mniejsze zużycie baterii, płynniejsze działanie na małych telefonach i porządny układ dwóch kolumn na komputerze.',
-    'Oficjalne ostrzeżenia: gdy naraz obowiązuje kilka, widzisz teraz każde z nich.',
+    'Mapa deszczu otwiera się teraz na Twojej ulicy, z drogami, nazwami miejsc i kręgami odległości. Dotknij dowolnego punktu, aby zobaczyć, jak mocno tam pada.',
+    'Odczyty na żywo są szybsze i dokładniejsze: pochodzą ze stacji pogodowych na lotniskach całego świata, a stary raport nigdy nie jest pokazywany jako aktualny.',
+    'Oficjalne ostrzeżenia z wielu kolejnych krajów: co nadchodzi, jak poważne jest zagrożenie i do kiedy, w Twoim języku.',
+    'Nowy ekran Dziś: żywe niebo z prawdziwym słońcem, księżycem i chmurami, najbliższe godziny od pierwszego spojrzenia i szczegóły za każdą kartą. Przesuń palcem po wykresach.',
+    'Prognoza, Miejsca, Zapytaj i Ustawienia mają nowy wygląd: deszcz na 14 dni jednym spojrzeniem, miejsca w barwach ich obecnego nieba i ustawienia, które od razu znajdziesz.',
+    'Halcyon AI odpowiada w Twoim języku i obok słów pokazuje godziny, dni, deszcz lub powietrze.',
   ],
 };

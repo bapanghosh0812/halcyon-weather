@@ -302,6 +302,7 @@ export const screens: Pick<
     askButtonToday: 'Tanya Halcyon tentang hari ini',
     askButtonTomorrow: 'Tanya Halcyon tentang besok',
     askButtonDay: 'Tanya Halcyon tentang {day}',
+    bestHours: 'Terbaik di luar',
   },
 
   places: {
@@ -331,6 +332,10 @@ export const screens: Pick<
     added: '{place} ditambahkan',
     full: 'Kamu bisa menyimpan hingga {max} tempat. Hapus satu untuk menambah yang lain.',
     area: 'Area',
+    edit: 'Ubah',
+    done: 'Selesai',
+    recent: 'Pencarian terakhir',
+    clearRecent: 'Hapus',
   },
 
   locate: {
@@ -403,13 +408,11 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Peta hujan kini menampilkan hujan sungguhan: yang diukur radar cuaca dan satelit dalam dua jam terakhir, lalu prakiraan untuk dua belas jam ke depan. Geser dan perbesar di mana pun di dunia.',
-    'Hujan dalam dua jam ke depan, per 15 menit: kapan mulai, seberapa deras, dan kapan diperkirakan reda.',
-    'Tanya Halcyon AI tentang kota mana pun (“Apakah Senin akan hujan di Jakarta?”), hari apa pun, atau jam berapa pun. Ia juga paham kabut dan badai, dan menjawab dalam bahasa yang kamu tulis.',
-    'Apakah hari ini lebih hangat dari biasanya? Ringkasanmu kini membandingkannya dengan suhu yang biasa di tempatmu pada waktu ini dalam setahun.',
-    'Lebih akurat: suhu dan waktu hujan kini sesuai dengan zona waktu setengah jam India, kota pegunungan tidak lagi mendapat cuaca dari bandara di lembah, dan saran harian tidak lagi memasukkan jam yang sudah lewat.',
-    'Saat udara buruk, Halcyon tidak lagi menyebut lari atau jalan kaki sebagai ide bagus, seindah apa pun cuacanya.',
-    'Lebih hemat baterai, lebih lancar di ponsel kecil, dan tata letak dua kolom yang rapi di komputer.',
-    'Peringatan resmi: jika beberapa berlaku sekaligus, kini semuanya terlihat.',
+    'Peta hujan kini terbuka tepat di jalan Anda, lengkap dengan jalan, nama tempat, dan lingkar jarak. Ketuk titik mana pun untuk melihat seberapa deras hujan di sana.',
+    'Data langsung kini lebih cepat dan lebih tepat: berasal dari stasiun cuaca bandara di seluruh dunia, dan laporan lama tidak pernah ditampilkan sebagai kondisi sekarang.',
+    'Peringatan resmi dari jauh lebih banyak negara: apa yang datang, seberapa serius, dan sampai kapan, dalam bahasa Anda.',
+    'Layar Hari ini yang baru: langit hidup dengan matahari, bulan, dan awan yang sebenarnya, jam-jam berikutnya pada pandangan pertama, dan rincian di balik setiap kartu. Geser jari di atas grafik.',
+    'Prakiraan, Tempat, Tanya, dan Pengaturan didesain ulang: hujan 14 hari dalam sekali lihat, tempat berwarna langitnya saat ini, dan pengaturan yang langsung ditemukan.',
+    'Halcyon AI menjawab dalam bahasa Anda dan menampilkan jam, hari, hujan, atau udara di samping kata-katanya.',
   ],
 };
