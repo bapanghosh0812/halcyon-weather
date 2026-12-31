@@ -21,49 +21,48 @@ const KEY = 'metar-world';
 export const SNAPSHOT_USABLE_MS = 30 * 60_000;
 const MEMORY_MS = 4 * 60_000;
 /** The file holds about the last hour. Airports that closed since are kept this long, to say when they last reported. */
-const KEEP_S = 12 * 3600;
+const KEEP_MS = 12 * 3600_000;
 /** Fewer stations than this means a broken download. */
 const MIN_STATIONS = 1000;
 
 export interface MetarSnapshot {
   at: number;
-  /** Lines "id|time|lat|lon|temp|dew|dir|knots|gust|miles|inHg|metres|weather", by whole degree of latitude. */
+  /**
+   * Lines "id,time,lat,lon,temp,dew,dir,knots,gust,miles,inHg;weather;metres" by whole degree of latitude:
+   * the file's own text, so nothing is converted until a place asks.
+   */
   rows: Record<string, string>;
 }
 
-/** The columns kept, counted after the raw report text. */
-const WANTED = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21];
-
-/** Scans the table: finds the commas of each line up to the weather column and takes what is kept. */
+/** Scans the table: finds where the kept parts of each line begin and end, and copies them as they are. */
 export function parseMetarCsv(csv: string): { rows: Record<string, string>; ids: Set<string> } {
   const lists: Record<string, string[]> = {};
   const ids = new Set<string>();
-  const cells: string[] = [];
   for (let start = 0, end; start < csv.length; start = end + 1) {
     end = csv.indexOf('\n', start);
     if (end < 0) end = csv.length;
     // Report lines begin with the raw text in quotes; everything else is header.
     if (csv.charCodeAt(start) !== 34) continue;
-    let at = csv.indexOf('",', start + 1) + 2;
-    if (at < 2 || at >= end) continue;
-    let want = 0;
-    for (let column = 0; column <= 21 && at <= end; column++) {
-      let next = csv.indexOf(',', at);
-      if (next < 0 || next > end) next = end;
-      if (column === WANTED[want]) cells[want++] = csv.slice(at, next);
-      at = next + 1;
+    const first = csv.indexOf('",', start + 1) + 2;
+    if (first < 2 || first >= end) continue;
+    // Column 0 is the station, 2 the latitude, 11 the first after the pressure, 21 the weather.
+    let comma = first - 1;
+    let id = '';
+    let latitude = NaN;
+    let pressureEnd = 0;
+    let weather = '';
+    for (let column = 0; column <= 21; column++) {
+      const next = csv.indexOf(',', comma + 1);
+      if (next < 0 || next > end) break;
+      if (column === 0) id = csv.slice(first, next);
+      else if (column === 2) latitude = parseFloat(csv.slice(comma + 1, next));
+      else if (column === 10) pressureEnd = next;
+      else if (column === 21) weather = csv.slice(comma + 1, next);
+      comma = next;
     }
-    if (want < WANTED.length) continue;
-    const [id, time, lat, lon] = cells as [string, string, string, string];
-    const observed = Date.parse(time) / 1000;
-    if (!id || !lat || !lon || !Number.isFinite(observed)) continue;
-    const degree = Math.floor(Number(lat));
-    if (!Number.isFinite(degree)) continue;
-    const elevation = csv.slice(csv.lastIndexOf(',', end - 1) + 1, end).trim();
-    let line = `${id}|${observed}|${lat}|${lon}`;
-    for (let i = 4; i < 11; i++) line += `|${cells[i]}`;
-    line += `|${elevation}|${(cells[11] as string).replace(/\|/g, ' ')}`;
-    (lists[degree] ??= []).push(line);
+    if (!id || !pressureEnd || !Number.isFinite(latitude)) continue;
+    const height = csv.slice(csv.lastIndexOf(',', end - 1) + 1, end).trim();
+    (lists[Math.floor(latitude)] ??= []).push(`${csv.slice(first, pressureEnd)};${weather};${height}`);
     ids.add(id);
   }
   const rows: Record<string, string> = {};
@@ -75,12 +74,13 @@ export function parseMetarCsv(csv: string): { rows: Record<string, string>; ids:
 export function buildSnapshot(csv: string, previous: MetarSnapshot | null, nowMs = Date.now()): MetarSnapshot | null {
   const { rows, ids } = parseMetarCsv(csv);
   if (ids.size < MIN_STATIONS) return null;
-  const oldest = nowMs / 1000 - KEEP_S;
+  // Times in one format compare as text.
+  const oldest = new Date(nowMs - KEEP_MS).toISOString();
   for (const degree in previous?.rows) {
     let kept = '';
     for (const line of (previous.rows[degree] as string).split('\n')) {
-      const bar = line.indexOf('|');
-      if (!ids.has(line.slice(0, bar)) && parseInt(line.slice(bar + 1), 10) >= oldest) kept += `\n${line}`;
+      const comma = line.indexOf(',');
+      if (!ids.has(line.slice(0, comma)) && line.slice(comma + 1, comma + 25) >= oldest) kept += `\n${line}`;
     }
     if (kept) rows[degree] = rows[degree] ? `${rows[degree]}${kept}` : kept.slice(1);
   }
@@ -108,7 +108,8 @@ export function reportsInBox(snapshot: MetarSnapshot, south: number, west: numbe
   const found: Record<string, unknown>[] = [];
   for (let degree = Math.floor(south); degree <= Math.floor(north); degree++) {
     for (const line of snapshot.rows[degree]?.split('\n') ?? []) {
-      const [id = '', time, lat, lon, temp, dew, dir, wind, gust, miles, inches, elevation, weather] = line.split('|');
+      const [columns = '', weather, elevation] = line.split(';');
+      const [id = '', time = '', lat, lon, temp, dew, dir, wind, gust, miles, inches] = columns.split(',');
       const latitude = Number(lat);
       const longitude = Number(lon);
       if (latitude < south || latitude > north || longitude < west || longitude > east) continue;
@@ -118,7 +119,7 @@ export function reportsInBox(snapshot: MetarSnapshot, south: number, west: numbe
         name: airportName(id),
         lat: latitude,
         lon: longitude,
-        obsTime: Number(time),
+        obsTime: Date.parse(time) / 1000,
         temp: value(temp),
         dewp: value(dew),
         wdir: value(dir),

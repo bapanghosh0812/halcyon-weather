@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMemoryStores } from './blobs.ts';
 import { recordsFromRows } from './cpcb-core.ts';
-import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, isPartial, lastCpcbProblem, nearbyCpcb, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
+import { cpcbDueForRetry, cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, isPartial, lastCpcbProblem, nearbyCpcb, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
 import { resetLookups } from './lookup.ts';
 import { resetMetarCache } from './metar.ts';
 import { handleStationRequest } from './station.ts';
@@ -289,5 +289,20 @@ describe('shared snapshot and the Mumbai relay', () => {
     const found = nearbyCpcb(28.61, 77.2, stations, { now });
     expect(found.map((s) => s.name)).toEqual(['Near bad', 'Near clean']);
     expect(nearbyCpcb(28.61, 77.2, null)).toEqual([]);
+  });
+});
+
+describe('the 5-minute retry', () => {
+  const now = Date.UTC(2026, 11, 31, 12, 45);
+  const state = (stampMinutesAgo: number, ok = true) => ({
+    snapshot: { fetchedAt: now, stations: [{ name: 'x', latitude: 0, longitude: 0, updatedAt: now / 1000 - stampMinutesAgo * 60, aqi: 1, dominant: 'PM10' }] },
+    status: { at: now, ok },
+  });
+
+  it('runs after a failed or half-filled download, and when the hour should have been replaced', () => {
+    expect(cpcbDueForRetry(state(75), now)).toBe(false);
+    expect(cpcbDueForRetry(state(105), now)).toBe(true);
+    expect(cpcbDueForRetry(state(30, false), now)).toBe(true);
+    expect(cpcbDueForRetry({ snapshot: null, status: null }, now)).toBe(true);
   });
 });
