@@ -96,7 +96,7 @@ function score(cost: number, exact: boolean, size: number, km: number | null, ho
 const unvoiced = (text: string) => text.replace(/[gdbj]/g, (c) => ({ g: 'k', d: 't', b: 'p', j: 's' })[c]!);
 
 /** How many wrong consonants a whole group of names may have. */
-const reach = (q: Wanted) => (q.alias || q.key.length <= 2 ? 0.6 : q.key.length <= 4 ? 1 : 1.3);
+const reach = (q: Wanted) => (q.key.length <= 2 ? 0.6 : q.key.length <= 4 ? 1 : 1.3);
 
 /** Consonants as bits, those easily taken for one another sharing one: a cheap first look. */
 const SAME: Record<string, string> = { g: 'k', c: 's', d: 't', r: 't', l: 't', b: 'p', f: 'p', v: 'p', j: 's', z: 's', n: 'm' };
@@ -124,7 +124,8 @@ export function candidates(groups: Iterable<Group>, wanted: readonly Wanted[]): 
     let near = seen.get(group.key);
     if (near === undefined) {
       near = wanted.some(
-        (q) => couldBe(q, group.key) && distance(q.voiceless ? unvoiced(q.key) : q.key, q.voiceless ? unvoiced(group.key) : group.key, reach(q)) < Infinity,
+        // An old or new name is one exact name: its own group only.
+        (q) => q.alias ? q.key === group.key : couldBe(q, group.key) && distance(q.voiceless ? unvoiced(q.key) : q.key, q.voiceless ? unvoiced(group.key) : group.key, reach(q)) < Infinity,
       );
       seen.set(group.key, near);
     }
