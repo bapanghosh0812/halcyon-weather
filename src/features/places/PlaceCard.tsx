@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Navigation, TriangleAlert, Trash2 } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { computeSky } from '@/core/astro/sky.ts';
+import { moonAltitude, moonState } from '@/core/astro/moon.ts';
 import { sunAltitude } from '@/core/astro/sun.ts';
 import type { AlertLevel } from '@/core/insights/alerts.ts';
 import { conditionKind, conditionLabel } from '@/core/weather/codes.ts';
@@ -13,6 +14,7 @@ import { usePrefs } from '@/state/prefs.ts';
 import { Skeleton } from '@/ui/Skeleton.tsx';
 import { fill, shortList } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
+import { MoonDisc } from '../icons/MoonDisc.tsx';
 import styles from './Places.module.css';
 
 const LONG_PRESS = 480;
@@ -30,7 +32,8 @@ function skyOf(place: Place, snapshot: PlaceSnapshot | undefined, now: number): 
     style: { ['--top' as string]: top, ['--mid' as string]: mid, ['--low' as string]: horizon },
     // Before its weather is known a place shows only the hour: no clouds it may not have.
     paint: snapshot ? (altitude < -8 && clear ? `${kind} dark` : kind) : '',
-    disc: clear && snapshot ? (altitude > -1 ? 'sun' : 'moon') : null,
+    // The moon only where it really is up.
+    disc: !clear || !snapshot ? null : altitude > -1 ? 'sun' : moonAltitude(now, place.latitude, place.longitude) > 0 ? 'moon' : null,
   };
 }
 
@@ -120,7 +123,7 @@ export function PlaceCard({ place, snapshot, failed, warning, active, editing, f
   return (
     <li className={active ? `${styles.card} ${styles.active}` : styles.card} style={style} data-shimmer="">
       <span className={styles.sky} data-paint={paint} aria-hidden="true">
-        {disc && !editing ? <i className={disc === 'sun' ? styles.sun : styles.moon} /> : null}
+        {editing || !disc ? null : disc === 'sun' ? <i className={styles.sun} /> : <MoonDisc phase={moonState(now).phase} southern={place.latitude < 0} className={styles.moon ?? ''} />}
       </span>
       {editing ? (
         <div className={styles.main}>{words}</div>

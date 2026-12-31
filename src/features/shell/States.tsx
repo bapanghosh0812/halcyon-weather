@@ -85,7 +85,7 @@ export function ScreenSkeleton({ label }: { label: string }) {
 }
 
 export function FreshnessNote({ updatedAt, source }: { updatedAt: number | null; source?: 'open-meteo' | 'met-norway' | undefined }) {
-  const [name, href] = source === 'met-norway' ? ['MET Norway (CC BY 4.0)', 'https://www.met.no/'] : ['Open-Meteo.com', 'https://open-meteo.com/'];
+  const [name, href] = source === 'met-norway' ? ['MET Norway', 'https://www.met.no/'] : ['Open-Meteo.com', 'https://open-meteo.com/'];
   const online = useOnline();
   const w = useT().shell;
   const lang = useLang();

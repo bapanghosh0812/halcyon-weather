@@ -424,10 +424,9 @@ button.main:focus-visible {
 }
 
 .moon {
-  width: 20px;
-  height: 20px;
-  background: radial-gradient(circle at 38% 36%, #fff, #d5dcf2 75%);
-  box-shadow: 0 0 22px 6px rgb(200 214 255 / 0.28);
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 22px 6px rgb(200 214 255 / 0.22);
 }
 
 .sky[data-paint~='dark']::before {
