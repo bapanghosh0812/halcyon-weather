@@ -157,7 +157,7 @@ export function mapStyle(theme: Theme, lang: Lang, own: string, streets: string)
       layout: { 'symbol-placement': 'line', 'symbol-spacing': 340, 'text-field': ['get', 'ref'], 'text-font': NUMBERS, 'text-size': 10, 'text-rotation-alignment': 'viewport', 'text-padding': 14 },
       paint: { 'text-color': c.quiet, ...halo, 'text-halo-width': 2 },
     },
-    { id: 'airports', type: 'symbol', source: 'airports', layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'text-field': ['get', 'word'], 'text-font': BODY, 'text-size': 10.5, 'text-anchor': 'top', 'text-offset': [0, 1], 'text-optional': true }, paint: { 'text-color': theme === 'night' ? '#eef1fb' : '#1b2340', 'text-halo-color': c.halo, 'text-halo-width': 1.4 } },
+    { id: 'airports', type: 'symbol', source: 'airports', layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'text-field': ['get', 'word'], 'text-font': BODY, 'text-size': 10.5, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 1.1, 'text-optional': true }, paint: { 'text-color': theme === 'night' ? '#eef1fb' : '#1b2340', 'text-halo-color': c.halo, 'text-halo-width': 1.4 } },
     place('quarters', ['suburb', 'neighbourhood', 'quarter', 'hamlet'], 11, [11, 10.5, 15, 13], c.quiet, BODY),
     place('villages', ['village'], 9.6, [9.6, 10.5, 14, 13.5], c.quiet, BODY),
     place('small-towns', ['town'], 6.6, [6.6, 10.5, 12, 15], c.name, BODY),
