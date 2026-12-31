@@ -6,6 +6,8 @@ const FAHRENHEIT = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM', 'LR', 'BS'
 const MILES = new Set([...FAHRENHEIT, 'GB', 'IM', 'JE', 'GG']);
 /** Languages whose weather reports give wind in metres per second. */
 const METRES_PER_SECOND = new Set<Lang>(['ru', 'uk', 'ja', 'ko', 'zh']);
+/** Kilometres per hour where the runtime's own short form is not what people read. */
+const KMH: Partial<Record<Lang, string>> = { fa: 'کیلومتر/ساعت', bn: 'কিমি/ঘ', ur: 'کلومیٹر/گھنٹہ', mr: 'किमी/तास', or: 'କିମି/ଘଣ୍ଟା' };
 
 export interface PageFormat {
   /** BCP 47 locale with Latin digits, e.g. "hi-u-nu-latn". */
@@ -20,6 +22,8 @@ export interface PageFormat {
   wind(kmh: number): string;
   rain(mm: number): string;
   distance(km: number): string;
+  /** Metres above sea level: "11 m", "1,240 ft" */
+  height(metres: number): string;
   /** 0–100 → "40%" (or "%40", "40 %"…). */
   percent(value: number): string;
   number(value: number): string;
@@ -63,7 +67,19 @@ export function pageLocale(lang: Lang, countryCode: string): string {
   }
 }
 
+const formats = new Map<string, PageFormat>();
+
+/** Formats are costly to set up, so pages of the same language, country and time zone share one. */
 export function pageFormat(lang: Lang, countryCode: string, zone: string): PageFormat {
+  const key = `${lang}:${countryCode}:${zone}`;
+  const known = formats.get(key);
+  if (known) return known;
+  const made = makeFormat(lang, countryCode, zone);
+  formats.set(key, made);
+  return made;
+}
+
+function makeFormat(lang: Lang, countryCode: string, zone: string): PageFormat {
   const locale = pageLocale(lang, countryCode);
   const timeZone = validZone(zone);
   const fahrenheit = lang === 'en' && FAHRENHEIT.has(countryCode);
@@ -78,6 +94,7 @@ export function pageFormat(lang: Lang, countryCode: string, zone: string): PageF
   const mm = unitFormat('millimeter', 1);
   const inch = unitFormat('inch', 2);
   const km = unitFormat(miles ? 'mile' : 'kilometer');
+  const height = unitFormat(fahrenheit ? 'foot' : 'meter');
   const hours = unitFormat('hour');
   const minutes = unitFormat('minute');
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
@@ -104,9 +121,10 @@ export function pageFormat(lang: Lang, countryCode: string, zone: string): PageF
     unit: fahrenheit ? 'F' : 'C',
     temp: (c) => `${integer.format(round(toTemp(c)))}°`,
     tempWithUnit: (c) => `${integer.format(round(toTemp(c)))}°${fahrenheit ? 'F' : 'C'}`,
-    wind: (kmh) => windFormat.format(round(windUnit === 'mile-per-hour' ? kmh / 1.609344 : windUnit === 'meter-per-second' ? kmh / 3.6 : kmh)),
+    wind: (kmh) => (KMH[lang] ? `${integer.format(round(kmh))} ${KMH[lang]}` : windFormat.format(round(windUnit === 'mile-per-hour' ? kmh / 1.609344 : windUnit === 'meter-per-second' ? kmh / 3.6 : kmh))),
     rain: (value) => (fahrenheit ? inch.format(value / 25.4) : mm.format(value < 10 ? Math.round(value * 10) / 10 : Math.round(value))),
     distance: (value) => km.format(round(miles ? value / 1.609344 : value)),
+    height: (value) => height.format(round(fahrenheit ? value * 3.28084 : value)),
     percent: (value) => percent.format(Math.max(0, Math.min(100, round(value))) / 100),
     number: (value) => integer.format(round(value)),
     hour: (t) => hourFormat.format(t * 1000),

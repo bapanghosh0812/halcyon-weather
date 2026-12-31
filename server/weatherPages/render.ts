@@ -1,45 +1,45 @@
-import type { ActivityResult } from '../../src/core/insights/activities.ts';
-import type { OutfitSegment } from '../../src/core/insights/outfit.ts';
 import { LANG_INFO, type Lang } from '../../shared/langs.ts';
-import { cityName, cityPath, countryByCode, countryName, countryPath, indexPath, nearbyCities, nearbyInRegions, regionName, regionPath, type City } from './catalog.ts';
-import type { PageContent } from './content.ts';
-import type { PageFormat } from './format.ts';
+import { bandFor, scaleForCountry, type AqiScale } from '../../src/core/insights/aqi.ts';
+import {
+  citiesBySlug,
+  cityName,
+  cityPath,
+  countryByCode,
+  countryName,
+  countryPath,
+  countryPublished,
+  indexPath,
+  langsOf,
+  nearbyCities,
+  nearbyInRegions,
+  regionName,
+  regionPath,
+  regionPublished,
+  type City,
+} from './catalog.ts';
+import { climateOf } from './climate.ts';
+import { climateQuestions, climateSection, monthName } from './climateSections.ts';
+import { pageFormat } from './format.ts';
+import { climateDict } from './i18n/climate/index.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml, type PageDict } from './i18n/index.ts';
-import type { AqiLabel, CondKey, PartKey, PlanLimiter } from './i18n/types.ts';
-import type { CpcbReading } from '../cpcb.ts';
-import { indiaAirParts } from './indiaAir.ts';
-import { shell, type Alternate } from './shell.ts';
+import { NCR_SLUGS, indiaScale } from './indiaAir.ts';
+import type { LivePlace } from './live.ts';
+import { isAirPublished } from './published.ts';
+import { aqiLabel, faqHtml } from './sections.ts';
+import { appHome, frontPath, shell, type Alternate } from './shell.ts';
 
-/* ---------------- Words ---------------- */
-
-const KNOWN_CODES = new Set([2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]);
-
-export function condKey(code: number, isDay: boolean): CondKey {
-  if (code === 0 || code === 1) return `${code}${isDay ? 'd' : 'n'}` as CondKey;
-  return KNOWN_CODES.has(code) ? (String(code) as CondKey) : 'x';
-}
-
-export const condition = (t: PageDict, code: number, isDay: boolean) => t.conditions[condKey(code, isDay)];
-
-export const aqiLabel = (t: PageDict, label: string) => t.aqi[label as AqiLabel] ?? label;
-
-const PARTS: Record<string, PartKey> = {
-  now: 'now',
-  'today-morning': 'morning',
-  'today-afternoon': 'afternoon',
-  'today-evening': 'evening',
-  'today-night': 'night',
-  'tomorrow-morning': 'tomorrowMorning',
-  'tomorrow-afternoon': 'tomorrowAfternoon',
-  'tomorrow-evening': 'tomorrowEvening',
-  'tomorrow-night': 'tomorrowNight',
-};
+/**
+ * A town's weather page and air quality page, as files. They hold what stays
+ * true from day to day (the usual weather, day length, questions, links); the
+ * visitor's browser puts the live weather into #live when the page opens, and
+ * the daily build can put the day's forecast there for readers without it.
+ */
 
 /** "Kolkata, West Bengal" joins differently in some scripts. */
 const SEPARATOR: Partial<Record<Lang, string>> = { zh: '，', ja: '、', ar: '، ', fa: '، ', ur: '، ' };
 export const joinPlace = (lang: Lang, parts: string[]) => parts.filter(Boolean).join(SEPARATOR[lang] ?? ', ');
 
-/* ---------------- Links into the app ---------------- */
+/* ---------------- Links ---------------- */
 
 export function appLink(city: City, install = false, lang: Lang = 'en'): string {
   const params = new URLSearchParams({
@@ -55,369 +55,200 @@ export function appLink(city: City, install = false, lang: Lang = 'en'): string 
   return `/?${params}`;
 }
 
-/** Every language a city has a page in, English first. */
-/** The air quality page of a city. */
-/** Towns this size and bigger have air quality pages in search results; smaller places' pages are for visitors only. */
-export const AQI_PAGE_MIN_POPULATION = 100_000;
-export const aqiIndexed = (city: City) => city.population >= AQI_PAGE_MIN_POPULATION;
 export const aqiPath = (city: City, lang: Lang) => `${lang === 'en' ? '' : `/${lang}`}/aqi/${city.slug}`;
-
-/** Every language a city has an air quality page in, English first. */
-export const aqiAlternates = (city: City): Alternate[] => (['en', ...city.langs] as Lang[]).map((lang) => ({ lang, path: aqiPath(city, lang) }));
-
-export const cityAlternates = (city: City): Alternate[] => (['en', ...city.langs] as Lang[]).map((lang) => ({ lang, path: cityPath(city, lang) }));
+export const cityAlternates = (city: City): Alternate[] => langsOf(city).map((lang) => ({ lang, path: cityPath(city, lang) }));
+export const aqiAlternates = (city: City): Alternate[] => langsOf(city).filter((lang) => isAirPublished(city, lang)).map((lang) => ({ lang, path: aqiPath(city, lang) }));
 
 /* ---------------- Pieces ---------------- */
 
-interface Ctx {
-  city: City;
-  lang: Lang;
-  t: PageDict;
-  fmt: PageFormat;
-  c: PageContent;
+type Crumb = [text: string, href: string];
+
+const crumbsHtml = (crumbs: Crumb[], current: string, label: string) =>
+  `<nav class="crumbs" aria-label="${esc(label)}">${crumbs.map(([text, href]) => `<a href="${esc(href)}">${esc(text)}</a> <span aria-hidden="true">›</span> `).join('')}<span aria-current="page">${esc(current)}</span></nav>`;
+
+const breadcrumbLd = (site: string, crumbs: Crumb[]) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(([text, href], i) => ({ '@type': 'ListItem', position: i + 1, name: text, item: `${site}${href}` })),
+});
+
+const faqLd = (faq: readonly [string, string][]) => ({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+});
+
+/** The day's part of a page, when the build has a forecast for it. */
+export interface Baked {
+  html: string;
+  /** Unix seconds. */
+  at: number;
+}
+
+/** Where the live weather goes: the day's forecast from the build, or a placeholder of the same shape. */
+function liveBlock(place: LivePlace, name: string, lang: Lang, baked: Baked | null): string {
+  const d = climateDict(lang);
+  const inner = baked
+    ? baked.html
+    : `<p class="sub" role="status">${esc(fill(d.loading, { city: name }))}</p><div class="now ghosted" aria-hidden="true"><i></i><i></i><i></i></div><div class="ghosted rows" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><noscript><p>${esc(d.needsScript)}</p></noscript>`;
+  return `<div id="live"${baked ? '' : ' data-state="loading"'}>${inner}</div>
+<script type="application/json" id="place">${JSON.stringify(place).replace(/</g, '\\u003c')}</script>`;
+}
+
+const getApp = (city: City, name: string, lang: Lang, t: PageDict) =>
+  `<section class="get"><p><strong>${esc(fill(t.pitchLead, { city: name }))}</strong> ${esc(fill(t.pitch, { city: name }))}</p><p class="open"><a class="cta big" href="${esc(appLink(city, true, lang))}" rel="nofollow">${esc(t.install)}</a> <a class="ghost" href="${esc(appLink(city, false, lang))}" rel="nofollow">${esc(t.openApp)}</a></p></section>`;
+
+interface Naming {
   name: string;
+  /** "West Bengal, India" */
+  place: string;
+  /** The same without a state named like its city ("Delhi, Delhi, India" reads oddly). */
+  named: string;
+  country: string;
+  region: string;
 }
 
-function dayWord({ t, fmt, c }: Ctx, time: number): string {
-  const key = fmt.dayKey(time);
-  if (key === c.days[0]?.key) return t.todayWord;
-  if (key === c.days[1]?.key) return t.tomorrowWord;
-  return fmt.weekday(time);
-}
-
-function when(ctx: Ctx, start: number, end: number, startsNow: boolean): string {
-  return startsNow ? fill(ctx.t.nowUntil, { end: ctx.fmt.hour(end) }) : fill(ctx.t.span, { day: dayWord(ctx, start), range: ctx.fmt.hourRange(start, end) });
-}
-
-interface PlanWords {
-  template: string;
-  vars: Record<string, string>;
-  verdict: ActivityResult['verdict'] | null;
-  held: string;
-}
-
-function planWords(ctx: Ctx, result: ActivityResult): PlanWords {
-  const { t } = ctx;
-  const best = result.best;
-  if (!best) return { template: t.planNone, vars: {}, verdict: null, held: '' };
-  const span = when(ctx, best.start, best.end, best.startsNow);
-  const limiter = best.limiter && best.limiter in t.limiters ? t.limiters[best.limiter as PlanLimiter] : null;
-  if (best.verdict === 'Poor' && limiter) return { template: t.planPoor, vars: { limiter, when: span }, verdict: null, held: '' };
-  return {
-    template: t.planWhen,
-    vars: { when: span },
-    verdict: best.verdict,
-    held: limiter && best.verdict !== 'Great' ? fill(t.planHeld, { limiter }) : '',
-  };
-}
-
-/** One plan as a sentence: "Great: today, 6 – 9 AM." */
-export function planSentence(ctx: Ctx, result: ActivityResult): string {
-  const w = planWords(ctx, result);
-  const line = fill(w.template, { ...w.vars, ...(w.verdict ? { verdict: ctx.t.verdicts[w.verdict] } : {}) });
-  return w.held ? `${line} ${w.held}` : line;
-}
-
-/** The same with the verdict as a coloured badge. */
-function planHtml(ctx: Ctx, result: ActivityResult): string {
-  const w = planWords(ctx, result);
-  const badge: Record<string, string> = w.verdict ? { verdict: `<span class="verdict v-${w.verdict.toLowerCase()}">${esc(ctx.t.verdicts[w.verdict])}</span>` } : {};
-  return `${fillHtml(w.template, w.vars, badge)}${w.held ? ` ${esc(w.held)}` : ''}`;
-}
-
-const feelsRange = ({ fmt }: Ctx, s: OutfitSegment) => (s.feelsMax - s.feelsMin >= 1 ? `${fmt.temp(s.feelsMin)}–${fmt.temp(s.feelsMax)}` : fmt.temp(s.feelsMax));
-
-const chips = (t: PageDict, s: OutfitSegment) => `<ul class="chips">${s.items.map((i) => `<li>${esc(t.items[i.id])}</li>`).join('')}</ul>`;
-
-function airSection(ctx: Ctx): string {
-  const { t, fmt, c, lang, name } = ctx;
-  const aqi = c.aqi;
-  if (!aqi) return '';
-  const label = aqiLabel(t, aqi.label);
-  const advice = lang === 'en' ? aqi.advice : t.advice[aqi.tone];
-  const source =
-    aqi.source === 'official' && aqi.station
-      ? fill(aqi.basis === '24h' ? t.airOfficialDay : t.airOfficial, { station: aqi.station.name, distance: fmt.distance(aqi.station.distanceKm) })
-      : aqi.source === 'station' && aqi.station
-        ? fill(t.airStation, { station: aqi.station.name, distance: fmt.distance(aqi.station.distanceKm) })
-        : t.airModel;
-  const ahead = c.aqiAhead && c.aqiAhead.days.length >= 2 ? c.aqiAhead : null;
-  const cleanest = c.aqiAhead?.cleanest;
-  return `<section class="air" aria-labelledby="air"><h2 id="air">${esc(fill(t.airTitle, { city: name }))}</h2>
-<p class="aqi tone-${aqi.tone}"><strong>${esc(fmt.number(aqi.value))}</strong> ${esc(fill(t.airIs, { label, scale: t.scales[aqi.scale] }))}${aqi.dominant ? ` ${esc(fill(t.airMain, { pollutant: aqi.dominant }))}` : ''}</p>
-<p>${esc(advice)}</p>
-${aqi.now ? `<p>${esc(fill(t.airLatest, { value: fmt.number(aqi.now.value), label: aqiLabel(t, aqi.now.label) }))}</p>` : ''}
-<p class="source">${esc(source)}</p>
-${
-  ahead
-    ? `<h3>${esc(t.airAhead)}</h3><div class="table"><table><thead><tr><th>${esc(t.thDay)}</th><th>${esc(t.thWorst)}</th><th>${esc(t.thCleanest)}</th></tr></thead><tbody>${ahead.days
-        .map(
-          (d, i) =>
-            `<tr><td>${esc(i === 0 && d.key === c.days[0]?.key ? t.today : fmt.day(d.time))}</td><td><span class="dot tone-${d.peak.tone}"></span>${esc(fmt.number(d.peak.value))} ${esc(aqiLabel(t, d.peak.label))}</td><td>${esc(fmt.number(d.low))}</td></tr>`,
-        )
-        .join('')}</tbody></table></div>`
-    : ''
-}
-${cleanest ? `<p>${esc(fill(t.airCleanest, { when: when(ctx, cleanest.start, cleanest.end, false), value: fmt.number(cleanest.value) }))}</p>` : ''}
-<p><a href="${esc(aqiPath(ctx.city, lang))}">${esc(fill(t.aqiH1, { city: name }))} ›</a></p>
-</section>`;
-}
-
-function wearSection(ctx: Ctx): string {
-  const { t, name } = ctx;
-  const segments = ctx.c.outfit.segments ?? [];
-  const first = segments[0];
-  if (!first) return '';
-  const later = segments
-    .slice(1)
-    .map((s) => `<p>${esc(fill(t.wearLater, { part: t.parts[PARTS[s.key] ?? 'now'], mood: t.moods[s.mood], feels: feelsRange(ctx, s) }))}</p>${chips(t, s)}`)
-    .join('');
-  return `<section class="wear" aria-labelledby="wear"><h2 id="wear">${esc(fill(t.wearTitle, { city: name }))}</h2>
-<p class="lead">${esc(fill(t.wearNow, { mood: t.moods[first.mood], feels: feelsRange(ctx, first) }))}</p>${chips(t, first)}${later}</section>`;
-}
-
-function planSection(ctx: Ctx): string {
-  const { t, c, name } = ctx;
-  if (!c.plans.length) return '';
-  const label = (id: string) => (id === 'run' ? t.run : t.walk);
-  return `<section class="plans" aria-labelledby="plans"><h2 id="plans">${esc(fill(t.planTitle, { city: name }))}</h2><ul class="plan">${c.plans
-    .map((p) => `<li><strong>${esc(label(p.id))}</strong> ${planHtml(ctx, p)}</li>`)
-    .join('')}</ul></section>`;
-}
-
-/* ---------------- The page ---------------- */
-
-export function renderCityPage(city: City, lang: Lang, c: PageContent, fmt: PageFormat, site: string): string {
-  const t = dictFor(lang);
+function naming(city: City, lang: Lang): Naming {
   const name = cityName(city, lang);
-  const ctx: Ctx = { city, lang, t, fmt, c, name };
+  const country = countryName(city.countryCode, lang);
+  const region = city.regionIndex >= 0 ? regionName(city.regionIndex, lang) : '';
+  return { name, country, region, place: joinPlace(lang, [region, country]), named: joinPlace(lang, [region === name ? '' : region, country]) };
+}
+
+function trail(city: City, lang: Lang, n: Naming, t: PageDict): Crumb[] {
   const country = countryByCode(city.countryCode);
-  const countryLabel = countryName(city.countryCode, lang);
-  const regionLabel = city.regionIndex >= 0 ? regionName(city.regionIndex, lang) : '';
-  const place = joinPlace(lang, [regionLabel, countryLabel]);
-  // "Delhi, Delhi, India" reads oddly: after the city's own name, a state of the same name is left out.
-  const namedPlace = joinPlace(lang, [regionLabel === name ? '' : regionLabel, countryLabel]);
-  const path = cityPath(city, lang);
-  const cond = condition(t, c.code, c.isDay);
-  const temp = fmt.tempWithUnit(c.temperature);
-  const label = c.aqi ? aqiLabel(t, c.aqi.label) : '';
-
-  const title = fill(t.title, { city: name, temp, cond });
-  const description = fill(t.description, {
-    city: name,
-    place: namedPlace,
-    temp,
-    cond,
-    high: fmt.temp(c.high),
-    low: fmt.temp(c.low),
-    chance: fmt.percent(c.rainToday),
-    air: c.aqi ? fill(t.descAir, { label, value: fmt.number(c.aqi.value) }) : '',
-  });
-
-  const wettest = c.wettest;
-  const rainAnswer =
-    wettest.rain >= 50
-      ? fill(t.aRainLikely, { city: name, time: fmt.hour(wettest.t), chance: fmt.percent(wettest.rain) })
-      : wettest.rain >= 25
-        ? fill(t.aRainMaybe, { city: name, time: fmt.hour(wettest.t), chance: fmt.percent(wettest.rain) })
-        : fill(t.aRainUnlikely, { city: name, chance: fmt.percent(Math.max(10, Math.ceil(wettest.rain / 10) * 10)) });
-  const tempAnswer = fill(t.aTemp, { city: name, temp: fmt.temp(c.temperature), cond, feels: fmt.temp(c.feelsLike), low: fmt.temp(c.low), high: fmt.temp(c.high) });
-  const airAnswer = c.aqi
-    ? fill(t.aAir, { city: name, label, value: fmt.number(c.aqi.value), scale: t.scales[c.aqi.scale], advice: lang === 'en' ? c.aqi.advice : t.advice[c.aqi.tone] })
-    : fill(t.aAirNone, { city: name });
-  const firstWear = c.outfit.segments?.[0];
-  const wearAnswer = firstWear ? fill(t.aWear, { mood: t.moods[firstWear.mood], feels: feelsRange(ctx, firstWear), items: fmt.list(firstWear.items.map((i) => t.items[i.id])) }) : '';
-  const walk = c.plans.find((p) => p.id === 'walk');
-  const walkAnswer = walk ? planSentence(ctx, walk) : '';
-  const faq: [string, string][] = [
-    [fill(t.qRain, { city: name }), rainAnswer],
-    [fill(t.qTemp, { city: name }), tempAnswer],
-    [fill(t.qAir, { city: name }), airAnswer],
-    ...(wearAnswer ? [[fill(t.qWear, { city: name }), wearAnswer] as [string, string]] : []),
-    ...(walkAnswer ? [[fill(t.qWalk, { city: name }), walkAnswer] as [string, string]] : []),
-  ];
-
-  const crumbs: [string, string][] = [
-    [t.home, '/'],
+  const crumbs: Crumb[] = [
+    [t.home, frontPath(lang)],
     [t.byCity, indexPath(lang)],
-    ...(country ? [[countryLabel, countryPath(country, lang)] as [string, string]] : []),
-    ...(country && city.regionIndex >= 0 ? [[regionLabel, regionPath(country, city.regionIndex, lang)] as [string, string]] : []),
   ];
+  if (country && countryPublished(country, lang)) crumbs.push([n.country, countryPath(country, lang)]);
+  if (country && city.regionIndex >= 0 && regionPublished(city.regionIndex, lang)) crumbs.push([n.region, regionPath(country, city.regionIndex, lang)]);
+  return crumbs;
+}
+
+const pageLd = (site: string, path: string, lang: Lang, title: string, description: string, city: City, n: Naming, baked: Baked | null) => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: `${site}${path}`,
+  ...(baked ? { dateModified: new Date(baked.at * 1000).toISOString() } : {}),
+  inLanguage: LANG_INFO[lang].tag,
+  isPartOf: { '@type': 'WebSite', name: 'Halcyon Weather', url: site },
+  about: {
+    '@type': 'Place',
+    name: n.name,
+    ...(city.wikidata ? { sameAs: `https://www.wikidata.org/wiki/${city.wikidata}` } : {}),
+    address: { '@type': 'PostalAddress', addressLocality: n.name, ...(n.region ? { addressRegion: n.region } : {}), addressCountry: city.countryCode },
+    geo: { '@type': 'GeoCoordinates', latitude: city.latitude, longitude: city.longitude },
+  },
+});
+
+/** What the browser needs to load a town's live weather. */
+export function livePlace(city: City, lang: Lang, kind: LivePlace['kind']): LivePlace {
+  const n = naming(city, lang);
+  const air = kind === 'city' && isAirPublished(city, lang) ? { air: aqiPath(city, lang) } : {};
+  return { kind, lang, name: n.name, place: n.place, lat: city.latitude, lon: city.longitude, cc: city.countryCode, ...air };
+}
+
+/* ---------------- The weather page ---------------- */
+
+export function renderCityPage(city: City, lang: Lang, site: string, baked: Baked | null = null): string {
+  const t = dictFor(lang);
+  const d = climateDict(lang);
+  const n = naming(city, lang);
+  const { name } = n;
+  const path = cityPath(city, lang);
+  const fmt = pageFormat(lang, city.countryCode, 'UTC');
+  const climate = climateOf(city);
+  const input = climate ? { city, name, lang, d, fmt, climate } : null;
+
+  const title = fill(d.title, { city: name });
+  const description = climate
+    ? fill(d.description, {
+        city: name,
+        place: n.named,
+        hot: monthName(lang, climate.hottest.index),
+        high: fmt.tempWithUnit(climate.hottest.high),
+        cold: monthName(lang, climate.coldest.index),
+        low: fmt.tempWithUnit(climate.coldest.low),
+      })
+    : fill(t.pitch, { city: name });
+  const faq = input ? climateQuestions(input) : [];
+  const crumbs = trail(city, lang, n, t);
   const nearby = nearbyCities(city, lang);
-  const sun =
-    c.sunrise !== null && c.sunset !== null
-      ? `<section aria-labelledby="sun"><h2 id="sun">${esc(t.sunTitle)}</h2><p>${esc(fill(t.sun, { city: name, sunrise: fmt.time(c.sunrise), sunset: fmt.time(c.sunset), daylight: fmt.duration(c.sunset - c.sunrise) }))}</p></section>`
-      : '';
-  const station = c.station;
 
   const body = `
-<nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${esc(href)}">${esc(text)}</a> <span>›</span> `).join('')}${esc(name)}</nav>
+${crumbsHtml(crumbs, name, t.byCity)}
 <h1>${esc(fill(t.h1, { city: name }))}</h1>
-<p class="sub">${esc(fill(t.updated, { place, time: fmt.full(c.fetchedAt) }))}</p>
-<section class="now" aria-label="${esc(cond)}">
-  <p class="temp">${esc(fmt.temp(c.temperature))}<small>${fmt.unit}</small></p>
-  <div>
-    <p class="cond">${esc(cond)}</p>
-    <p>${esc(fill(t.feels, { feels: fmt.temp(c.feelsLike), humidity: fmt.percent(c.humidity), wind: fmt.wind(c.wind) }))}</p>
-    <p>${esc(fill(t.range, { high: fmt.temp(c.high), low: fmt.temp(c.low), chance: fmt.percent(c.rainToday) }))}</p>
-    <p class="source">${esc(station ? fill(t.fromStation, { station: station.name, distance: fmt.distance(station.distanceKm) }) : t.fromModel)}</p>
-  </div>
-</section>
-<section class="get"><p><strong>${esc(fill(t.pitchLead, { city: name }))}</strong> ${esc(fill(t.pitch, { city: name }))}</p><p class="open"><a class="cta big" href="${esc(appLink(city, true, lang))}">${esc(t.install)}</a> <a class="ghost" href="${esc(appLink(city, false, lang))}">${esc(t.openApp)}</a></p></section>
-${airSection(ctx)}
-${wearSection(ctx)}
-${planSection(ctx)}
-<section aria-labelledby="hourly"><h2 id="hourly">${esc(t.hourly)}</h2>
-<div class="table"><table><thead><tr><th>${esc(t.thTime)}</th><th>${esc(t.thCond)}</th><th>${esc(t.thTemp)}</th><th>${esc(t.thRain)}</th></tr></thead><tbody>
-${c.hours.map((h) => `<tr><td>${esc(fmt.hour(h.t))}</td><td>${esc(condition(t, h.code, h.day))}</td><td>${esc(fmt.temp(h.temp))}</td><td>${esc(fmt.percent(h.rain))}</td></tr>`).join('')}
-</tbody></table></div></section>
-<section aria-labelledby="daily"><h2 id="daily">${esc(fill(t.daily, { city: name }))}</h2>
-<div class="table"><table><thead><tr><th>${esc(t.thDay)}</th><th>${esc(t.thCond)}</th><th>${esc(t.thHighLow)}</th><th>${esc(t.thRain)}</th><th>${esc(t.thUv)}</th></tr></thead><tbody>
-${c.days
-  .map(
-    (d, i) =>
-      `<tr><td>${esc(i === 0 ? t.today : fmt.day(d.t))}</td><td>${esc(condition(t, d.code, true))}</td><td>${esc(fmt.temp(d.max))} / ${esc(fmt.temp(d.min))}</td><td>${esc(fmt.percent(d.rain))}${d.sum >= 0.5 ? `, ${esc(fmt.rain(d.sum))}` : ''}</td><td>${esc(fmt.number(d.uv))}</td></tr>`,
-  )
-  .join('')}
-</tbody></table></div></section>
-${sun}
-<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2>
-${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('\n')}
-</section>
-${nearby.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nearby)}</h2><ul class="links">${nearby.map((n) => `<li><a href="${esc(cityPath(n, lang))}">${esc(fill(t.cityWeather, { city: cityName(n, lang) }))}</a></li>`).join('')}</ul></section>` : ''}`;
+${liveBlock(livePlace(city, lang, 'city'), name, lang, baked)}
+${getApp(city, name, lang, t)}
+${input ? climateSection(input) : ''}
+${faq.length ? `<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2>\n${faqHtml(faq)}</section>` : ''}
+${nearby.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nearby)}</h2><ul class="links">${nearby.map((c) => `<li><a href="${esc(cityPath(c, lang))}">${esc(fill(t.cityWeather, { city: cityName(c, lang) }))}</a></li>`).join('')}</ul></section>` : ''}`;
 
-  const url = `${site}${path}`;
-  const ld = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: title,
-      description,
-      url,
-      dateModified: new Date(c.fetchedAt * 1000).toISOString(),
-      inLanguage: LANG_INFO[lang].tag,
-      isPartOf: { '@type': 'WebSite', name: 'Halcyon Weather', url: site },
-      about: {
-        '@type': 'Place',
-        name,
-        ...(city.wikidata ? { sameAs: `https://www.wikidata.org/wiki/${city.wikidata}` } : {}),
-        address: { '@type': 'PostalAddress', addressLocality: name, ...(regionLabel ? { addressRegion: regionLabel } : {}), addressCountry: city.countryCode },
-        geo: { '@type': 'GeoCoordinates', latitude: city.latitude, longitude: city.longitude },
-      },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [...crumbs, [name, path] as [string, string]].map(([text, href], i) => ({ '@type': 'ListItem', position: i + 1, name: text, item: `${site}${href}` })),
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
-    },
-  ];
-
-  return shell({ site, lang, path, title, description, body, ld, alternates: cityAlternates(city) });
-}
-
-/** Shown when live data can't be had: not indexed, retried in a minute. */
-export function renderUnavailable(city: City, lang: Lang, site: string): string {
-  const t = dictFor(lang);
-  const name = cityName(city, lang);
-  const open = `<a href="${esc(appLink(city, false, lang))}">${esc(fill(t.openCity, { city: name }))}</a>`;
-  const body = `<h1>${esc(fill(t.h1, { city: name }))}</h1><p class="sub">${fillHtml(t.unavailable, { city: name }, { open })}</p>`;
-  return shell({ site, lang, path: cityPath(city, lang), title: `${fill(t.cityWeather, { city: name })} | Halcyon`, description: fill(t.cityWeather, { city: name }), body, ld: [], index: false });
+  const ld = [pageLd(site, path, lang, title, description, city, n, baked), breadcrumbLd(site, [...crumbs, [name, path]]), ...(faq.length ? [faqLd(faq)] : [])];
+  return shell({ site, lang, path, title, description, body, ld, alternates: cityAlternates(city), live: true });
 }
 
 /* ---------------- The air quality page ---------------- */
 
-/** WHO 2021 24-hour guidelines in µg/m³ (ozone: 8-hour). */
-const POLLUTANTS: { key: keyof NonNullable<PageContent['pollutants']>; name: string; who: number }[] = [
-  { key: 'pm2_5', name: 'PM2.5', who: 15 },
-  { key: 'pm10', name: 'PM10', who: 45 },
-  { key: 'nitrogenDioxide', name: 'NO₂', who: 25 },
-  { key: 'sulphurDioxide', name: 'SO₂', who: 40 },
-  { key: 'ozone', name: 'O₃', who: 100 },
-  { key: 'carbonMonoxide', name: 'CO', who: 4000 },
-];
+/** What each band of the country's own scale means, and what to do. */
+function scaleTable(scale: AqiScale, lang: Lang, t: PageDict): string {
+  const rows: string[] = [];
+  let from = 0;
+  for (;;) {
+    const band = bandFor(scale, from);
+    const range = Number.isFinite(band.max) ? `${from}–${band.max}` : `${from}+`;
+    rows.push(`<tr><td><span class="dot tone-${band.tone}"></span><bdi dir="ltr">${range}</bdi> ${esc(aqiLabel(t, band.label))}</td><td class="wrap">${esc(lang === 'en' ? band.advice : t.advice[band.tone])}</td></tr>`);
+    if (!Number.isFinite(band.max)) break;
+    from = band.max + 1;
+  }
+  return `<section aria-labelledby="scale"><h2 id="scale">${esc(t.scales[scale])}</h2><div class="table"><table><tbody>${rows.join('')}</tbody></table></div></section>`;
+}
 
-export function renderAqiPage(city: City, lang: Lang, c: PageContent, fmt: PageFormat, site: string, stations: CpcbReading[] = []): string {
+export function renderAqiPage(city: City, lang: Lang, site: string, baked: Baked | null = null): string {
   const t = dictFor(lang);
-  const name = cityName(city, lang);
-  const ctx: Ctx = { city, lang, t, fmt, c, name };
-  const country = countryByCode(city.countryCode);
-  const countryLabel = countryName(city.countryCode, lang);
-  const regionLabel = city.regionIndex >= 0 ? regionName(city.regionIndex, lang) : '';
-  const place = joinPlace(lang, [regionLabel, countryLabel]);
-  // "Delhi, Delhi, India" reads oddly: after the city's own name, a state of the same name is left out.
-  const namedPlace = joinPlace(lang, [regionLabel === name ? '' : regionLabel, countryLabel]);
+  const d = climateDict(lang);
+  const n = naming(city, lang);
+  const { name } = n;
   const path = aqiPath(city, lang);
-  const aqi = c.aqi;
-  const label = aqi ? aqiLabel(t, aqi.label) : '';
-  const title = aqi ? fill(t.aqiTitle, { city: name, value: fmt.number(aqi.value), label }) : `${fill(t.aqiH1, { city: name })} | Halcyon`;
-  const description = aqi ? fill(t.aqiDescription, { city: name, place: namedPlace, value: fmt.number(aqi.value), label }) : fill(t.aAirNone, { city: name });
-
-  const crumbs: [string, string][] = [
-    [t.home, '/'],
-    [t.byCity, indexPath(lang)],
-    ...(country ? [[countryLabel, countryPath(country, lang)] as [string, string]] : []),
-    [fill(t.cityWeather, { city: name }), cityPath(city, lang)],
-  ];
-  const hourly = (c.aqiAhead?.points ?? []).slice(0, 24);
-  const pollutants = c.pollutants ? POLLUTANTS.filter((p) => typeof c.pollutants?.[p.key] === 'number') : [];
-  const airAnswer = aqi
-    ? fill(t.aAir, { city: name, label, value: fmt.number(aqi.value), scale: t.scales[aqi.scale], advice: lang === 'en' ? aqi.advice : t.advice[aqi.tone] })
-    : fill(t.aAirNone, { city: name });
-  const india = indiaAirParts(city, lang, fmt, aqi && aqi.scale === 'in' ? aqi.value : null, stations);
-  const faq: [string, string][] = [[fill(t.qAir, { city: name }), airAnswer], ...(india?.faq ?? [])];
-  // Other towns' air quality pages, closest first: the pages search engines index (towns of 100,000 or more).
-  const nearAir = nearbyInRegions(city, lang, 8, aqiIndexed);
+  const title = fill(d.airTitle, { city: name });
+  const description = fill(d.airDescription, { city: name, place: n.named });
+  const heading = fill(t.aqiH1, { city: name });
+  const weather = fill(t.cityWeather, { city: name });
+  const crumbs: Crumb[] = [...trail(city, lang, n, t), [weather, cityPath(city, lang)]];
+  const scale = scaleForCountry(city.countryCode);
+  const ncr = NCR_SLUGS.includes(city.slug)
+    ? NCR_SLUGS.filter((slug) => slug !== city.slug)
+        .map((slug) => citiesBySlug(slug))
+        .filter((c): c is City => c !== undefined && isAirPublished(c, lang))
+        .map((c) => ({ name: cityName(c, lang), path: aqiPath(c, lang) }))
+    : null;
+  const nearAir = nearbyInRegions(city, lang, 12, (c) => isAirPublished(c, lang));
 
   const body = `
-<nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${esc(href)}">${esc(text)}</a> <span>›</span> `).join('')}${esc(fill(t.aqiH1, { city: name }))}</nav>
-<h1>${esc(fill(t.aqiH1, { city: name }))}</h1>
-<p class="sub">${esc(fill(t.updated, { place, time: fmt.full(c.fetchedAt) }))}</p>
-${aqi ? airSection(ctx).replace(/<p><a href="[^"]*\/aqi\/[^"]*">[^<]*<\/a><\/p>\n/, '') : `<p>${esc(fill(t.aAirNone, { city: name }))}</p>`}
-${
-  hourly.length
-    ? `<section aria-labelledby="aqi-hourly"><h2 id="aqi-hourly">${esc(t.aqiHourly)}</h2><div class="table"><table><thead><tr><th>${esc(t.thTime)}</th><th>AQI</th></tr></thead><tbody>${hourly
-        .map((p) => `<tr><td>${esc(fmt.hour(p.time))}</td><td><span class="dot tone-${p.tone}"></span>${esc(fmt.number(p.value))} ${esc(aqiLabel(t, p.label))}</td></tr>`)
-        .join('')}</tbody></table></div></section>`
-    : ''
-}
-${
-  pollutants.length
-    ? `<section aria-labelledby="pollutants"><h2 id="pollutants">${esc(t.pollutantsTitle)}</h2><div class="table"><table><thead><tr><th>${esc(t.thPollutant)}</th><th>${esc(t.thLevel)} (µg/m³)</th><th>${esc(t.thGuide)}</th></tr></thead><tbody>${pollutants
-        .map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(fmt.number(c.pollutants?.[p.key] ?? 0))}</td><td>${esc(fmt.number(p.who))}</td></tr>`)
-        .join('')}</tbody></table></div><p class="source">${esc(t.airModel)}</p></section>`
-    : ''
-}
-${india?.html ?? ''}
-${nearAir.length ? `<section aria-labelledby="nearby-air"><h2 id="nearby-air">${esc(t.nearbyAir)}</h2><ul class="links">${nearAir.map((n) => `<li><a href="${esc(aqiPath(n, lang))}">${esc(cityName(n, lang))}</a></li>`).join('')}</ul></section>` : ''}
-<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</section>
-<section class="get"><p><a class="cta big" href="${esc(appLink(city, true, lang))}">${esc(t.install)}</a> <a class="ghost" href="${esc(cityPath(city, lang))}">${esc(fill(t.cityWeather, { city: name }))}</a></p></section>`;
+${crumbsHtml(crumbs, heading, t.byCity)}
+<h1>${esc(heading)}</h1>
+${liveBlock(livePlace(city, lang, 'aqi'), name, lang, baked)}
+${(scale === 'in' && indiaScale(lang, t, ncr)) || scaleTable(scale, lang, t)}
+${nearAir.length ? `<section aria-labelledby="nearby-air"><h2 id="nearby-air">${esc(t.nearbyAir)}</h2><ul class="links">${nearAir.map((c) => `<li><a href="${esc(aqiPath(c, lang))}">${esc(cityName(c, lang))}</a></li>`).join('')}</ul></section>` : ''}
+<section class="get"><p class="open"><a class="cta big" href="${esc(appLink(city, true, lang))}" rel="nofollow">${esc(t.install)}</a> <a class="ghost" href="${esc(cityPath(city, lang))}">${esc(weather)}</a></p></section>`;
 
-  const url = `${site}${path}`;
-  const ld = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: title,
-      description,
-      url,
-      dateModified: new Date(c.fetchedAt * 1000).toISOString(),
-      inLanguage: LANG_INFO[lang].tag,
-      isPartOf: { '@type': 'WebSite', name: 'Halcyon Weather', url: site },
-      about: { '@type': 'Place', name, geo: { '@type': 'GeoCoordinates', latitude: city.latitude, longitude: city.longitude } },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [...crumbs, [fill(t.aqiH1, { city: name }), path] as [string, string]].map(([text, href], i) => ({ '@type': 'ListItem', position: i + 1, name: text, item: `${site}${href}` })),
-    },
-    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-  ];
-  // Without a reading the page has nothing of its own, so it stays out of search results until it does;
-  // so do small places, whose page would only repeat the air section of their weather page.
-  return shell({ site, lang, path, title, description, body, ld, alternates: aqiAlternates(city), index: aqi !== null && aqiIndexed(city) });
+  const ld = [pageLd(site, path, lang, title, description, city, n, baked), breadcrumbLd(site, [...crumbs, [heading, path]])];
+  return shell({ site, lang, path, title, description, body, ld, alternates: aqiAlternates(city), live: true });
 }
+
+/* ---------------- The page for everything else ---------------- */
+
+/**
+ * 404.html, which answers every address without a file. When the address is a
+ * town's (the catalogue has 64,725, more than there are files), the browser
+ * shows its live weather here; otherwise it says there is no such page.
+ */
+export function renderFallback(site: string): string {
+  const t = dictFor('en');
+  const body = `<div id="live"><h1>${esc(t.notFoundTitle)}</h1><p class="sub">${fillHtml(t.notFound, {}, { app: `<a href="${appHome('en')}">${esc(t.appName)}</a>`, byCity: `<a href="${indexPath('en')}">${esc(t.byCity)}</a>` })}</p></div>`;
+  return shell({ site, lang: 'en', path: '/404', title: `${t.notFoundTitle} | Halcyon Weather`, description: t.byCity, body, ld: [], index: false, live: true });
+}
+

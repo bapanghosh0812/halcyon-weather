@@ -1,8 +1,7 @@
 name: IndexNow
 
-# Tells Bing, Yandex and the other IndexNow engines about pages they have not been told about yet.
-# Runs on GitHub, so it costs the Cloudflare Worker no CPU time. The main pages are
-# announced only when this is run by hand, not on every push, since Bing asks for no repeats.
+# Tells Bing, Yandex and the other IndexNow engines about pages they have not been told about since the last release.
+# Runs on GitHub, so it costs the Cloudflare Worker nothing.
 on:
   schedule:
     # Every day at 02:30 UTC (8 AM in India).
@@ -27,10 +26,5 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Main pages (run by hand after a release that adds pages)
-        if: github.event_name == 'workflow_dispatch'
-        run: node --experimental-strip-types --no-warnings scripts/indexnow.mts release
-
-      - name: The day's share of pages not yet announced
-        if: github.event_name == 'schedule'
-        run: node --experimental-strip-types --no-warnings scripts/indexnow.mts daily
+      - name: The day's share of the pages
+        run: node --experimental-strip-types --no-warnings scripts/indexnow.mts

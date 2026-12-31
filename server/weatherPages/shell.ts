@@ -2,16 +2,6 @@ import { LANG_INFO, type Lang } from '../../shared/langs.ts';
 import { CITIES, indexPath } from './catalog.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml } from './i18n/index.ts';
 
-export const PAGE_HEADERS: Record<string, string> = {
-  'content-type': 'text/html; charset=utf-8',
-  'content-security-policy':
-    "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
-  'x-content-type-options': 'nosniff',
-  'x-frame-options': 'DENY',
-  'referrer-policy': 'strict-origin-when-cross-origin',
-  'strict-transport-security': 'max-age=63072000; includeSubDomains',
-};
-
 export interface Alternate {
   lang: Lang;
   path: string;
@@ -29,9 +19,20 @@ export interface ShellOptions {
   index?: boolean;
   /** The same page in every language it exists in, this one included. */
   alternates?: Alternate[];
+  /** Loads the live weather into the page (src/page/main.ts). */
+  live?: boolean;
 }
 
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+
+/** The app, opened in the page's language. */
+export function appHome(lang: Lang, install = false): string {
+  const query = [install ? 'install=1' : '', lang === 'en' ? '' : `lang=${lang}`].filter(Boolean).join('&');
+  return query ? `/?${query}` : '/';
+}
+
+/** The front page in the page's language: the app itself in English. */
+export const frontPath = (lang: Lang): string => (lang === 'en' ? '/' : `/${lang}`);
 
 const link = (href: string, text: string) => `<a href="${esc(href)}" rel="noopener">${esc(text)}</a>`;
 
@@ -44,6 +45,8 @@ export function fitTitle(title: string, max = TITLE_MAX): string {
   for (const sep of [', ', '، ', '，', '、']) {
     while ([...out].length > max && out.includes(sep)) out = out.slice(0, out.lastIndexOf(sep));
   }
+  // Still too long: a country with a long name keeps only what comes before the colon.
+  if ([...out].length > max && out.lastIndexOf(': ') > 20) out = out.slice(0, out.lastIndexOf(': '));
   return out;
 }
 
@@ -105,14 +108,15 @@ ${english ? `<link rel="alternate" hreflang="x-default" href="${esc(`${o.site}${
 <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/seo.css">
+${o.live ? '<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>\n<script type="module" src="/page.js"></script>' : ''}
 ${others.length ? '<script src="/lang-hint.js" defer></script>' : ''}
 <script src="/page-pulse.js" defer></script>
 ${o.ld.length ? `<script type="application/ld+json">${jsonLd(o.ld)}</script>` : ''}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><img src="/logo-mark.png" alt="" width="36" height="36"> Halcyon Weather</a>
-  <a class="cta" href="/?install=1">${esc(t.getApp)}</a>
+  <a class="brand" href="${frontPath(o.lang)}"><img src="/logo-mark.png" alt="" width="36" height="36"> Halcyon Weather</a>
+  <a class="cta" href="${esc(appHome(o.lang, true))}" rel="nofollow">${esc(t.getApp)}</a>
 </header>
 <main>${o.body}</main>
 ${
@@ -129,8 +133,8 @@ ${
 }
 <footer class="foot">
   <p>${fillHtml(t.credits, {}, { openMeteo: link('https://open-meteo.com/', 'Open-Meteo.com'), geonames: link('https://www.geonames.org/', 'GeoNames'), wikidata: link('https://www.wikidata.org/', 'Wikidata') })}</p>
-  <p><a href="${esc(indexPath(o.lang))}">${esc(t.byCity)}</a> (${esc(count)})  <a href="/">${esc(t.appName)}</a></p>
-  <p><a href="/about">${esc(t.footAbout)}</a>  <a href="/privacy">${esc(t.footPrivacy)}</a>  <a href="/terms">${esc(t.footTerms)}</a>  <a href="/contact">${esc(t.footContact)}</a></p>
+  <p><a href="${esc(indexPath(o.lang))}">${esc(t.byCity)}</a> (${esc(count)})  <a href="${esc(appHome(o.lang))}">${esc(t.appName)}</a></p>
+  <p><a href="/about" hreflang="en">${esc(t.footAbout)}</a>  <a href="/privacy" hreflang="en">${esc(t.footPrivacy)}</a>  <a href="/terms" hreflang="en">${esc(t.footTerms)}</a>  <a href="/contact" hreflang="en">${esc(t.footContact)}</a></p>
 </footer>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "34da82a7a0844b4ea1281b496ca28613"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

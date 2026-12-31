@@ -1,5 +1,5 @@
 import { LANG_INFO, LANGS, type Lang } from '../../shared/langs.ts';
-import { CITIES, cityName, cityPath, hasLang, indexPath } from './catalog.ts';
+import { cityName, cityPath, indexPath, mostVisited } from './catalog.ts';
 import { dictFor, escapeHtml as esc } from './i18n/index.ts';
 import { shell, type Alternate } from './shell.ts';
 
@@ -238,7 +238,7 @@ export function renderLanding(lang: Lang, site: string): string {
   const t = dictFor(lang);
   const words = L[lang];
   const path = landingPath(lang);
-  const cities = CITIES.filter((c) => hasLang(c, lang)).slice(0, POPULAR);
+  const cities = mostVisited(lang, POPULAR);
   const open = `/?lang=${lang}`;
   const body = `
 <h1>${esc(words.h1)}</h1>

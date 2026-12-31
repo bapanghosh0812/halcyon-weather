@@ -6,7 +6,7 @@ import { forecastAqi, type AqiForecast } from '../../src/core/insights/aqiForeca
 import { apparentTemperature, humidityFrom } from '../../src/core/insights/observe.ts';
 import { planOutfit, type AirHour, type Outfit } from '../../src/core/insights/outfit.ts';
 import type { HourPoint } from '../../src/core/weather/derive.ts';
-import { airQuality, hourPoints, type PageData } from './data.ts';
+import { airQuality, hourPoints, type PageData } from './pageData.ts';
 import type { Pollutants } from '../../src/core/weather/model.ts';
 import type { PageFormat } from './format.ts';
 
@@ -78,7 +78,7 @@ function interpolate(times: readonly number[], values: readonly number[], t: num
   return null;
 }
 
-export function pageContent(city: City, data: PageData, fmt: PageFormat, nowMs = Date.now()): PageContent | null {
+export function pageContent(city: Pick<City, 'latitude' | 'longitude' | 'countryCode'>, data: PageData, fmt: PageFormat, nowMs = Date.now()): PageContent | null {
   const now = Math.floor(nowMs / 1000);
   const points = hourPoints(data.forecast);
   const times = points.map((p) => p.time);

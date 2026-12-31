@@ -1,0 +1,86 @@
+import { CITIES, type City } from '../../shared/cities.ts';
+import type { Lang, PageLang } from '../../shared/langs.ts';
+
+/**
+ * Which pages are published as files. Cloudflare serves files for free and
+ * without a daily limit, but one Worker holds at most 20,000 of them, so the
+ * places and languages people actually search in come first: a town's own
+ * languages, English where it is spoken, and the countries whose readers have
+ * found Halcyon. Every other town still opens live (public/404.html renders it
+ * in the browser), it just isn't offered to search engines.
+ */
+
+/** How many files each kind of page may use. */
+export const CITY_PAGES = 14_500;
+export const AIR_PAGES = 1_900;
+/** Cloudflare's limit for one Worker on the Free plan, with room for the app's own files, sitemaps and town lists. */
+export const MAX_FILES = 19_800;
+
+/** Countries where English is a language people search in. */
+const ENGLISH: Record<string, number> = {
+  IN: 0.8, US: 1, GB: 1, IE: 1, AU: 1, NZ: 1, CA: 1, PK: 0.6, BD: 0.35, LK: 0.8, NP: 0.9, BT: 1, MV: 1, PH: 1, SG: 1, MY: 0.7, HK: 0.6, NG: 1, GH: 1, KE: 1, UG: 1, TZ: 0.6, ZA: 1, ZM: 1, ZW: 1, BW: 1, NA: 1, MW: 1, RW: 0.6,
+  SL: 1, LR: 1, GM: 1, JM: 1, TT: 1, GY: 1, BB: 1, BS: 1, BZ: 1, FJ: 1, PG: 1, MT: 1, AE: 0.8, QA: 0.8, KW: 0.6, BH: 0.7, OM: 0.6, SA: 0.35, IL: 0.4, CY: 0.5, ET: 0.5, SO: 0.4, SS: 0.5, MM: 0.4, KH: 0.4, LA: 0.4, MU: 0.8, SC: 1,
+  SE: 0.35, NO: 0.35, DK: 0.35, FI: 0.35, IS: 0.6, GR: 0.35, HR: 0.35, AL: 0.35, GE: 0.35, AM: 0.35, AZ: 0.3, MN: 0.4, HU: 0.3, CZ: 0.3, SK: 0.3, RO: 0.3, BG: 0.3, RS: 0.3, SI: 0.35, EE: 0.4, LV: 0.4, LT: 0.4, BA: 0.3, MK: 0.35, ME: 0.4, UZ: 0.25,
+};
+/** English pages of places elsewhere: read by travellers, so only big cities make it. */
+const ENGLISH_ELSEWHERE = 0.1;
+/** A language that is not spoken there: only the world's best-known cities. */
+const FOREIGN = 0.005;
+
+/** Where readers come from (Search Console, December 2026) and where Google is hardly used. */
+const COUNTRY: Record<string, number> = { IR: 6, EG: 3, DZ: 3, IQ: 2.5, TH: 3, KR: 2, IN: 3, NP: 3, BD: 2, PK: 2, AF: 3, LY: 2.5, SY: 2, YE: 2, SA: 2, MA: 2, TN: 2.5, SD: 1.5, JP: 1, TR: 1.3, US: 0.7, GB: 0.7, DE: 0.7, FR: 0.8, RU: 0.5, CN: 0.015 };
+
+let local: Map<string, Set<PageLang>> | null = null;
+/** The languages spoken around a place: those of the smaller towns of its state, or of its country. */
+function localLangs(city: City): Set<PageLang> {
+  if (!local) {
+    local = new Map();
+    for (const c of CITIES) {
+      if (c.big) continue;
+      for (const at of [`r${c.regionIndex}`, `c${c.countryCode}`]) {
+        const set = local.get(at) ?? new Set<PageLang>();
+        for (const l of c.langs) set.add(l);
+        local.set(at, set);
+      }
+    }
+  }
+  const near = city.regionIndex >= 0 ? local.get(`r${city.regionIndex}`) : undefined;
+  return near?.size ? near : (local.get(`c${city.countryCode}`) ?? new Set());
+}
+
+/** How many people might look for this page: the town's size, by country and language. */
+export function demand(city: City, lang: Lang): number {
+  const base = Math.max(city.population, 1000) * (COUNTRY[city.countryCode] ?? 1);
+  if (lang === 'en') return base * (ENGLISH[city.countryCode] ?? ENGLISH_ELSEWHERE);
+  if (!city.langs.includes(lang)) return 0;
+  return base * (localLangs(city).has(lang) ? 1 : FOREIGN);
+}
+
+/** Air quality is searched for most where it is worst. */
+const AIR_COUNTRY: Record<string, number> = { IN: 2, PK: 2, BD: 2, NP: 2, IR: 2, TH: 2, IQ: 1.5, EG: 1, VN: 1.2, ID: 1.2, KR: 1.2 };
+
+type Chosen = Map<number, Set<Lang>>;
+
+function pick(limit: number, score: (city: City, lang: Lang) => number): Chosen {
+  const rows: { id: number; lang: Lang; s: number }[] = [];
+  for (const city of CITIES) for (const lang of ['en', ...city.langs] as Lang[]) rows.push({ id: city.id, lang, s: score(city, lang) });
+  rows.sort((a, b) => b.s - a.s);
+  const chosen: Chosen = new Map();
+  for (const { id, lang, s } of rows.slice(0, limit)) {
+    if (s <= 0) break;
+    const langs = chosen.get(id) ?? new Set<Lang>();
+    langs.add(lang);
+    chosen.set(id, langs);
+  }
+  return chosen;
+}
+
+let cityPages: Chosen | null = null;
+let airPages: Chosen | null = null;
+
+/** Whether a place's weather page in a language is published. */
+export const isPublished = (city: City, lang: Lang): boolean => (cityPages ??= pick(CITY_PAGES, demand)).get(city.id)?.has(lang) ?? false;
+
+/** Whether its air quality page is; it always has a weather page too. */
+export const isAirPublished = (city: City, lang: Lang): boolean =>
+  (airPages ??= pick(AIR_PAGES, (c, l) => (isPublished(c, l) && c.population >= 50_000 ? demand(c, l) * (AIR_COUNTRY[c.countryCode] ?? 0.4) : 0))).get(city.id)?.has(lang) ?? false;

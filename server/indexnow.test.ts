@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DAILY_BATCH, INDEXNOW_KEY, dailyUrls, releaseUrls, submitIndexNow } from './indexnow.ts';
+import { DAILY_BATCH, INDEXNOW_KEY, dailyUrls, submitIndexNow } from './indexnow.ts';
 import { readFileSync } from 'node:fs';
 
 describe('IndexNow', () => {
@@ -9,28 +9,18 @@ describe('IndexNow', () => {
     expect(readFileSync(new URL(`../public/${INDEXNOW_KEY}.txt`, import.meta.url), 'utf8').trim()).toBe(INDEXNOW_KEY);
   });
 
-  it('announces front pages, site pages and the biggest cities, each once', () => {
-    const urls = releaseUrls('https://halcyonweather.com/');
-    expect(urls).toContain('https://halcyonweather.com/');
-    expect(urls).toContain('https://halcyonweather.com/hi');
-    expect(urls).toContain('https://halcyonweather.com/contact');
-    expect(urls).toContain('https://halcyonweather.com/weather');
-    expect(new Set(urls).size).toBe(urls.length);
-    expect(urls.length).toBeLessThan(10_000);
-  });
-
-  it('announces every page once, India first, in modest daily batches, then stops', () => {
-    const groups = { india: Array.from({ length: 7_000 }, (_, i) => `/in/${i}`), world: Array.from({ length: 8_000 }, (_, i) => `/w/${i}`) };
+  it('announces every page once, in modest daily batches, then stops', () => {
+    const paths = Array.from({ length: 7_000 }, (_, i) => `/p/${i}`);
     const seen: string[] = [];
     for (let day = 100; day < 110; day++) {
-      const urls = dailyUrls('https://halcyonweather.com', groups, day, DAILY_BATCH, 100);
+      const urls = dailyUrls('https://halcyonweather.com', paths, day, DAILY_BATCH, 100);
       expect(urls.length).toBeLessThanOrEqual(DAILY_BATCH);
       seen.push(...urls);
     }
-    expect(seen[0]).toBe('https://halcyonweather.com/in/0');
-    expect(seen.length).toBe(15_000);
-    expect(new Set(seen).size).toBe(15_000);
-    expect(dailyUrls('https://halcyonweather.com', groups, 99, DAILY_BATCH, 100)).toEqual([]);
+    expect(seen[0]).toBe('https://halcyonweather.com/p/0');
+    expect(new Set(seen).size).toBe(7_000);
+    expect(seen.length).toBe(7_000);
+    expect(dailyUrls('https://halcyonweather.com', paths, 99, DAILY_BATCH, 100)).toEqual([]);
   });
 
   it('posts the list with the key and its location', async () => {

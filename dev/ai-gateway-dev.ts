@@ -8,8 +8,9 @@ import type { handleNotifyRequest as HandleNotifyRequest } from '../server/push.
 import type { handleReportRequest as HandleReportRequest } from '../server/report.ts';
 import type { handleStationRequest as HandleStationRequest } from '../server/station.ts';
 import type { handleRainRequest as HandleRainRequest } from '../server/rain.ts';
-import type { handleWeatherPage as HandleWeatherPage } from '../server/weatherPages/handler.ts';
-import { isPageLang } from '../shared/langs.ts';
+import type * as PagesModule from '../server/weatherPages/pages.ts';
+import type * as RenderModule from '../server/weatherPages/render.ts';
+import { SITE_URL } from '../shared/site.ts';
 import type * as UsageModule from '../server/usage.ts';
 import type * as DailyReportModule from '../server/dailyReport.ts';
 import type * as BlobsModule from '../server/blobs.ts';
@@ -68,6 +69,8 @@ export function aiGatewayDev(): Plugin {
     configureServer(server) {
       const env: Record<string, string> = { ...readProjectEnv(server.config.root, server.config.mode), HALCYON_LOCAL_DEV: 'true' };
 
+      let byPath: Map<string, PagesModule.PublishedPage> | null = null;
+
       // The same host setup the Worker does: mail goes out over Node's TLS, and the rain map is labelled with the catalogue.
       const prepare = async () => {
         const report = (await server.ssrLoadModule('/server/report.ts')) as typeof ReportModule;
@@ -92,25 +95,30 @@ export function aiGatewayDev(): Plugin {
         }
       });
 
-      // Weather and air quality pages (/weather…, /aqi…, /hi/weather…) and each language's front page (/hi), rendered by the same module the Worker runs.
+      // The weather pages, the town lists and 404.html, which the build writes to files, drawn on request.
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0] ?? '';
-        const landing = /^\/[a-z]{2}$/i.test(path) && isPageLang(path.slice(1).toLowerCase()) && path.slice(1).toLowerCase() !== 'en';
-        if (!landing && !/^\/(?:[a-z]{2}\/)?(?:weather|aqi)(?:\/|$)/i.test(path)) {
-          next();
-          return;
-        }
+        const page = /^\/(?:[a-z]{2}\/)?(?:weather|aqi)(?:\/|$)|^\/[a-z]{2}$/.test(path);
+        if (!page && path !== '/page.js' && !path.startsWith('/towns/')) return next();
+        const send = (status: number, type: string, body: string) => {
+          res.statusCode = status;
+          res.setHeader('content-type', type);
+          res.end(body);
+        };
         try {
-          const { handleWeatherPage } = (await server.ssrLoadModule('/server/weatherPages/handler.ts')) as { handleWeatherPage: typeof HandleWeatherPage };
-          const url = new URL(req.originalUrl ?? path, `http://${req.headers.host ?? 'localhost'}`);
-          const response = await handleWeatherPage(new Request(url), undefined, { waqi: env['WAQI_TOKEN'], cpcb: env['CPCB_API_KEY'] });
-          res.statusCode = response.status;
-          response.headers.forEach((value, key) => res.setHeader(key, value));
-          res.end(await response.text());
+          if (path === '/page.js') return send(200, 'text/javascript', "import '/src/page/main.ts';");
+          const { publishedPages, townLists } = (await server.ssrLoadModule('/server/weatherPages/pages.ts')) as typeof PagesModule;
+          if (!page) {
+            const list = townLists().get(path.slice('/towns/'.length).replace(/\.json$/, ''));
+            return send(list ? 200 : 404, 'application/json', JSON.stringify(list ?? []));
+          }
+          byPath ??= new Map(publishedPages().map((p) => [p.path, p]));
+          const found = byPath.get(path);
+          const { renderFallback } = (await server.ssrLoadModule('/server/weatherPages/render.ts')) as typeof RenderModule;
+          return send(found ? 200 : 404, 'text/html; charset=utf-8', found ? found.render(SITE_URL) : renderFallback(SITE_URL));
         } catch (error) {
-          server.config.logger.error(`[weather-pages-dev] ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
-          res.statusCode = 500;
-          res.end();
+          server.config.logger.error(`[pages-dev] ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+          return send(500, 'text/plain', 'See the terminal.');
         }
       });
 

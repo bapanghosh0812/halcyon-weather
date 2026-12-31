@@ -1,21 +1,41 @@
 import { CITIES, COUNTRIES, REGIONS, type City } from '../../shared/cities.ts';
 import { CITY_NAMES, REGION_NAMES } from '../../shared/city-names-data.js';
-import { LANG_INFO, type Lang, type PageLang } from '../../shared/langs.ts';
+import { LANGS, LANG_INFO, type Lang, type PageLang } from '../../shared/langs.ts';
+import { demand, isPublished } from './published.ts';
 
 /**
- * Lookups over the city catalogue (about 65,000 places), built once per
- * function instance: by address, by country and state, and by position.
+ * Lookups over the city catalogue (about 65,000 places) for building the
+ * pages: by address, by country and state, and by position.
  */
 
 export { CITIES, type City };
 
-// Every lookup table is built on first use, not at startup: a Cloudflare Worker must start within a second.
+// Every lookup table is built on first use.
 let bySlug: Map<string, City> | null = null;
 
 export const citiesBySlug = (slug: string): City | undefined => (bySlug ??= new Map<string, City>(CITIES.map((c) => [c.slug, c]))).get(slug);
 
-/** Whether a city has a page in a language. */
-export const hasLang = (city: City, lang: Lang): boolean => lang === 'en' || city.langs.includes(lang);
+/** Whether a city has a published page in a language. */
+export const hasLang = (city: City, lang: Lang): boolean => isPublished(city, lang);
+
+/** The languages a city's page is published in, English first. */
+export const langsOf = (city: City): Lang[] => LANGS.filter((lang) => hasLang(city, lang));
+
+/** The towns most people look for in a language. */
+export const mostVisited = (lang: Lang, count: number): City[] =>
+  CITIES.filter((c) => hasLang(c, lang))
+    .sort((a, b) => demand(b, lang) - demand(a, lang))
+    .slice(0, count);
+
+/** The smallest state page worth having: fewer towns are listed on the country's page. */
+const REGION_MIN = 4;
+/** Whether a country's or a state's page exists in a language. */
+export const countryPublished = (country: CountryEntry, lang: Lang): boolean => country.cities.some((c) => hasLang(c, lang));
+export function regionPublished(index: number, lang: Lang): boolean {
+  let count = 0;
+  for (const c of citiesInRegion(index)) if (hasLang(c, lang) && ++count >= REGION_MIN) return true;
+  return false;
+}
 
 /** The city's name in a language: its own name there, or the English one. */
 export function cityName(city: City, lang: Lang): string {
@@ -182,7 +202,7 @@ export function nearbyRegions(countryCode: string, index: number, lang: Lang, co
   const self = centres.find((c) => c.index === index);
   if (!self) return [];
   return centres
-    .filter((c) => c.index !== index && citiesInRegion(c.index).some((city) => hasLang(city, lang)))
+    .filter((c) => c.index !== index && regionPublished(c.index, lang))
     .map((c) => ({ index: c.index, d: distanceKm(self, c) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, count)

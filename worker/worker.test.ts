@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectCloudflareStores, jsonStore, resetMemoryStores, type KvNamespace } from '../server/blobs.ts';
-import { handleWeatherPage } from '../server/weatherPages/handler.ts';
 import { CRONS as CONFIG_CRONS, workerConfig } from '../scripts/worker-config.mjs';
-import { CRONS, createWorker, isPagePath, type WorkerEnv } from './app.ts';
+import { CRONS, createWorker, type WorkerEnv } from './app.ts';
 import { SECURITY_HEADERS } from './headers.ts';
-import { PAGE_LANGS } from '../shared/langs.ts';
 
 const SITE = 'https://halcyonweather.com';
 
@@ -47,13 +45,8 @@ afterEach(() => {
 });
 
 describe('worker routing', () => {
-  it('knows which addresses are weather pages', () => {
-    for (const path of ['/weather', '/weather/kolkata', '/aqi/delhi', '/hi', '/hi/weather/kolkata', '/bn/aqi/kolkata', '/weather/heatwave/india']) expect(isPagePath(path), path).toBe(true);
-    for (const path of ['/', '/about/', '/assets/index.js', '/api/station', '/xx/weather', '/en', '/history']) expect(isPagePath(path), path).toBe(false);
-  });
-
   it('leaves the app’s own files to the static assets, with the security headers on everything it answers', async () => {
-    const worker = createWorker(null);
+    const worker = createWorker();
     const res = await worker.fetch(new Request(`${SITE}/about/`), env(), ctx);
     expect(await res.text()).toBe('asset /about/');
     const missing = await worker.fetch(new Request(`${SITE}/api/nothing`), env(), ctx);
@@ -61,47 +54,8 @@ describe('worker routing', () => {
     for (const name of Object.keys(SECURITY_HEADERS)) expect(missing.headers.get(name), name).toBe(SECURITY_HEADERS[name]);
   });
 
-  it('on the Free plan opens a city page’s place in the app', async () => {
-    globalThis.fetch = vi.fn(async () =>
-      Response.json({ results: [{ name: 'Kolkata', latitude: 22.5726, longitude: 88.3639, admin1: 'West Bengal', country: 'India', country_code: 'IN' }] }),
-    ) as typeof fetch;
-    const worker = createWorker(null);
-    const res = await worker.fetch(new Request(`${SITE}/bn/weather/kolkata`), env(), ctx);
-    expect(res.status).toBe(302);
-    const target = new URL(res.headers.get('location')!, SITE);
-    expect(target.pathname).toBe('/');
-    expect(Object.fromEntries(target.searchParams)).toEqual({ lat: '22.5726', lon: '88.3639', name: 'Kolkata', region: 'West Bengal', country: 'India', cc: 'IN', lang: 'bn' });
-    expect(res.headers.get('x-robots-tag')).toBe('noindex');
-    const landing = await worker.fetch(new Request(`${SITE}/hi`), env(), ctx);
-    expect(landing.headers.get('location')).toBe('/?lang=hi');
-  });
-
-  it('on the Free plan keeps search engines to the pages that exist', async () => {
-    const worker = createWorker(null);
-    const robots = await (await worker.fetch(new Request(`${SITE}/robots.txt`), env(), ctx)).text();
-    expect(robots).toContain('Disallow: /weather');
-    expect(robots).toContain('Disallow: /*/aqi');
-    expect(robots).toContain(`Sitemap: ${SITE}/sitemap.xml`);
-    const sitemap = await (await worker.fetch(new Request(`${SITE}/sitemap.xml`), env(), ctx)).text();
-    expect(sitemap).toContain(`<loc>${SITE}/</loc>`);
-    expect(sitemap).not.toContain('/weather');
-  });
-
-  it('with the full build renders the weather pages and leaves robots.txt to the static file', async () => {
-    const worker = createWorker(handleWeatherPage);
-    const res = await worker.fetch(new Request(`${SITE}/weather?utm=x`), env(), ctx);
-    expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<h1>');
-    expect(res.headers.has('cdn-cache-control')).toBe(false);
-    // The pages bring their own Content-Security-Policy; the rest of the policy is added.
-    expect(res.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
-    expect(res.headers.get('x-frame-options')).toBe('DENY');
-    await worker.fetch(new Request(`${SITE}/robots.txt`), env(), ctx);
-    expect(assets.fetch).toHaveBeenCalledTimes(1);
-  });
-
   it('accepts usage counts only by POST', async () => {
-    const worker = createWorker(null);
+    const worker = createWorker();
     const res = await worker.fetch(new Request(`${SITE}/api/pulse`), env(), ctx);
     expect(res.status).toBe(405);
   });
@@ -134,12 +88,13 @@ describe('deploy configuration', () => {
     expect(CONFIG_CRONS.length).toBeLessThanOrEqual(5); // the Free plan's limit per account
   });
 
-  it('sends every API and page address to the Worker first, in both builds', () => {
-    for (const build of ['full', 'free'] as const) {
-      const config = workerConfig(build) as { main: string; assets: { run_worker_first: string[] } };
-      expect(config.main).toBe(`worker/${build}.ts`);
-      for (const pattern of ['/api/*', '/weather/*', '/aqi/*', '/sitemap.xml', ...PAGE_LANGS.flatMap((l) => [`/${l}`, `/${l}/*`])]) expect(config.assets.run_worker_first, pattern).toContain(pattern);
-    }
+  it('starts the Worker for the API only, never for anything a crawler reads', () => {
+    const { assets: files, workers_dev, preview_urls } = workerConfig() as { assets: { run_worker_first: string[]; not_found_handling: string }; workers_dev: boolean; preview_urls: boolean };
+    expect(files.run_worker_first.filter((pattern) => !pattern.startsWith('!'))).toEqual(['/api/*']);
+    for (const pattern of ['!/weather*', '!/aqi*', '!/sitemap*', '!/robots.txt']) expect(files.run_worker_first).toContain(pattern);
+    expect(files.not_found_handling).toBe('404-page');
+    // Requests on other addresses would get around the firewall rules of the site's own domain.
+    expect([workers_dev, preview_urls]).toEqual([false, false]);
   });
 
   it('gives the static files the same security headers as the Worker’s answers', () => {

@@ -1,27 +1,13 @@
-import type { City } from '../../shared/cities.ts';
 import type { OfficialAir, StationAirReading, StationWeather } from '../../shared/station-contract.ts';
-import type { AirQuality } from '../../src/core/weather/model.ts';
 import type { HourPoint } from '../../src/core/weather/derive.ts';
-import { jsonStore, type JsonStore } from '../blobs.ts';
-import { nearestCpcb, readCpcb, withBudget } from '../cpcb.ts';
-import { nearestMetar, nearestWaqi } from '../station.ts';
-import { recordServerError } from '../usage.ts';
+import type { AirQuality } from '../../src/core/weather/model.ts';
 
 /**
- * Live data behind a weather page: the forecast, air quality and the nearest
- * stations' readings. Fetched once per place and kept for half an hour, so the
- * same city's pages in every language share one set of upstream calls; when
- * the upstream services fail, the last good data (up to six hours old) is
- * shown with its own time rather than an error.
+ * Live data behind a weather page: where to ask for it, and how to read the
+ * answers safely. The visitor's browser asks for it when the page opens
+ * (src/page/main.ts), and the daily build may put a forecast into the page
+ * itself (scripts/build-pages.mts). Nothing here touches the server.
  */
-
-const FRESH_MS = 3 * 60 * 60 * 1000;
-/** Data that came back without air quality is tried again this soon, so a slow answer costs the page its AQI for minutes, not hours. */
-export const PARTIAL_FRESH_MS = 15 * 60 * 1000;
-const STALE_MS = 24 * 60 * 60 * 1000;
-/** How long air quality and station readings may take before the page goes ahead without them. A visitor waits for this on a page nobody opened lately, so it stays short. */
-export const OPTIONAL_MS = 2000;
-const STORE = 'weather-pages';
 
 const HOURLY = [
   'temperature_2m',
@@ -67,23 +53,23 @@ export interface PageData {
   official: OfficialAir | null;
 }
 
-export interface PageKeys {
-  waqi?: string | undefined;
-  cpcb?: string | undefined;
+
+export interface Spot {
+  latitude: number;
+  longitude: number;
 }
 
-export async function fetchJson(url: string, timeoutMs = 9000): Promise<unknown> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: controller.signal, headers: { accept: 'application/json' } });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const list = (spots: readonly Spot[], key: keyof Spot) => spots.map((s) => s[key]).join(',');
+
+/** Hourly forecast for one place, or for several at once (the answer is then an array). */
+export const forecastUrl = (spots: readonly Spot[]) =>
+  `https://api.open-meteo.com/v1/forecast?latitude=${list(spots, 'latitude')}&longitude=${list(spots, 'longitude')}` +
+  `&hourly=${HOURLY.join(',')}&timezone=auto&timeformat=unixtime&forecast_days=14`;
+
+/** Hourly air quality. The past day is there for India's AQI, which averages the last 24 hours. */
+export const airUrl = (spots: readonly Spot[]) =>
+  `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${list(spots, 'latitude')}&longitude=${list(spots, 'longitude')}` +
+  `&current=us_aqi,european_aqi&hourly=${AIR_HOURLY.join(',')}&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=4`;
 
 const isSeries = (value: unknown, length: number): value is Series =>
   Array.isArray(value) && value.length === length && value.every((v) => v === null || (typeof v === 'number' && Number.isFinite(v)));
@@ -116,59 +102,6 @@ export function readAir(raw: unknown): AirData | null {
     return typeof v === 'number' && Number.isFinite(v) ? v : null;
   };
   return { current: { us_aqi: current('us_aqi'), european_aqi: current('european_aqi') }, hourly };
-}
-
-async function fetchPageData(city: City, keys: PageKeys): Promise<PageData | null> {
-  const { latitude: lat, longitude: lon } = city;
-  const forecastUrl =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&hourly=${HOURLY.join(',')}&timezone=auto&timeformat=unixtime&forecast_days=14`;
-  // The past day is there for India's AQI, which averages the last 24 hours.
-  const airUrl =
-    `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}` +
-    `&current=us_aqi,european_aqi&hourly=${AIR_HOURLY.join(',')}&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=4`;
-
-  // The forecast is the page; everything else is a bonus that never holds the page up
-  // for long, so a slow service can't push the function past its time limit.
-  const extra = <T>(work: Promise<T>) => withBudget(work, OPTIONAL_MS);
-  const [forecastRaw, airRaw, station, stationAir, official] = await Promise.all([
-    fetchJson(forecastUrl, 7000),
-    extra(fetchJson(airUrl, OPTIONAL_MS)),
-    extra(nearestMetar(lat, lon)),
-    keys.waqi ? extra(nearestWaqi(lat, lon, keys.waqi)) : Promise.resolve(null),
-    city.countryCode === 'IN' && keys.cpcb
-      ? withBudget(readCpcb(), OPTIONAL_MS)
-          .then((state) => nearestCpcb(lat, lon, state?.snapshot?.stations ?? null))
-          .catch(() => null)
-      : Promise.resolve(null),
-  ]);
-  const forecast = readForecast(forecastRaw);
-  if (!forecast) return null;
-  return { fetchedAt: Date.now(), forecast, air: readAir(airRaw), station, stationAir, official };
-}
-
-let store: JsonStore | null = null;
-const pageStore = () => (store ??= jsonStore(STORE, { consistency: 'eventual' }));
-
-/** Fresh data for a place: cached, fetched, or (when fetching fails) cached data up to a day old. The page picks the current hour from the forecast and says when it was updated. */
-export async function loadPageData(city: City, keys: PageKeys = {}, now = Date.now()): Promise<PageData | null> {
-  const key = `v1/${city.id}`;
-  const cached = await pageStore()
-    .get<PageData>(key)
-    .catch(() => null);
-  if (cached && now - cached.fetchedAt < (cached.air ? FRESH_MS : PARTIAL_FRESH_MS)) return cached;
-
-  const fresh = await fetchPageData(city, keys).catch(async (error: unknown) => {
-    await recordServerError('weather-page', error);
-    return null;
-  });
-  if (fresh) {
-    await pageStore()
-      .set(key, fresh)
-      .catch(() => undefined);
-    return fresh;
-  }
-  return cached && now - cached.fetchedAt < STALE_MS ? cached : null;
 }
 
 /* ---------------- Reading the data ---------------- */

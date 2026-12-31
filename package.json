@@ -11,7 +11,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run pages",
+    "pages": "node --experimental-strip-types --no-warnings scripts/build-pages.mts",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
@@ -53,7 +54,8 @@
     "vite": "^7.3.8",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "workbox-window": "^7.4.1"
+    "workbox-window": "^7.4.1",
+    "wrangler": "4.177.0"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@^4.68.9",

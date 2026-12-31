@@ -54,10 +54,10 @@ export default defineConfig({
         // so installing the app never downloads all 30.
         // Share images and the large install icons are fetched by browsers and social apps themselves,
         // so they stay out of the offline copy too (about 600 KB less on a slow connection).
-        globIgnores: ['**/assets/lang-*.js', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
+        globIgnores: ['**/assets/lang-*.js', '**/assets/words-*.js', '**/page.js', '**/seo.css', '**/404.html', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
         navigateFallback: '/index.html',
         // Server-rendered and static pages load from the network, never as the app shell.
-        navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/aqi/, /^\/[a-z]{2}\/aqi/, /^\/[a-z]{2}\/?$/, /^\/privacy/, /^\/about/, /^\/terms/, /^\/contact/, /^\/sitemaps?/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/aqi/, /^\/[a-z]{2}\/aqi/, /^\/[a-z]{2}\/?$/, /^\/privacy/, /^\/about/, /^\/terms/, /^\/contact/, /^\/sitemaps?/, /^\/towns\//],
         cleanupOutdatedCaches: true,
         // Push alerts: shows notifications and opens the app when one is tapped.
         importScripts: ['push-sw.js'],
@@ -92,9 +92,16 @@ export default defineConfig({
     cssMinify: true,
     chunkSizeWarningLimit: 600,
     rollupOptions: {
+      // The app, and the script that puts live weather into the weather pages.
+      input: { index: fileURLToPath(new URL('./index.html', import.meta.url)), page: fileURLToPath(new URL('./src/page/main.ts', import.meta.url)) },
       output: {
+        // The pages are files of their own that name this script, so its name never changes (see public/_headers).
+        entryFileNames: (chunk) => (chunk.name === 'page' ? 'page.js' : 'assets/[name]-[hash].js'),
         // Stable vendor chunks: app updates don't invalidate cached libraries.
         manualChunks(id) {
+          // The weather pages' words: one small file per language, fetched by its readers only.
+          const pageWords = /[\\/]server[\\/]weatherPages[\\/]i18n[\\/](?:climate[\\/])?([a-z]{2})\.ts$/.exec(id);
+          if (pageWords) return `words-${pageWords[1]}`;
           const dictionary = /[\\/]src[\\/]i18n[\\/]dicts[\\/](\w+)\.ts$/.exec(id);
           if (dictionary) return `lang-${dictionary[1]}`;
           // English ships with the app (and offline), never inside another language's file.

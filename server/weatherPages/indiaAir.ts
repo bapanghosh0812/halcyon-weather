@@ -1,9 +1,11 @@
 import type { Lang } from '../../shared/langs.ts';
-import type { CpcbReading } from '../cpcb.ts';
-import { citiesBySlug, cityName, hasLang, type City } from './catalog.ts';
+import type { OfficialAir } from '../../shared/station-contract.ts';
 import type { PageFormat } from './format.ts';
-import { dictFor, escapeHtml as esc, fill } from './i18n/index.ts';
-import type { AqiLabel } from './i18n/types.ts';
+import { escapeHtml as esc, fill } from './i18n/text.ts';
+import type { AqiLabel, PageDict } from './i18n/types.ts';
+
+/** One official monitor's latest reading. */
+export type Monitor = OfficialAir;
 
 /**
  * The extra parts of an Indian city's air quality page: every official CPCB
@@ -157,17 +159,15 @@ export function indiaBand(value: number): Omit<Band, 'health'> {
 }
 
 export interface IndiaAirParts {
-  /** HTML sections, placed after the pollutants. */
   html: string;
-  /** Extra questions and answers for the page's FAQ (plain text). */
+  /** Extra questions and answers (plain text). */
   faq: [string, string][];
 }
 
-export function indiaAirParts(city: City, lang: Lang, fmt: PageFormat, aqiValue: number | null, stations: CpcbReading[]): IndiaAirParts | null {
+/** The official monitors around a town, worst first, with the questions they answer. */
+export function indiaStations(name: string, lang: Lang, t: PageDict, fmt: PageFormat, aqiValue: number | null, stations: Monitor[]): IndiaAirParts | null {
   const w = indiaAirWords(lang);
-  if (!w || city.countryCode !== 'IN') return null;
-  const t = dictFor(lang);
-  const name = cityName(city, lang);
+  if (!w) return null;
   const label = (value: number) => t.aqi[indiaBand(value).label] ?? indiaBand(value).label;
   const parts: string[] = [];
   const faq: [string, string][] = [];
@@ -181,8 +181,8 @@ export function indiaAirParts(city: City, lang: Lang, fmt: PageFormat, aqiValue:
           `<tr><td>${esc(s.name)}</td><td><span class="dot tone-${indiaBand(s.aqi).tone}"></span>${esc(fmt.number(s.aqi))} ${esc(label(s.aqi))}</td><td>${esc(s.dominant)}</td><td>${esc(fmt.hour(s.observedAt))}</td><td>${esc(fmt.distance(s.distanceKm))}</td></tr>`,
       )
       .join('')}</tbody></table></div><p class="source">${esc(w.stationsSource)}</p></section>`);
-    const worst = stations[0] as CpcbReading;
-    const best = stations[stations.length - 1] as CpcbReading;
+    const worst = stations[0] as Monitor;
+    const best = stations[stations.length - 1] as Monitor;
     if (stations.length >= 2 && worst.aqi > best.aqi) {
       faq.push([
         fill(w.qWorst, { city: name }),
@@ -196,24 +196,26 @@ export function indiaAirParts(city: City, lang: Lang, fmt: PageFormat, aqiValue:
     faq.push([fill(w.qMask, { city: name }), fill(template, { value: fmt.number(aqiValue), label: label(aqiValue) })]);
   }
 
-  parts.push(`<section aria-labelledby="scale"><h2 id="scale">${esc(w.scaleTitle)}</h2><p>${esc(w.scaleIntro)}</p>
-<div class="table"><table><thead><tr><th>${esc(w.thBand)}</th><th>${esc(w.thHealth)}</th></tr></thead><tbody>${BANDS.map(
-    (b, i) => `<tr><td><span class="dot tone-${b.tone}"></span>${esc(b.range)} ${esc(t.aqi[b.label] ?? b.label)}</td><td>${esc(w.bands[i] ?? '')}</td></tr>`,
-  ).join('')}</tbody></table></div></section>`);
+  return { html: parts.join('\n'), faq };
+}
 
-  if (NCR_SLUGS.includes(city.slug)) {
+/** What India's AQI bands mean and, for Delhi NCR, the GRAP stages: the same every day. */
+export function indiaScale(lang: Lang, t: PageDict, ncr: { name: string; path: string }[] | null): string {
+  const w = indiaAirWords(lang);
+  if (!w) return '';
+  const parts = [
+    `<section aria-labelledby="scale"><h2 id="scale">${esc(w.scaleTitle)}</h2><p>${esc(w.scaleIntro)}</p>
+<div class="table"><table><thead><tr><th scope="col">${esc(w.thBand)}</th><th scope="col">${esc(w.thHealth)}</th></tr></thead><tbody>${BANDS.map(
+      (b, i) => `<tr><td><span class="dot tone-${b.tone}"></span>${esc(b.range)} ${esc(t.aqi[b.label] ?? b.label)}</td><td class="wrap">${esc(w.bands[i] ?? '')}</td></tr>`,
+    ).join('')}</tbody></table></div></section>`,
+  ];
+  if (ncr) {
     parts.push(`<section aria-labelledby="grap"><h2 id="grap">${esc(w.grapTitle)}</h2><p>${esc(w.grapIntro)}</p>
-<div class="table"><table><thead><tr><th>${esc(w.thStage)}</th><th>${esc(w.thDelhiAqi)}</th></tr></thead><tbody>${w.stages.map(([stage, range]) => `<tr><td>${esc(stage)}</td><td>${esc(range)}</td></tr>`).join('')}</tbody></table></div>
+<div class="table"><table><thead><tr><th scope="col">${esc(w.thStage)}</th><th scope="col">${esc(w.thDelhiAqi)}</th></tr></thead><tbody>${w.stages.map(([stage, range]) => `<tr><td>${esc(stage)}</td><td>${esc(range)}</td></tr>`).join('')}</tbody></table></div>
 <p>${esc(w.grapNote)}</p></section>`);
-    const others = NCR_SLUGS.filter((slug) => slug !== city.slug)
-      .map((slug) => citiesBySlug(slug))
-      .filter((c): c is City => c !== undefined && hasLang(c, lang));
-    if (others.length) {
-      parts.push(`<section aria-labelledby="ncr"><h2 id="ncr">${esc(w.ncrTitle)}</h2><ul class="links">${others
-        .map((c) => `<li><a href="${esc(`${lang === 'en' ? '' : `/${lang}`}/aqi/${c.slug}`)}">${esc(fill(w.ncrLink, { city: cityName(c, lang) }))}</a></li>`)
-        .join('')}</ul></section>`);
+    if (ncr.length) {
+      parts.push(`<section aria-labelledby="ncr"><h2 id="ncr">${esc(w.ncrTitle)}</h2><ul class="links">${ncr.map((c) => `<li><a href="${esc(c.path)}">${esc(fill(w.ncrLink, { city: c.name }))}</a></li>`).join('')}</ul></section>`);
     }
   }
-
-  return { html: parts.join('\n'), faq };
+  return parts.join('\n');
 }

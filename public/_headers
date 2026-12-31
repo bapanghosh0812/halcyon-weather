@@ -28,3 +28,13 @@
 /manifest.webmanifest
   Content-Type: application/manifest+json
   Cache-Control: no-cache
+
+# The weather pages' script, styles and pictures keep their names, so they are checked again after an hour.
+/page.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/seo.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/wx.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/towns/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
