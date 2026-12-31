@@ -79,6 +79,8 @@ export interface Forecast {
   current: CurrentConditions;
   hourly: HourlySeries;
   daily: DailySeries;
+  /** Rain in the next quarter hours (time = start of the quarter); missing in forecasts saved by older versions. */
+  quarters?: { time: number[]; precipitation: number[] } | null | undefined;
 }
 
 export interface Pollutants {

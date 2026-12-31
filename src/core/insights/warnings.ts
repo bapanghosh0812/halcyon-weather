@@ -16,8 +16,12 @@ export function pickWarnings(list: readonly OfficialWarning[], nowSec: number, l
     const key = `${w.source}|${w.sender}|${w.expires}`;
     groups.set(key, [...(groups.get(key) ?? []), w]);
   }
-  const chosen = [...groups.values()].map(
-    (copies) => copies.find((w) => base(w.language) === lang) ?? copies.find((w) => base(w.language) === 'en') ?? (copies[0] as OfficialWarning),
-  );
+  const chosen = [...groups.values()].flatMap((copies) => {
+    const languages = [lang, 'en', base((copies[0] as OfficialWarning).language)];
+    const tag = languages.find((l) => copies.some((w) => base(w.language) === l));
+    const own = copies.filter((w) => base(w.language) === tag);
+    // One office may have a flood watch and a wind advisory end together: both stay, each once.
+    return own.filter((w, i) => own.findIndex((x) => x.event === w.event) === i);
+  });
   return chosen.sort((a, b) => RANK[a.severity] - RANK[b.severity] || (a.onset ?? 0) - (b.onset ?? 0)).slice(0, 8);
 }

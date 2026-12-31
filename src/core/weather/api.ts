@@ -11,6 +11,7 @@ import {
   string,
 } from '@shared/schema.ts';
 import { getJson, RequestFailure } from '../lib/http.ts';
+import { alignHourly, localMidnights } from './align.ts';
 import type { AirQuality, DailySeries, Forecast, HourlySeries, Place, PlaceSnapshot } from './model.ts';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -94,6 +95,7 @@ const forecastSchema = object({
   current: object(Object.fromEntries([['time', number()], ...CURRENT_VARS.map((key) => [key, maybeNumber])]) as Record<string, typeof maybeNumber>),
   hourly: seriesShape(HOURLY_VARS, 480),
   daily: seriesShape(DAILY_VARS, 20),
+  minutely_15: optional(object({ time: numberSeries({ max: 60 }), precipitation: numberSeries({ max: 60 }) })),
 });
 
 /**
@@ -117,8 +119,23 @@ export function fillSeries(values: (number | null)[] | undefined, length: number
   return out;
 }
 
+const QUARTER = 15 * 60;
+
+/** Rain in quarter hours from now; each value is stored under the END of its quarter. */
+function quartersOf(raw: { time: (number | null)[]; precipitation: (number | null)[] } | undefined): Forecast['quarters'] {
+  const time: number[] = [];
+  const precipitation: number[] = [];
+  raw?.time.forEach((end, i) => {
+    const mm = raw.precipitation[i];
+    if (end === null || mm === null || mm === undefined) return;
+    time.push(end - QUARTER);
+    precipitation.push(Math.max(0, mm));
+  });
+  return time.length ? { time, precipitation } : null;
+}
+
 function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
-  const h = raw.hourly as Record<string, (number | null)[]>;
+  const h = alignHourly(raw.hourly as Record<string, (number | null)[]>, raw.utc_offset_seconds);
   const d = raw.daily as Record<string, (number | null)[]>;
   const c = raw.current as Record<string, number | null>;
 
@@ -126,7 +143,8 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
   const dayTimes = (d.time ?? []).filter((t): t is number => t !== null);
   const hn = hourTimes.length;
   const dn = dayTimes.length;
-  if (hn < 24 || dn < 2) throw new RequestFailure('invalid', t().errors.incomplete);
+  // Without temperatures there is no forecast: better an honest error than a page of zeros.
+  if (hn < 24 || dn < 2 || !(h.temperature_2m ?? []).some((v) => v !== null) || !(d.temperature_2m_max ?? []).some((v) => v !== null)) throw new RequestFailure('invalid', t().errors.incomplete);
 
   const hs = (key: string, fallback = 0) => fillSeries(h[key], hn, fallback);
   const ds = (key: string, fallback = 0) => fillSeries(d[key], dn, fallback);
@@ -151,7 +169,7 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
   };
 
   const daily: DailySeries = {
-    time: dayTimes,
+    time: localMidnights(dayTimes, raw.timezone),
     weatherCode: ds('weather_code'),
     tempMax: ds('temperature_2m_max'),
     tempMin: ds('temperature_2m_min'),
@@ -202,6 +220,7 @@ function toForecast(raw: ReturnType<typeof forecastSchema>): Forecast {
     },
     hourly,
     daily,
+    quarters: quartersOf(raw.minutely_15),
   };
 }
 
@@ -221,6 +240,8 @@ export async function fetchForecast(latitude: number, longitude: number, signal?
     current: CURRENT_VARS.join(','),
     hourly: HOURLY_VARS.join(','),
     daily: DAILY_VARS.join(','),
+    minutely_15: 'precipitation',
+    forecast_minutely_15: '24',
     timezone: 'auto',
     timeformat: 'unixtime',
     forecast_days: '14',
@@ -410,7 +431,7 @@ async function searchOpenStreetMap(query: string, signal?: AbortSignal): Promise
     const locality = a.suburb || a.neighbourhood || a.quarter;
     const isPostcode = r.addresstype === 'postcode';
     const name = isPostcode ? `${locality || city || a.state || t().places.area} ${a.postcode || r.name || ''}`.trim() : r.name || locality || city || query;
-    const region = [!isPostcode && city && city !== name ? city : undefined, a.state].filter(Boolean).join(', ');
+    const region = [!isPostcode && city && city !== name ? city : undefined, a.state].filter(Boolean).join(', ').slice(0, 120);
     places.push({
       id: `osm:${r.place_id}`,
       name: name.slice(0, 120),
@@ -544,7 +565,7 @@ export async function reverseGeocode(latitude: number, longitude: number, signal
   return {
     ...fallback,
     name,
-    region: context.filter(Boolean).join(', ') || undefined,
+    region: context.filter(Boolean).join(', ').slice(0, 120) || undefined,
     country: r?.countryName || undefined,
     countryCode: r?.countryCode?.toUpperCase() || undefined,
   };

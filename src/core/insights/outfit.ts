@@ -273,9 +273,11 @@ export function planOutfit({ hours, fmt, clock, now, airAt }: OutfitPlanInput): 
 
   const first = shown[0]!;
   const next = shown[1];
+  // "Now" is this hour, the same number the top of the screen shows.
+  const feelsNow = fmt.temp(upcoming[0]!.feelsLike);
   const headline = next
-    ? capitalise(fill(w.planChange, { wear: first.wear, feels: fmt.temp(first.feelsMax), later: next.label, laterWear: next.wear, laterFeels: fmt.temp(next.feelsMax) }))
-    : capitalise(fill(w.planHolds, { wear: first.wear, feels: fmt.temp(first.feelsMax) }));
+    ? capitalise(fill(w.planChange, { wear: first.wear, feels: feelsNow, later: next.label, laterWear: next.wear, laterFeels: fmt.temp(next.feelsMax) }))
+    : capitalise(fill(w.planHolds, { wear: first.wear, feels: feelsNow }));
 
   const items: OutfitItem[] = [];
   for (const segment of shown) for (const item of segment.items) if (!items.some((i) => i.id === item.id)) items.push(item);

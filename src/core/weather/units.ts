@@ -1,4 +1,4 @@
-import { num, t } from '../../i18n/active.ts';
+import { leftToRight, num, t } from '../../i18n/active.ts';
 export type TemperatureUnit = 'c' | 'f';
 export type WindUnit = 'kmh' | 'mph' | 'ms' | 'kn';
 export type PrecipUnit = 'mm' | 'in';
@@ -79,11 +79,11 @@ export function round(value: number, decimals = 0): number {
 }
 
 export function fmtTemp(celsius: number, unit: TemperatureUnit): string {
-  return `${round(convert.temperature(celsius, unit))}°`;
+  return leftToRight(`${round(convert.temperature(celsius, unit))}°`);
 }
 
 export function fmtTempDelta(celsius: number, unit: TemperatureUnit): string {
-  return `${round(Math.abs(convert.temperatureDelta(celsius, unit)))}°`;
+  return leftToRight(`${round(Math.abs(convert.temperatureDelta(celsius, unit)))}°`);
 }
 
 /** A unit's symbol in the active language ("km/h", or "км/ч" in Russian). */

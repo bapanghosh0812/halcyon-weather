@@ -32,8 +32,11 @@ export interface AlertFormat {
 }
 
 export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: number, fmt: AlertFormat): WeatherAlert[] {
-  const hourLabel = fmt.hour;
   const w = t().alerts;
+  const today = dayIndexAt(forecast, now);
+  const midnight = forecast.daily.time[today + 1] ?? Infinity;
+  /** "1 PM", or "tomorrow 1 PM": in the evening the hottest hour ahead is usually tomorrow's. */
+  const hourLabel = (time: number) => (time >= midnight ? `${t().activities.daysInSentence.tomorrow} ${fmt.hour(time)}` : fmt.hour(time));
   const hours = upcomingHours(forecast, now, 24);
   const alerts: WeatherAlert[] = [];
   if (hours.length === 0) return alerts;
@@ -121,16 +124,15 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
     });
   }
 
-  const today = dayIndexAt(forecast, now);
-  const uvMax = forecast.daily.uvMax[today] ?? 0;
-  const daylightLeft = hours.some((h) => h.isDay && h.uvIndex >= 8);
-  if (uvMax >= 8 && daylightLeft) {
+  // What is left of today: a peak that has passed is no longer worth a warning.
+  const uvPeak = Math.max(0, ...hours.filter((h) => h.isDay && h.time < midnight).map((h) => h.uvIndex));
+  if (uvPeak >= 8) {
     alerts.push({
       id: 'uv',
       topic: 'uv',
       level: 'advisory',
-      title: uvMax >= 11 ? w.uvTitleSevere : w.uvTitle,
-      detail: fill(w.uvDetail, { uv: Math.round(uvMax) }),
+      title: uvPeak >= 11 ? w.uvTitleSevere : w.uvTitle,
+      detail: fill(w.uvDetail, { uv: Math.round(uvPeak) }),
     });
   }
 

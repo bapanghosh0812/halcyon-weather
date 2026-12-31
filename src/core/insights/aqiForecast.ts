@@ -1,5 +1,5 @@
 import type { AirQuality } from '../weather/model.ts';
-import { SCALE_MAX, bandFor, indiaAqi, type AqiReading, type AqiScale } from './aqi.ts';
+import { bandFor, indiaAqi, type AqiReading, type AqiScale } from './aqi.ts';
 import type { Level } from './comfort.ts';
 
 /**
@@ -80,7 +80,7 @@ export function forecastAqi(air: AirQuality | null, scale: AqiScale, now: number
     if (raw === null) continue;
     const ahead = Math.max(0, (time - now) / 3600);
     const weight = ahead <= 24 ? 1 - (0.5 * ahead) / 24 : 0.5;
-    const value = Math.round(Math.min(SCALE_MAX[scale], Math.max(0, raw * (1 + (ratio - 1) * weight))));
+    const value = Math.round(Math.min(500, Math.max(0, raw * (1 + (ratio - 1) * weight))));
     points.push(point(scale, time, value));
   }
   if (points.length < 6) return null;

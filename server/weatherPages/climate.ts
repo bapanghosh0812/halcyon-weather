@@ -1,4 +1,7 @@
+import { CITIES } from '../../shared/cities.ts';
 import { CLIMATE_CELLS, CLIMATE_PLACES } from '../../shared/climate-data.js';
+import { cellOf } from '../../shared/map-cells.ts';
+import type { UsualRow } from '../../shared/usual.ts';
 
 /**
  * The usual weather of a town, month by month: averages of weather stations
@@ -93,4 +96,22 @@ export function climateOf(place: { id: number; latitude: number }): Climate | nu
     best: months.filter((m) => discomfort(m) === 0),
     nearest: by(months, (m) => -discomfort(m)),
   };
+}
+
+/** The files behind /usual/<column>_<row>.json, which let the app say "3° warmer than usual". */
+export function usualPieces(): Map<string, UsualRow[]> {
+  const pieces = new Map<string, UsualRow[]>();
+  const done = new Set<number>();
+  for (const city of CITIES) {
+    const index = CLIMATE_PLACES[String(city.id)]?.[0];
+    const cell = index === undefined ? undefined : CLIMATE_CELLS[index];
+    if (index === undefined || !cell || done.has(index)) continue;
+    done.add(index);
+    const month = (sign: 1 | -1) => Array.from({ length: 12 }, (_, i) => Math.round((cell[1 + i] as number) + (sign * (cell[13 + i] as number)) / 2));
+    const name = cellOf(city.latitude, city.longitude);
+    const rows = pieces.get(name) ?? [];
+    rows.push([Math.round(city.latitude * 100) / 100, Math.round(city.longitude * 100) / 100, cell[0] as number, ...month(1), ...month(-1)]);
+    pieces.set(name, rows);
+  }
+  return pieces;
 }

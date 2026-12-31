@@ -387,11 +387,19 @@ interface Scored {
   factors: Factor[];
 }
 
+/**
+ * However fine the weather, nobody should be told that breathing hard in bad air
+ * is a good idea: from "poor" air on, plans that depend on the air are "fair" at
+ * best, and from "very poor" on they are "poor".
+ */
+const AIR_CEILING: Partial<Record<Level['tone'], number>> = { notable: 5.5, high: 3.5, severe: 2 };
+
 function scoreHour(spec: Spec, h: Ctx, f: ActivityFormat): Scored {
   if (spec.closed(h)) return { score: null, factors: [] };
   const factors = spec.factors(h, f).filter((x): x is Factor => x !== null);
   const penalty = factors.reduce((total, x) => total + Math.max(0, x.penalty), 0);
-  return { score: Math.max(0, Math.min(10, 10 - penalty)), factors };
+  const ceiling = h.air && factors.some((x) => x.limiter === 'air') ? (AIR_CEILING[h.air.tone] ?? 10) : 10;
+  return { score: Math.max(0, Math.min(ceiling, 10 - penalty)), factors };
 }
 
 function describe(factors: Factor[], great: boolean): { facts: ActivityFact[]; limiter: Limiter | null } {
@@ -480,6 +488,17 @@ export function spanTiming(span: ActivitySpan, hour: (t: number) => string): str
   return fill(w.span, { day: dayWord(span), from: hour(span.start), to: hour(span.end) });
 }
 
+const heldBack = (span: ActivitySpan) => fill(t().activities.held, { limiter: t().activities.limiters[span.limiter ?? 'several'] });
+
+/** One sentence with a span's time and the readings behind it. */
+export function spanReason(span: ActivitySpan, hour: (t: number) => string): string {
+  const w = t().activities;
+  const timing = spanTiming(span, hour);
+  const facts = shortList(span.facts.slice(0, 3).map((x) => x.text));
+  if (span.verdict === 'Poor') return fill(facts ? w.leastBadWith : w.leastBad, { held: heldBack(span), timing, facts });
+  return fill(facts ? w.bestWith : w.best, { timing, facts });
+}
+
 /** "Feels 21°, dry, air 64" */
 export function factLine(facts: ActivityFact[], count = 3): string {
   return capitalise(shortList(facts.slice(0, count).map((x) => x.text)));
@@ -561,12 +580,9 @@ export function scoreActivities(input: ActivityInput, ids: readonly ActivityId[]
     const best = days.find((d) => d.score >= top - 0.75) as ActivitySpan;
     const later = best.dayKind !== 'today' && best.dayKind !== 'tonight';
     const timing = spanTiming(best, input.fmt.hour);
-    const readings = shortList(best.facts.slice(0, 3).map((x) => x.text));
-    const held = fill(w.held, { limiter: w.limiters[best.limiter ?? 'several'] });
+    const held = heldBack(best);
     const poor = best.verdict === 'Poor';
-    const reason = poor
-      ? fill(readings ? w.leastBadWith : w.leastBad, { held, timing, facts: readings })
-      : fill(readings ? w.bestWith : w.best, { timing, facts: readings });
+    const reason = spanReason(best, input.fmt.hour);
     const headline = poor ? held : capitalise(timing);
     return { id, name, score: best.score, verdict: best.verdict, best, later, reason, headline, days, hours: chart };
   });

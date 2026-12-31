@@ -121,9 +121,19 @@ describe('activity planner', () => {
   it('lets poor air hold back a run, on the local scale', () => {
     const hours = series(5, () => ({ feelsLike: 16 }));
     const [run] = scoreActivities(input(hours, MIDNIGHT + 5 * 3600, { airAt: () => ({ value: 320, label: 'Very poor', tone: 'high' }) }), ['run']);
-    expect(run!.verdict).toBe('Fair');
+    expect(run!.verdict).toBe('Poor');
     expect(run!.best!.facts[0]).toEqual({ text: 'air 320 (very poor)', effect: 'bad' });
     expect(run!.reason).toContain('air 320 (very poor)');
+  });
+
+  it('never calls a run or a walk good in poor air, however fine the weather', () => {
+    const hours = series(5, () => ({ feelsLike: 16 }));
+    const airAt = () => ({ value: 229, label: 'Poor', tone: 'notable' as const, position: 0.29 });
+    const [run, walk, laundry] = scoreActivities(input(hours, MIDNIGHT + 5 * 3600, { airAt }), ['run', 'walk', 'laundry']);
+    expect(run!.verdict).toBe('Fair');
+    expect(walk!.verdict).toBe('Fair');
+    expect(run!.best!.limiter).toBe('air');
+    expect(laundry!.best!.limiter).not.toBe('air');
   });
 
   it('finds blue and golden hour for photography', () => {

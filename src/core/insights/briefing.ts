@@ -26,7 +26,8 @@ const WET_WORDS = {
   sleet: 'sleet',
 } as const;
 
-function precipWord(code: number): string {
+/** "rain", "snow", "thunderstorms"… for a weather code, in the active language. */
+export function precipWord(code: number): string {
   const key = WET_WORDS[conditionKind(code) as keyof typeof WET_WORDS] ?? 'showers';
   return t().briefing.wet[key];
 }

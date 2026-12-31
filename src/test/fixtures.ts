@@ -14,13 +14,13 @@ interface HourOverrides {
 }
 
 /**
- * Builds a deterministic 3-day forecast (yesterday, today, tomorrow) for
- * Kolkata, starting at local midnight, with optional per-hour overrides.
+ * Builds a deterministic forecast for Kolkata, starting at yesterday's local
+ * midnight (yesterday, today, tomorrow…), with optional per-hour overrides.
  */
-export function makeForecast(overrides: (hourIndex: number) => HourOverrides = () => ({})): Forecast {
+export function makeForecast(overrides: (hourIndex: number) => HourOverrides = () => ({}), dayCount = 3): Forecast {
   const offset = 19_800; // UTC+5:30
   const yesterdayMidnight = Date.UTC(2026, 10, 27) / 1000 - offset;
-  const hours = 72;
+  const hours = dayCount * 24;
   const time = Array.from({ length: hours }, (_, i) => yesterdayMidnight + i * 3600);
   const field = <K extends keyof HourOverrides>(key: K, base: (i: number) => number) => time.map((_, i) => overrides(i)[key] ?? base(i));
   const diurnal = (i: number) => 22 + 7 * Math.sin(((i % 24) - 9) * (Math.PI / 12));
@@ -44,7 +44,7 @@ export function makeForecast(overrides: (hourIndex: number) => HourOverrides = (
     cloudCover: field('cloudCover', () => 10),
   };
 
-  const days = [0, 1, 2].map((d) => yesterdayMidnight + d * 86_400);
+  const days = Array.from({ length: dayCount }, (_, d) => yesterdayMidnight + d * 86_400);
   const slice = (values: number[], d: number) => values.slice(d * 24, d * 24 + 24);
   const daily = {
     time: days,

@@ -21,7 +21,8 @@ import { pickWarnings } from './warnings.ts';
 import { bandPosition, resolveAqi, scaleForCountry, type AqiReading, type AqiScale } from './aqi.ts';
 import { forecastAqi, type AqiForecast } from './aqiForecast.ts';
 import { dominantPollutant, pressureTrend, uvWindow, type PollutantReading, type PressureTrend } from './comfort.ts';
-import { applyObservation, type Observation } from './observe.ts';
+import { rainSoon, type RainSoon } from './rainSoon.ts';
+import { applyObservation, atPresent, type Observation } from './observe.ts';
 import { planOutfit, type AirHour, type Outfit } from './outfit.ts';
 
 export interface Formatters {
@@ -63,6 +64,8 @@ export interface Analysis {
   hours48: HourPoint[];
   days: DayPoint[];
   alerts: WeatherAlert[];
+  /** Rain in the next two hours, when there is any. */
+  rainSoon: RainSoon | null;
   /** Warnings issued by government agencies for this spot, as published. */
   officialWarnings: OfficialWarning[];
   briefing: Briefing;
@@ -99,7 +102,7 @@ export function analyze(
   station: StationResponse | null = null,
   aqiScale: AqiScale | 'auto' = 'auto',
 ): Analysis {
-  const { forecast, observation } = applyObservation(modelForecast, station?.weather ?? null, now);
+  const { forecast, observation } = applyObservation(atPresent(modelForecast, now), station?.weather ?? null, now);
   const scale = aqiScale === 'auto' ? scaleForCountry(place.countryCode) : aqiScale;
   const aqi = resolveAqi(air, scale, now, station?.air ?? null, station?.official ?? null);
   const clock = createClock(forecast.timezone, units.timeFormat);
@@ -138,6 +141,7 @@ export function analyze(
     hours48,
     days,
     alerts: deriveAlerts(forecast, aqi, now, fmt),
+    rainSoon: rainSoon(modelForecast, now),
     officialWarnings: pickWarnings(station?.warnings ?? [], now, activeLang()),
     briefing: composeBriefing(forecast, now, fmt),
     outfit: planOutfit({ hours, fmt, clock, now, airAt: airHourAt }),

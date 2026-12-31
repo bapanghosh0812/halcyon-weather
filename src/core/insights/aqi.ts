@@ -203,6 +203,26 @@ const US_PM10: [number, number, number, number][] = [
   [425, 604, 301, 500],
 ];
 
+/** The 2024 revision, which the US itself and the forecast use. */
+const US_PM25_2024: [number, number, number, number][] = [
+  [0, 9, 0, 50],
+  [9.1, 35.4, 51, 100],
+  [35.5, 55.4, 101, 150],
+  [55.5, 125.4, 151, 200],
+  [125.5, 225.4, 201, 300],
+  [225.5, 325.4, 301, 500],
+];
+
+/** A station's index on today's US scale: its PM2.5 is re-read with the 2024 table, anything else stands. */
+export function currentUsIndex(station: Pick<StationAir, 'usAqi' | 'dominant' | 'pm25Index' | 'pm10Index'>): number {
+  if (station.pm25Index === null) return station.usAqi;
+  const pm25 = usIndexToConcentration('pm25', station.pm25Index);
+  const row = US_PM25_2024.find(([, high]) => pm25 <= high);
+  const index = row ? row[2] + ((Math.max(pm25, row[0]) - row[0]) / (row[1] - row[0])) * (row[3] - row[2]) : 500;
+  const other = /pm2?5/i.test((station.dominant ?? 'pm25').replace('.', '')) ? (station.pm10Index ?? 0) : station.usAqi;
+  return Math.round(Math.max(index, other));
+}
+
 /** Converts a US sub-index back to a concentration (µg/m³). */
 export function usIndexToConcentration(pollutant: 'pm25' | 'pm10', index: number): number {
   const table = pollutant === 'pm25' ? US_PM25 : US_PM10;
@@ -307,6 +327,11 @@ function modelIndiaHourly(air: AirQuality | null, now: number): number | null {
   return valid.length ? Math.max(...valid) : null;
 }
 
+/** Saved readings (offline, or the first moment of a launch) stop counting as the air of now after this many hours. */
+const HOURLY_GOOD_FOR = 5;
+const DAILY_GOOD_FOR = 14;
+const within = <T extends { observedAt: number }>(reading: T | null, hours: number, now: number): T | null => (reading && now - reading.observedAt <= hours * 3600 ? reading : null);
+
 /**
  * Picks the most trustworthy number available, on the local scale.
  * India: the nearest CPCB monitor's official 24-hour AQI, then a measured
@@ -314,7 +339,9 @@ function modelIndiaHourly(air: AirQuality | null, now: number): number | null {
  * shown alongside a 24-hour headline because the two can differ a lot in
  * the evening. Elsewhere: a nearby station, then the model.
  */
-export function resolveAqi(air: AirQuality | null, scale: AqiScale, now: number, station: StationAir | null, official: OfficialAir | null = null): AqiReading | null {
+export function resolveAqi(air: AirQuality | null, scale: AqiScale, now: number, anyStation: StationAir | null, anyOfficial: OfficialAir | null = null): AqiReading | null {
+  const station = within(anyStation, HOURLY_GOOD_FOR, now);
+  const official = within(anyOfficial, DAILY_GOOD_FOR, now);
   if (scale === 'in') {
     const measured = station ? stationIndiaHourly(station) : null;
     const modelHour = modelIndiaHourly(air, now);
@@ -326,7 +353,7 @@ export function resolveAqi(air: AirQuality | null, scale: AqiScale, now: number,
       if (daily) return withNow(reading('in', daily.value, daily.dominant, 'model', '24h'), hourly);
     }
   }
-  if (station && scale === 'us') return reading('us', station.usAqi, station.dominant, 'station', null, station);
+  if (station && scale === 'us') return reading('us', currentUsIndex(station), station.dominant, 'station', null, station);
   if (!air) return null;
   if (scale === 'eu' && air.europeanAqi !== null) return reading('eu', air.europeanAqi, null, 'model', null);
   if (air.usAqi !== null) return reading('us', air.usAqi, null, 'model', null);

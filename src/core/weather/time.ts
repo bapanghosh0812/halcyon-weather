@@ -103,8 +103,10 @@ export function relativeFromNow(ms: number, now = Date.now()): string {
 
 /** "2 h 5 min" */
 export function formatDuration(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
+  // Rounded to whole minutes first, so an hour never shows "60 min".
+  const total = Math.max(0, Math.round(seconds / 60));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   const w = t().time;
   if (h === 0) return fill(w.minutes, { n: m });
   return m === 0 ? fill(w.hours, { n: h }) : fill(w.hoursMinutes, { h, m });
