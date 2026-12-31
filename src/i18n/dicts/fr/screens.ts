@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'La recherche comprend désormais le nom d’un village ou d’une ville quelle que soit son orthographe, en lettres latines ou dans votre écriture, et affiche le plus proche en premier.',
+    'La carte de pluie défile toute seule : radar en direct, vrais nuages, pluie, neige et orages, puis les heures à venir. Chaque chiffre de qualité de l’air indique de nouveau sa station.',
   ],
 };

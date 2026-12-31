@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'Wyszukiwarka rozumie teraz nazwę wsi lub miasta, jakkolwiek ją napiszesz, literami łacińskimi lub własnym pismem, i pokazuje najpierw najbliższą.',
+    'Mapa deszczu odtwarza się sama: radar na żywo, prawdziwe chmury, deszcz, śnieg i burze, a potem najbliższe godziny. Każda wartość jakości powietrza znów podaje swoją stację.',
   ],
 };

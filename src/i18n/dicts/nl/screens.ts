@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'Zoeken begrijpt nu de naam van een dorp of stad hoe u hem ook spelt, in Latijnse letters of uw eigen schrift, en toont de dichtstbijzijnde eerst.',
+    'De regenkaart speelt vanzelf af: live radar, echte wolken, regen, sneeuw en onweer, daarna de komende uren. Elk luchtkwaliteitscijfer noemt weer zijn meetstation.',
   ],
 };

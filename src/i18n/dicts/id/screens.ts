@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'Pencarian kini memahami nama desa atau kota bagaimanapun ejaannya, dalam huruf Latin atau aksara Anda, dan menampilkan yang terdekat lebih dulu.',
+    'Peta hujan berjalan sendiri: radar langsung, awan asli, hujan, salju, dan badai, lalu jam-jam berikutnya. Setiap angka kualitas udara kembali menyebut stasiunnya.',
   ],
 };

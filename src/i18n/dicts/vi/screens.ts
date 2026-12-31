@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'Tìm kiếm nay hiểu tên làng hay thành phố dù bạn viết thế nào, bằng chữ Latinh hay chữ của bạn, và hiện nơi gần nhất trước.',
+    'Bản đồ mưa tự chạy: radar trực tiếp, mây thật, mưa, tuyết và bão, rồi đến những giờ sắp tới. Mỗi chỉ số chất lượng không khí lại ghi rõ trạm đo.',
   ],
 };

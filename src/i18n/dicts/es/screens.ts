@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'La búsqueda ya entiende el nombre de un pueblo o ciudad lo escriba como lo escriba, en letras latinas o en su alfabeto, y muestra primero el más cercano.',
+    'El mapa de lluvia avanza solo: radar en vivo, nubes reales, lluvia, nieve y tormentas, y después las próximas horas. Cada dato de calidad del aire vuelve a indicar su estación.',
   ],
 };

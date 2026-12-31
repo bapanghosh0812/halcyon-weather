@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'La ricerca ora capisce il nome di un paese o di una città comunque lo scriviate, in lettere latine o nella vostra scrittura, e mostra per primo il più vicino.',
+    'La mappa della pioggia scorre da sola: radar in diretta, nuvole reali, pioggia, neve e temporali, poi le prossime ore. Ogni valore della qualità dell’aria indica di nuovo la sua stazione.',
   ],
 };

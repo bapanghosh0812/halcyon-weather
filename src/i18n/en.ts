@@ -1431,6 +1431,7 @@ export const en = {
   /** The current release's notes, shown in What's new. English must match the first entry of src/content/changelog.ts. */
   whatsNew: [
     'Search now understands a village or city however you spell it, in English letters or your own script, and puts the nearest first.',
+    'The rain map plays by itself: live radar, real clouds, rain, snow and storms, then the hours ahead. Every air quality number names its monitor again.',
   ],
 
   report: {

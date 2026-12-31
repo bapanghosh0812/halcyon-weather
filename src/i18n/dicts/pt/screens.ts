@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'A pesquisa agora entende o nome de uma vila ou cidade, seja como for escrito, em letras latinas ou no seu alfabeto, e mostra primeiro o mais próximo.',
+    'O mapa de chuva avança sozinho: radar ao vivo, nuvens reais, chuva, neve e tempestades, e depois as próximas horas. Cada número da qualidade do ar volta a indicar a sua estação.',
   ],
 };

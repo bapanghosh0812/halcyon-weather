@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'Arama artık köy veya şehir adını, Latin harfleriyle ya da kendi alfabenizle nasıl yazarsanız yazın anlıyor ve en yakın olanı önce gösteriyor.',
+    'Yağmur haritası kendiliğinden ilerliyor: canlı radar, gerçek bulutlar, yağmur, kar ve fırtınalar, ardından önümüzdeki saatler. Her hava kalitesi değeri yine istasyonunu belirtiyor.',
   ],
 };

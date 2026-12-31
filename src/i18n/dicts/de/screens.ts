@@ -412,5 +412,6 @@ export const screens: Pick<
 
   whatsNew: [
     'Die Suche versteht jetzt Dorf- und Städtenamen, egal wie Sie sie schreiben, in lateinischer oder Ihrer eigenen Schrift, und zeigt die nächsten zuerst.',
+    'Die Regenkarte läuft von selbst: Live-Radar, echte Wolken, Regen, Schnee und Gewitter, dann die kommenden Stunden. Jeder Luftqualitätswert nennt wieder seine Messstation.',
   ],
 };
