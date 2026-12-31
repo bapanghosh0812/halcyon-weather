@@ -211,9 +211,9 @@ PLATES = {
     'overcast-day': ('mud_road', (200, 20, 46), (200, 24, 84), dict(mid=0.70, sat=1.0, con=1.4)),
     'overcast-low': ('kloppenheim_01', (188, 8, 46), (150, 17, 84), dict(mid=0.46, sat=1.25, con=1.35)),
     'overcast-night': ('mud_road', (200, 20, 46), (200, 24, 84), dict(mid=0.16, sat=0.5, con=1.8, night=True)),
-    'rain-day': ('mud_road', (62, 22, 46), (80, 24, 84), dict(mid=0.44, sat=1.1, con=1.8, wb=(0.95, 1.0, 1.06))),
-    'storm-day': ('overcast_soil', (290, 20, 46), (270, 25, 84), dict(mid=0.34, sat=0.9, con=1.45, wb=(0.93, 0.99, 1.09))),
-    'storm-night': ('overcast_soil', (290, 20, 46), (270, 25, 84), dict(mid=0.13, sat=0.5, con=1.5, night=True)),
+    'rain-day': ('mud_road', (62, 14, 46), (80, 24, 84), dict(mid=0.44, sat=1.1, con=1.8, wb=(0.95, 1.0, 1.06))),
+    'storm-day': ('overcast_soil', (275, 9, 46), (270, 22, 84), dict(mid=0.32, sat=0.9, con=1.6, wb=(0.93, 0.99, 1.09))),
+    'storm-night': ('overcast_soil', (275, 9, 46), (270, 22, 84), dict(mid=0.14, sat=0.5, con=1.7, night=True)),
     'fog-day': ('kloofendal_misty_morning', (200, 14, 46), (200, 16, 84), dict(mid=0.76, sat=0.9, con=1.4)),
     'fog-low': ('kloofendal_28d_misty', (120, 16, 46), (110, 18, 84), dict(mid=0.56, sat=1.0, con=1.15)),
     'fog-night': ('kloofendal_misty_morning', (200, 14, 46), (200, 16, 84), dict(mid=0.19, sat=0.5, con=1.8, night=True)),
@@ -468,6 +468,10 @@ def build_sun():
     light = to_linear(np.asarray(pano)[: pano.size[1] // 2].astype(np.float32) / 255).astype(np.float32)
     small = cv2.GaussianBlur(cv2.resize(luminance(light), (2048, 512), interpolation=cv2.INTER_AREA), (0, 0), 3)
     row, col = np.unravel_index(small.argmax(), small.shape)
+    # Its middle is the middle of all that is burnt out white around the brightest point.
+    y0, x0 = row * 4 - 120, col * 4 - 160
+    burnt = np.argwhere(luminance(light[y0 : y0 + 240, x0 : x0 + 320]) > 0.97)
+    row, col = (burnt[:, 0].min() + burnt[:, 0].max()) / 8 + y0 / 4, (np.percentile(burnt[:, 1], 2) + np.percentile(burnt[:, 1], 98)) / 8 + x0 / 4
     size = 640
     shot = view(light, ((col + 0.5) / 2048 * 360, 90 - (row + 0.5) / 1024 * 180, 25), size, 1)
     y = to_srgb(luminance(shot))

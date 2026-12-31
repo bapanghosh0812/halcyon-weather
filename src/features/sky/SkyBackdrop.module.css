@@ -26,7 +26,7 @@
   --stage-w: min(100vw, var(--frame));
   --stage-x: calc((100vw - var(--stage-w)) / 2);
   --body-left: calc(var(--stage-x) + var(--stage-w) * (0.71 + 0.12 * var(--body-x)));
-  --body-top: calc(var(--safe-top) + 204px - 68px * var(--body-h));
+  --body-top: calc(var(--safe-top) + 166px - 48px * var(--body-h));
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -141,17 +141,30 @@
 
 /* Only as strong as this very photograph needs it for 4.5 to 1, and only behind the words. */
 .shade {
-  --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.3);
-  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 330px at var(--shade-at) 190px, #0a1634 0 58%, rgb(10 22 52 / 0.72) 72%, rgb(10 22 52 / 0.24) 88%, transparent 100%);
+  --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.24);
+  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 360px at var(--shade-at) 190px, #0a1634 0 40%, rgb(10 22 52 / 0.78) 58%, rgb(10 22 52 / 0.32) 80%, transparent 100%);
   opacity: var(--shade);
 }
 
 .scene[data-ink='dark'] .shade {
-  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 330px at var(--shade-at) 190px, #fff 0 58%, rgb(255 255 255 / 0.72) 72%, rgb(255 255 255 / 0.24) 88%, transparent 100%);
+  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 360px at var(--shade-at) 190px, #fff 0 40%, rgb(255 255 255 / 0.78) 58%, rgb(255 255 255 / 0.32) 80%, transparent 100%);
 }
 
 :global([dir='rtl']) .shade {
-  --shade-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.3);
+  --shade-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.24);
+}
+
+/* The sentence below the big number runs on under the sun: there the light is taken back once more. */
+.band {
+  --band-at: calc(var(--stage-x) + var(--stage-w) * 0.42);
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse calc(var(--stage-w) * 0.78) 118px at var(--band-at) calc(var(--safe-top) + 272px), #0a1634 0 46%, rgb(10 22 52 / 0.7) 64%, rgb(10 22 52 / 0.22) 84%, transparent 100%);
+  opacity: var(--band, 0);
+}
+
+:global([dir='rtl']) .band {
+  --band-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.42);
 }
 
 /* ---------- The sun ---------- */
@@ -163,40 +176,39 @@
   width: 0;
   height: 0;
   opacity: 0;
+  mix-blend-mode: screen;
 }
 
 .sky[data-body='sun'] .sun {
   opacity: 1;
 }
 
-/* The light it spreads: falling off as light does, fast at first and then for a long way. */
+/*
+ * The light of the sun as a lens draws it: too bright for any camera in the
+ * middle, with no edge, falling off fast at first and then for a long way.
+ * Light adds to what is behind it, so clouds keep their shape in it.
+ */
 .sun::before {
   content: '';
   position: absolute;
-  inset: calc(-430px * var(--sun-size, 1));
+  inset: calc(-460px * var(--sun-size, 1));
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    var(--sun-colour) 0,
-    color-mix(in srgb, var(--sun-colour) 80%, transparent) 5%,
-    color-mix(in srgb, var(--sun-colour) 53%, transparent) 9%,
-    color-mix(in srgb, var(--sun-colour) 33%, transparent) 15%,
-    color-mix(in srgb, var(--sun-colour) 18%, transparent) 24%,
-    color-mix(in srgb, var(--sun-colour) 8%, transparent) 40%,
-    color-mix(in srgb, var(--sun-colour) 2.5%, transparent) 65%,
+    #fff 2.4%,
+    color-mix(in srgb, var(--sun-colour) 96%, transparent) 3.2%,
+    color-mix(in srgb, var(--sun-colour) 84%, transparent) 4.4%,
+    color-mix(in srgb, var(--sun-colour) 66%, transparent) 6%,
+    color-mix(in srgb, var(--sun-colour) 47%, transparent) 8.5%,
+    color-mix(in srgb, var(--sun-colour) 32%, transparent) 12%,
+    color-mix(in srgb, var(--sun-colour) 20.5%, transparent) 17%,
+    color-mix(in srgb, var(--sun-colour) 12.5%, transparent) 24%,
+    color-mix(in srgb, var(--sun-colour) 7%, transparent) 34%,
+    color-mix(in srgb, var(--sun-colour) 3.4%, transparent) 48%,
+    color-mix(in srgb, var(--sun-colour) 1.2%, transparent) 66%,
     transparent 100%
   );
   opacity: var(--sun-glow, 0);
-}
-
-/* The disc itself, too bright for any camera: white, with an edge that is lost in its own light. */
-.sun::after {
-  content: '';
-  position: absolute;
-  inset: calc(-16px * var(--sun-size, 1));
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #fff 0 52%, color-mix(in srgb, #fff 55%, var(--sun-colour)) 74%, transparent 100%);
-  opacity: calc(0.25 + 0.75 * var(--body-strength));
 }
 
 /* The rays of a photographed sun. */
@@ -277,8 +289,8 @@
   --hero-shadow: 0 1px 26px rgb(6 16 44 / 0.34);
   color: var(--text);
   text-shadow:
-    0 0 3px rgb(6 16 44 / 0.5),
-    0 0 14px rgb(6 16 44 / 0.55);
+    0 0 3px rgb(6 16 44 / 0.55),
+    0 0 14px rgb(6 16 44 / 0.6);
 }
 
 :global(:root[data-sky='dark'] [data-over-sky]) {

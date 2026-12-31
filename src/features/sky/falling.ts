@@ -128,7 +128,7 @@ export class Falling {
 
     const snow = kind === 'snow' ? 110 + Math.min(120, precipitation * 60) : kind === 'sleet' ? 45 : 0;
     this.flakes = Array.from({ length: Math.round(snow * area) }, () => ({ x: rand(0, width), y: rand(0, height), near: Math.random() ** 2.2, phase: rand(0, 6.3) }));
-    this.pictures = snow || hail ? [flakePicture(1.3, 0.5, bright ? '128 142 168' : '255 255 255', this.dpr), flakePicture(2.4, 0.6, bright ? '150 163 186' : '255 255 255', this.dpr), flakePicture(5.5, 0.8, bright ? '170 180 200' : '255 255 255', this.dpr)] : [];
+    this.pictures = snow || hail ? [flakePicture(1.3, 0.5, bright ? '146 158 182' : '255 255 255', this.dpr), flakePicture(2.4, 0.6, bright ? '166 177 198' : '255 255 255', this.dpr), flakePicture(5.5, 0.8, bright ? '186 194 210' : '255 255 255', this.dpr)] : [];
     this.pellets = hail ? Array.from({ length: Math.round(34 * area) }, () => ({ x: rand(0, width), y: rand(0, height), near: Math.random(), phase: rand(0, 6.3) })) : [];
   }
 
@@ -164,7 +164,7 @@ export class Falling {
       f.x = ((f.x % (width + 20)) + width + 20) % (width + 20);
       const picture = this.pictures[f.near < 0.25 ? 0 : f.near < 0.72 ? 1 : 2]!;
       const scale = (0.7 + f.near * 0.6) / dpr;
-      ctx.globalAlpha = f.near > 0.72 ? 0.42 : 0.5 + f.near * 0.45;
+      ctx.globalAlpha = (f.near > 0.72 ? 0.42 : 0.5 + f.near * 0.45) * (weather.bright ? 0.75 : 1);
       ctx.drawImage(picture, f.x - 10, f.y, picture.width * scale, picture.height * scale);
     }
     for (const p of this.pellets) {

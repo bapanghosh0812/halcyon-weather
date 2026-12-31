@@ -1,5 +1,5 @@
-import { moonCoords } from '@/core/astro/moon.ts';
-import { siderealTime, sunCoords, toDays } from '@/core/astro/sun.ts';
+import { moonCoords } from '../../core/astro/moon.ts';
+import { siderealTime, sunCoords, toDays } from '../../core/astro/sun.ts';
 
 /**
  * Where things stand in the sky over a place, and where on the screen: the

@@ -58,11 +58,13 @@ export interface SunLook {
 /** The light of the sun through the air: white and hard when it is high, wide and golden when it is low, a pale coin in haze. */
 export function sunLook(altitude: number, strength: number, murk: number): SunLook {
   const low = 1 - Math.min(1, Math.max(0, altitude / 16));
+  // Thick air takes the hardness out of the light: a low sun has no rays.
+  const hard = Math.min(1, Math.max(0, (altitude - 8) / 20));
   const colour = low < 0.5 ? mix('#fffdf9', '#ffe2ae', low * 2) : mix('#ffe2ae', '#ffae66', low * 2 - 1);
   return {
     colour,
-    burst: Math.max(0, strength * (1 - low * 0.8) * (1 - murk * 0.9)),
-    glow: (0.55 + 0.3 * low) * strength,
-    size: 1 + low * 0.35 + murk * 0.2,
+    burst: Math.max(0, strength ** 2 * (0.05 + 0.8 * hard) * (1 - murk * 0.95)),
+    glow: (0.72 + 0.28 * low) * strength * (1 - murk * 0.45),
+    size: 1 + low * 0.3 + murk * 0.15,
   };
 }

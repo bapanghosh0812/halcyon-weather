@@ -136,7 +136,7 @@ const veilFor = (light: number, wanted: number, veil: number) => {
 const NAVY = 0.1;
 
 /** Light letters need a ground no brighter than this, dark ones no darker, for 4.5 to 1 (their own soft shadow does the rest). */
-const LIGHT_INK_LIMIT = 0.2;
+const LIGHT_INK_LIMIT = 0.18;
 const DARK_INK_LIMIT = 0.42;
 
 export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' | 'night'): Reading {
@@ -146,7 +146,7 @@ export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' 
   const high = highA + (highB - highA) * mix;
   if (theme === 'day' && low > 0.27) return { ink: 'dark', dim: 0, shade: veilFor(low, DARK_INK_LIMIT, 1) };
   // The Night theme keeps its calm at noon too: the same photograph, exposed for the evening.
-  const dim = theme === 'night' ? veilFor(high, 0.24, NAVY) : 0;
+  const dim = theme === 'night' ? veilFor(high, 0.21, NAVY) : 0;
   const dimmed = toScreen(high) * (1 - dim) + NAVY * dim;
-  return { ink: 'light', dim, shade: Math.min(0.46, Math.max(0, (dimmed - toScreen(LIGHT_INK_LIMIT)) / (dimmed - NAVY))) };
+  return { ink: 'light', dim, shade: Math.min(0.5, Math.max(0, (dimmed - toScreen(LIGHT_INK_LIMIT)) / (dimmed - NAVY))) };
 }

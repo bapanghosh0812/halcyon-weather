@@ -128,7 +128,11 @@ export function SkyBackdrop() {
   // The photographs, the moon and all that moves are a file of their own, fetched after the first picture stands.
   const ready = state !== null;
   const latest = useRef(state);
-  latest.current = state;
+  useEffect(() => {
+    latest.current = state;
+    if (state) livingRef.current?.update(state);
+  }, [state]);
+
   useEffect(() => {
     const scene = sceneRef.current;
     const front = frontRef.current;
@@ -153,10 +157,6 @@ export function SkyBackdrop() {
       livingRef.current = null;
     };
   }, [ready]);
-
-  useEffect(() => {
-    if (state) livingRef.current?.update(state);
-  }, [state]);
 
   useEffect(() => {
     livingRef.current?.look(scrolledRef.current, onToday);
@@ -195,6 +195,7 @@ export function SkyBackdrop() {
     '--moonlight': (body?.kind === 'moon' && state ? body.strength * (0.05 + 0.95 * state.moonIllumination ** 1.4) : 0).toFixed(2),
     '--dim': (state?.reading.dim ?? 0).toFixed(3),
     '--shade': (state?.reading.shade ?? 0).toFixed(3),
+    '--band': (state?.reading.ink === 'light' ? Math.min(0.62, state.reading.shade * 0.45 + (body?.kind === 'sun' ? 0.42 * body.strength : 0)) : 0).toFixed(3),
     ...(colours ? { '--scene-top': colours[0], '--scene-mid': colours[1], '--scene-low': colours[2] } : {}),
     ...(sun ? { '--sun-colour': sun.colour, '--sun-burst': sun.burst.toFixed(2), '--sun-glow': sun.glow.toFixed(2), '--sun-size': sun.size.toFixed(2) } : {}),
   } as CSSProperties;
@@ -207,6 +208,7 @@ export function SkyBackdrop() {
         <div className={styles.shade} />
         <div className={styles.sun} data-sun="" />
         <div className={styles.moonlight} />
+        <div className={styles.band} />
       </div>
       <canvas ref={frontRef} className={styles.front} data-shown={onSky} />
       <div className={styles.scrim} />
