@@ -201,6 +201,7 @@
 
 .link {
   margin-top: var(--s4);
+  min-height: 44px;
   padding: var(--s2) 0;
   color: var(--accent-text);
   font-weight: 600;
