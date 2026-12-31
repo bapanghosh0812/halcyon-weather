@@ -33,6 +33,7 @@
   overflow: hidden;
   pointer-events: none;
   background: var(--ink);
+  contain: strict;
 }
 
 @media (min-width: 1000px) {
@@ -66,6 +67,7 @@
   background: linear-gradient(180deg, var(--scene-top, transparent) 4%, var(--scene-mid, transparent) 42%, var(--scene-low, transparent) 70%);
   opacity: 0;
   visibility: hidden;
+  will-change: transform;
   -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
   transition:
@@ -304,8 +306,8 @@
   --hero-shadow: 0 1px 26px rgb(6 16 44 / 0.34);
   color: var(--text);
   text-shadow:
-    0 0 3px rgb(6 16 44 / 0.55),
-    0 0 14px rgb(6 16 44 / 0.6);
+    0 0 3px rgb(6 16 44 / 0.62),
+    0 0 12px rgb(6 16 44 / 0.62);
 }
 
 :global(:root[data-sky='dark'] [data-over-sky]) {

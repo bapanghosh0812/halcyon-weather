@@ -1,5 +1,5 @@
 import type { ConditionKind } from '@/core/weather/codes.ts';
-import type { PlateMix, Reading } from './choice.ts';
+import { WIDE_FROM, type PlateMix, type Reading } from './choice.ts';
 import { CloudMotion } from './cloudMotion.ts';
 import { boltPath, Falling } from './falling.ts';
 import type { Body } from './heavens.ts';
@@ -42,12 +42,13 @@ export interface SkyState {
   animate: boolean;
   /** Data saver or a very slow line: the colours of the sky and the real moon, no photographs. */
   frugal: boolean;
+  /** The size of the screen in points. */
+  width: number;
+  height: number;
 }
 
 const TALL = { letter: 't', widths: [720, 1080, 1320], aspect: 19.5 / 9, view: 46, horizon: 0.69, from: 0.12 } as const;
 const WIDE = { letter: 'w', widths: [1600, 2560, 3840], aspect: 10 / 16, view: 84, horizon: 0.87, from: 0.3 } as const;
-/** Above this shape of the screen the wide pictures serve. */
-const WIDE_FROM = 0.8;
 /** The height the camera looks at, in radians. */
 const PITCH = 0.36;
 
@@ -119,8 +120,6 @@ export class LivingSky {
   private loaded = '';
   private pair: Pair | null = null;
   private wanted = '';
-  private width = 1;
-  private height = 1;
   private scrolled = 0;
   private onStage = true;
   private frame = 0;
@@ -160,13 +159,15 @@ export class LivingSky {
     this.falling = new Falling(front);
     document.addEventListener('visibilitychange', this.onVisibility);
     for (const type of TOUCHES) document.addEventListener(type, this.onTouched, { passive: true });
-    this.measure();
     this.apply();
   }
 
-  private measure(): void {
-    this.width = Math.max(1, this.scene.offsetWidth);
-    this.height = Math.max(1, this.scene.offsetHeight);
+  private get width(): number {
+    return this.state.width;
+  }
+
+  private get height(): number {
+    return this.state.height;
   }
 
   private get set() {
@@ -179,12 +180,6 @@ export class LivingSky {
     const w = Math.max(this.width, this.height / aspect);
     const h = w * aspect;
     return { w, h, left: (this.width - w) / 2, top: (this.height - h) * from };
-  }
-
-  resize(): void {
-    this.measure();
-    this.night = '';
-    this.apply();
   }
 
   update(state: SkyState): void {
@@ -246,7 +241,9 @@ export class LivingSky {
     if (this.gone || this.wanted !== key) return;
     const box = element('div', styles.pair, this.plates);
     const copy = (image: HTMLImageElement) => {
-      const own = image.cloneNode() as HTMLImageElement;
+      // The very picture that was just unpacked, so it is not unpacked twice; a copy only while it still hangs in the old sky.
+      const own = image.isConnected ? (image.cloneNode() as HTMLImageElement) : image;
+      own.removeAttribute('style');
       own.decoding = 'sync';
       box.append(own);
       return own;
@@ -368,10 +365,12 @@ export class LivingSky {
         this.rest();
         return;
       }
-      this.nap = window.setTimeout(next, Math.max(0, 1000 / Math.max(1, this.fps) - 14));
-      if (time - this.scrolledAt < SCROLL_PAUSE_MS) return;
-      this.last = time;
-      this.step(time, dt, idle);
+      if (time - this.scrolledAt >= SCROLL_PAUSE_MS) {
+        this.last = time;
+        this.step(time, dt, idle);
+      }
+      // Sleep until just before the next frame is due, instead of waking up for every one of the screen's.
+      if (!this.gone) this.nap = window.setTimeout(next, Math.max(4, 1000 / Math.max(1, this.fps) - (performance.now() - time) - 9));
     };
     next();
   }

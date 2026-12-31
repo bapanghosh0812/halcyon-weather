@@ -102,6 +102,9 @@ const COURSES: Record<Cover, Course> = {
   ],
 };
 
+/** From this shape of the screen on, width over height, the wide pictures serve. */
+export const WIDE_FROM = 0.8;
+
 /** Between two photographs each has its own time, and in the middle one slowly becomes the other. */
 function comeUp(t: number): number {
   const s = Math.min(1, Math.max(0, (t - 0.25) / 0.5));
@@ -137,10 +140,10 @@ const toScreen = (light: number) => (light <= 0.0031308 ? light * 12.92 : 1.055 
 const filterFor = (now: number, wanted: number) => Math.min(1, wanted / now);
 
 /** Light letters need a ground no brighter than this, dark ones no darker, for 4.5 to 1 (their own soft shadow does the rest). */
-const LIGHT_INK_LIMIT = toScreen(0.235);
+const LIGHT_INK_LIMIT = toScreen(0.2);
 const DARK_INK_LIMIT = toScreen(0.42);
 /** The brightest light behind the words in the Night theme: the same photograph, exposed for the evening. */
-const EVENING = toScreen(0.21);
+const EVENING = toScreen(0.19);
 
 export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' | 'night'): Reading {
   const [lowA, highA] = wide ? PLATES[a].wide : PLATES[a].tall;
@@ -149,7 +152,7 @@ export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' 
   const high = toScreen(highA + (highB - highA) * mix);
   if (theme === 'day' && low > 0.55) return { ink: 'dark', dim: 1, shade: Math.max(0, (DARK_INK_LIMIT - low) / (1 - low)) };
   const dim = theme === 'night' ? filterFor(high, EVENING) : 1;
-  return { ink: 'light', dim, shade: Math.max(0.6, filterFor(high * dim, LIGHT_INK_LIMIT)) };
+  return { ink: 'light', dim, shade: Math.max(0.56, filterFor(high * dim, LIGHT_INK_LIMIT)) };
 }
 
 /** The filter's own colour: a little bluer than grey, so shadows on clouds stay the colour of the sky. */

@@ -109,7 +109,7 @@ export class Falling {
     this.key = key;
     this.width = width;
     this.height = height;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(1.75, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(width * this.dpr);
     this.canvas.height = Math.round(height * this.dpr);
     const { kind, precipitation, hail, bright } = weather;

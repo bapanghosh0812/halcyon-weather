@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { computeSky, mix } from '@/core/astro/sky.ts';
 import { sunHourAngle } from '@/core/astro/sun.ts';
@@ -6,7 +6,7 @@ import { conditionKind } from '@/core/weather/codes.ts';
 import { useReducedMotion, useResolvedTheme } from '@/hooks/useDevice.ts';
 import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
-import { coverOf, filterColour, pickPlates, readingFor } from './choice.ts';
+import { coverOf, filterColour, pickPlates, readingFor, WIDE_FROM } from './choice.ts';
 import { bodyInSky, sunLook } from './heavens.ts';
 import type { LivingSky, SkyState } from './livingSky.ts';
 import { PLATES } from './plates.ts';
@@ -27,7 +27,13 @@ function onSlowLine(): boolean {
   return line?.saveData === true || /2g/.test(line?.effectiveType ?? '');
 }
 
-const wideScreen = () => window.innerWidth / Math.max(1, window.innerHeight) > 0.8;
+/** Asked for as soon as the app stands, so it is there by the time the weather is. */
+const living = () => import('./livingSky.ts');
+/** The same once it has arrived: then the photograph is asked for in the very moment the weather is known. */
+let Living: typeof LivingSky | null = null;
+
+/** Asking a page for its size while it is being built makes a slow phone build it twice; so the size is noted in quiet moments. */
+const screenSize = () => ({ width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) });
 
 /**
  * Two skies, one before the other. At the back the quiet colours of the theme,
@@ -46,7 +52,8 @@ export function SkyBackdrop() {
   const livingRef = useRef<LivingSky | null>(null);
   const scrolledRef = useRef(0);
   const onToday = useNav((s) => s.tab === 'today');
-  const [wide, setWide] = useState(wideScreen);
+  const [size, setSize] = useState(screenSize);
+  const wide = size.width / size.height > WIDE_FROM;
   const animate = skyMode === 'live' && !reduced;
 
   const current = analysis?.forecast.current;
@@ -91,8 +98,9 @@ export function SkyBackdrop() {
       rtl: document.documentElement.dir === 'rtl',
       animate,
       frugal: onSlowLine(),
+      ...size,
     };
-  }, [analysis, current, kind, theme, wide, animate]);
+  }, [analysis, current, kind, theme, wide, animate, size]);
 
   /** The colours the photograph has at its top, in its middle and at the horizon: the sky before it is there. */
   const colours = useMemo(() => {
@@ -125,32 +133,32 @@ export function SkyBackdrop() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
   }, [onSky, ink, colours, state, palette.top]);
 
-  // The photographs, the moon and all that moves are a file of their own, fetched after the first picture stands.
+  // The photographs, the moon and all that moves are a file of their own.
+  // Before the page is painted: on a slow phone the first painting takes a second, in which the photograph can already be on its way.
   const ready = state !== null;
   const latest = useRef(state);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = state;
     if (state) livingRef.current?.update(state);
   }, [state]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scene = sceneRef.current;
     const front = frontRef.current;
     if (!ready || !scene || !front) return;
     let gone = false;
-    void import('./livingSky.ts').then(
-      ({ LivingSky: Living }) => {
-        if (gone || !latest.current) return;
-        try {
-          livingRef.current = new Living(scene, front, latest.current);
-          livingRef.current.look(scrolledRef.current, useNav.getState().tab === 'today');
-        } catch {
-          livingRef.current = null;
-        }
-      },
-      // Offline before it was ever fetched: the colours of the sky stay.
-      () => undefined,
-    );
+    const begin = (Sky: typeof LivingSky) => {
+      if (gone || !latest.current) return;
+      try {
+        livingRef.current = new Sky(scene, front, latest.current);
+        livingRef.current.look(scrolledRef.current, useNav.getState().tab === 'today');
+      } catch {
+        livingRef.current = null;
+      }
+    };
+    if (Living) begin(Living);
+    // Offline before it was ever fetched: the colours of the sky stay.
+    else void living().then((file) => begin((Living = file.LivingSky)), () => undefined);
     return () => {
       gone = true;
       livingRef.current?.destroy();
@@ -162,10 +170,13 @@ export function SkyBackdrop() {
     livingRef.current?.look(scrolledRef.current, onToday);
   }, [onToday]);
 
+  useLayoutEffect(() => {
+    void living().then((file) => (Living = file.LivingSky), () => undefined);
+  }, []);
+
   useEffect(() => {
     const onResize = () => {
-      setWide(wideScreen());
-      livingRef.current?.resize();
+      setSize(screenSize());
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
