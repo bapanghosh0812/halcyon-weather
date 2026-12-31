@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: 'زنده از ایستگاه {station}، در فاصله {distance} کیلومتری.',
     measuredFrom: 'با اندازه‌گیری ایستگاه {station} در {distance} کیلومتری ({time}) اصلاح شده است.',
     stationQuiet: 'ایستگاه {station} اکنون گزارش نمی‌دهد (آخرین داده {time})، پس این پیش‌بینی است.',
+    forecastOnly: 'پیش‌بینی {source}. اکنون هیچ ایستگاه هواشناسی نزدیکی گزارش نمی‌دهد.',
   },
 
   hourly: {

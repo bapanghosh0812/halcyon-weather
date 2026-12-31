@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: 'В реальном времени со станции {station}, {distance} км отсюда.',
     measuredFrom: 'Уточнено по станции {station} ({distance} км), измерено {time}.',
     stationQuiet: 'Станция {station} сейчас не передаёт данные (последние — {time}), поэтому здесь прогноз.',
+    forecastOnly: 'Прогноз {source}. Ближайшие метеостанции сейчас не передают данные.',
   },
 
   hourly: {

@@ -3,7 +3,7 @@ import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearbyCpcb, nearestCpc
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
 import { cached, within, type Ready } from './lookup.ts';
-import { readMetarSnapshot, refreshMetarForVisitor, reportsInBox } from './metar.ts';
+import { isYoung, readMetarSnapshot, refreshMetarForVisitor, reportsInBox } from './metar.ts';
 import { swicWarnings } from './swic.ts';
 import { recordServerError } from './usage.ts';
 import { describeSachet, inIndia, inUnitedStates, nwsWarnings, readSachetIndex, refreshSachet, refreshSachetForVisitor, sachetNeedsRefresh, warningsAt } from './warnings.ts';
@@ -88,9 +88,12 @@ export async function metarReports(lat: number, lon: number, now = Date.now() / 
   const snapshot = await readMetarSnapshot(now * 1000);
   // Longitude narrows with latitude: the box always reaches 30 km to each side.
   const dLon = d / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
-  const data = snapshot
-    ? reportsInBox(snapshot, lat - d, lon - dLon, lat + d, lon + dLon)
-    : await getJson(`${METAR_URL}?bbox=${[lat - d, lon - d, lat + d, lon + d].map((v) => v.toFixed(3)).join(',')}&format=json&hours=12`, 8000);
+  let data: unknown = snapshot ? reportsInBox(snapshot, lat - d, lon - dLon, lat + d, lon + dLon) : null;
+  // No airport here: there may be one that closed before the table began, and people want to know when it last reported.
+  if (!snapshot || (Array.isArray(data) && data.length === 0 && isYoung(snapshot, now * 1000))) {
+    const asked = await getJson(`${METAR_URL}?bbox=${[lat - d, lon - dLon, lat + d, lon + dLon].map((v) => v.toFixed(3)).join(',')}&format=json&hours=12`, 8000);
+    data = Array.isArray(asked) || !snapshot ? asked : data;
+  }
   if (!Array.isArray(data)) return { ok: false, live: null, latest: null };
 
   let best: StationWeather | null = null;
@@ -261,9 +264,10 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     const relay = { relayUrl: env.CPCB_RELAY_URL, relayKey: cpcbKey };
     const spot = `${rLat},${rLon}`;
     const soon = <T>(work: Promise<T | null> | null, ms = BUDGET_MS): Promise<Ready<T>> => (work ? within(work, ms, waitUntil) : Promise.resolve({ done: true, value: null }));
-    // Without the job's copy the airport service is asked, which is slow: its answer is kept for the follow-up request.
+    // Without the job's copy, or while that is young, the airport service may be asked, which is slow: its answer is kept for the follow-up request.
     const airports = async () => {
-      if (await readMetarSnapshot()) return metarReports(rLat, rLon);
+      const table = await readMetarSnapshot();
+      if (table && !isYoung(table, Date.now())) return metarReports(rLat, rLon);
       const fetched = await cached(`metar/${spot}`, 300, async () => {
         const reports = await metarReports(rLat, rLon);
         return reports.ok ? reports : null;

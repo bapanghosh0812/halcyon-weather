@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{distance} km 떨어진 {station} 관측소의 실시간 데이터.',
     measuredFrom: '{distance}km 떨어진 {station} 관측소의 {time} 측정값으로 보정했습니다.',
     stationQuiet: '{station} 관측소가 지금은 보고하지 않아(마지막 보고 {time}) 예보를 보여 드려요.',
+    forecastOnly: '{source} 예보입니다. 지금 근처에서 관측값을 보내는 기상 관측소가 없습니다.',
   },
 
   hourly: {

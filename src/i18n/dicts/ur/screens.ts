@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} اسٹیشن سے لائیو، {distance} کلومیٹر دور۔',
     measuredFrom: '{station} اسٹیشن ({distance} کلومیٹر دور) کی {time} لی گئی پیمائش سے درست کیا گیا۔',
     stationQuiet: '{station} اسٹیشن ابھی رپورٹ نہیں کر رہا (آخری ریڈنگ {time})، اس لیے یہ پیش گوئی ہے۔',
+    forecastOnly: '{source} کی پیش گوئی۔ اس وقت قریب کا کوئی موسمی مرکز معلومات نہیں بھیج رہا۔',
   },
 
   hourly: {

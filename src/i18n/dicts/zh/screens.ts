@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '实时数据来自{distance}公里外的{station}站。',
     measuredFrom: '已根据{distance}公里外的{station}站{time}的实测值修正。',
     stationQuiet: '{station}站目前没有报告（上次报告于{time}），因此显示的是预报。',
+    forecastOnly: '{source} 的预报。附近目前没有气象站上报数据。',
   },
 
   hourly: {

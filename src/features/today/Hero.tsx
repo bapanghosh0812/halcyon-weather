@@ -1,7 +1,7 @@
 import { FRESH_REPORT_S } from '@/core/insights/observe.ts';
 import { ArrowDown, ArrowUp, ChevronDown, Navigation, Share2 } from 'lucide-react';
 import { SITE_URL } from '@shared/site.ts';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, type PointerEvent } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { conditionLabel } from '@/core/weather/codes.ts';
@@ -17,6 +17,7 @@ import { toast } from '@/ui/toast-store.ts';
 import styles from './Hero.module.css';
 import { shareCardFile } from './shareCard.ts';
 import { fill, inSentence, num, shortList, t } from '@/i18n/active.ts';
+import { useStation } from '@/hooks/useWeather.ts';
 import { useT } from '@/i18n/react.ts';
 
 /** More saved places than this get a line of dots of their own. */
@@ -190,7 +191,7 @@ function LiveLine({ a }: { a: Analysis }) {
   const age = updatedAt ? nowMs - updatedAt : Infinity;
   const state = !online ? 'offline' : isFetching ? 'busy' : age > 30 * 60_000 ? 'stale' : 'live';
   const w = useT().hero;
-  const [open, setOpen] = useState(false);
+  const station = useStation(a.place);
   const status =
     state === 'busy'
       ? w.updating
@@ -208,17 +209,16 @@ function LiveLine({ a }: { a: Analysis }) {
       })
     : a.nearestStation
       ? fill(w.stationQuiet, { station: stationLabel(a.nearestStation.name), time: relativeFromNow(a.nearestStation.observedAt * 1000, nowMs) })
-      : null;
+      : // Never a number without its origin: with no station to name, the forecast's own source is.
+        !station.isPending && !station.data?.incomplete
+        ? fill(w.forecastOnly, { source: a.forecast.source === 'met-norway' ? 'MET Norway' : 'Open-Meteo' })
+        : null;
   return (
     <p className={styles.live} data-state={state} role="status" aria-live="polite">
-      {/* One line; where the numbers come from is a tap away. */}
-      {source ? (
-        <button type="button" className={open ? `${styles.source} ${styles.sourceOpen}` : styles.source} aria-expanded={open} onClick={() => setOpen(!open)}>
-          {status} <span className={styles.sourceText}>{source}</span>
-        </button>
-      ) : (
-        <span>{status}</span>
-      )}
+      <span>
+        <span className={styles.status}>{status}</span>
+        {source ? <span className={styles.source}>{source}</span> : null}
+      </span>
     </p>
   );
 }

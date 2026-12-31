@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: 'Live von der Station {station}, {distance} km entfernt.',
     measuredFrom: 'Korrigiert mit der Station {station}, {distance} km entfernt, gemessen {time}.',
     stationQuiet: 'Die Station {station} meldet gerade nichts (letzte Meldung {time}), daher ist das hier die Vorhersage.',
+    forecastOnly: 'Vorhersage von {source}. Derzeit meldet keine Wetterstation in der Nähe.',
   },
 
   hourly: {

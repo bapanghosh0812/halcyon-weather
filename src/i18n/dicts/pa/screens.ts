@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} ਸਟੇਸ਼ਨ ਤੋਂ ਲਾਈਵ, {distance} ਕਿਮੀ ਦੂਰ।',
     measuredFrom: '{station} ਸਟੇਸ਼ਨ ({distance} ਕਿਮੀ ਦੂਰ) ਦੇ {time} ਲਏ ਮਾਪ ਨਾਲ ਸੁਧਾਰਿਆ ਗਿਆ।',
     stationQuiet: '{station} ਸਟੇਸ਼ਨ ਹੁਣ ਰਿਪੋਰਟ ਨਹੀਂ ਕਰ ਰਿਹਾ, ਆਖ਼ਰੀ ਰਿਪੋਰਟ {time}, ਇਸ ਲਈ ਇਹ ਪੂਰਵ-ਅਨੁਮਾਨ ਹੈ।',
+    forecastOnly: '{source} ਦੀ ਭਵਿੱਖਬਾਣੀ। ਨੇੜੇ ਦਾ ਕੋਈ ਮੌਸਮ ਕੇਂਦਰ ਇਸ ਵੇਲੇ ਜਾਣਕਾਰੀ ਨਹੀਂ ਭੇਜ ਰਿਹਾ।',
   },
 
   hourly: {

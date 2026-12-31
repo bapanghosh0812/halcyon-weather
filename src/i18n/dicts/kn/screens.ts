@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} ನಿಲ್ದಾಣದಿಂದ ಲೈವ್, {distance} ಕಿಮೀ ದೂರ.',
     measuredFrom: '{station} ನಿಲ್ದಾಣದ ({distance} ಕಿ.ಮೀ ದೂರ) {time} ಅಳತೆಯಿಂದ ಸರಿಪಡಿಸಲಾಗಿದೆ.',
     stationQuiet: '{station} ನಿಲ್ದಾಣ ಈಗ ವರದಿ ಮಾಡುತ್ತಿಲ್ಲ, ಕೊನೆಯ ವರದಿ {time}, ಆದ್ದರಿಂದ ಇದು ಮುನ್ಸೂಚನೆ.',
+    forecastOnly: '{source} ಮುನ್ಸೂಚನೆ. ಹತ್ತಿರದ ಯಾವುದೇ ಹವಾಮಾನ ಕೇಂದ್ರ ಈಗ ಮಾಹಿತಿ ಕಳುಹಿಸುತ್ತಿಲ್ಲ.',
   },
 
   hourly: {

@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} స్టేషన్ నుంచి లైవ్, {distance} కి.మీ దూరంలో.',
     measuredFrom: '{station} స్టేషన్ ({distance} కి.మీ దూరం) {time} కొలిచిన విలువతో సరిచేశాం.',
     stationQuiet: '{station} స్టేషన్ ప్రస్తుతం నివేదించడం లేదు (చివరి నివేదిక {time}), కాబట్టి ఇది సూచన.',
+    forecastOnly: '{source} సూచన. సమీపంలోని ఏ వాతావరణ కేంద్రం ఇప్పుడు సమాచారం పంపడం లేదు.',
   },
 
   hourly: {
