@@ -48,6 +48,8 @@ export function createGroqProvider(apiKey: string, preferredModel?: string): AiP
               model,
               stream: true,
               max_completion_tokens: 2048,
+              // Steady wording: at the default, a Hindi answer now and then slips into another language.
+              temperature: 0.4,
               messages: [{ role: 'system', content: `${instructions}\n\n${context}` }, ...messages],
               ...options,
             }),

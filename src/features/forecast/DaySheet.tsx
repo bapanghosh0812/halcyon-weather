@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { uvLevel } from '@/core/insights/comfort.ts';
 import { conditionLabel, iconFor } from '@/core/weather/codes.ts';
-import { dayAt, hoursOfDay } from '@/core/weather/derive.ts';
+import { dayAt, hoursOfDay, sunRisesAndSets } from '@/core/weather/derive.ts';
 import { formatDuration } from '@/core/weather/time.ts';
 import { useNav } from '@/state/nav.ts';
 import { Button } from '@/ui/Button.tsx';
@@ -69,11 +69,11 @@ export function DaySheet({ dayIndex, onClose }: { dayIndex: number; onClose: () 
         </div>
         <div>
           <dt>{w.sunrise}</dt>
-          <dd>{a.fmt.time(d.sunrise)}</dd>
+          <dd>{sunRisesAndSets(d) ? a.fmt.time(d.sunrise) : '–'}</dd>
         </div>
         <div>
           <dt>{w.sunset}</dt>
-          <dd>{a.fmt.time(d.sunset)}</dd>
+          <dd>{sunRisesAndSets(d) ? a.fmt.time(d.sunset) : '–'}</dd>
         </div>
         <div>
           <dt>{w.sunshine}</dt>

@@ -1,3 +1,4 @@
+import { sunRisesAndSets } from '../weather/derive.ts';
 import { AI_LIMITS, type WeatherContext } from '@shared/ai-contract.ts';
 import { inEnglish } from '../../i18n/active.ts';
 import { moonState } from '../astro/moon.ts';
@@ -95,8 +96,8 @@ function compose(a: Analysis): WeatherContext {
           }
         : null,
     sun: {
-      sunrise: a.fmt.time(a.today.sunrise).slice(0, 12),
-      sunset: a.fmt.time(a.today.sunset).slice(0, 12),
+      sunrise: sunRisesAndSets(a.today) ? a.fmt.time(a.today.sunrise).slice(0, 12) : 'none today',
+      sunset: sunRisesAndSets(a.today) ? a.fmt.time(a.today.sunset).slice(0, 12) : 'none today',
       ...(a.sun.goldenEveningStart && a.sun.sunset
         ? { goldenHour: `${a.fmt.time(a.sun.goldenEveningStart)}–${a.fmt.time(a.sun.sunset)}`.slice(0, 32) }
         : {}),

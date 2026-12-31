@@ -18,6 +18,13 @@ describe('hourly series', () => {
     expect(out.weather_code).toEqual([61, 61, 1]);
   });
 
+  it('read Newfoundland’s half hour, which lies the other way', () => {
+    // Local 12:30 is 16:00 UTC (22°) and local 13:30 is 17:00 UTC (24°): under 13:00 belongs 23°.
+    const out = alignHourly({ time: [0, 3600, 7200], temperature_2m: [20, 22, 24] }, -12_600);
+    expect(out.time).toEqual([0, 3600, 7200]);
+    expect(out.temperature_2m?.[1]).toBe(23);
+  });
+
   it('weigh Nepal’s three quarters', () => {
     expect(alignHourly({ temperature_2m: [10, 14] }, 20_700).temperature_2m).toEqual([10, 11]);
   });

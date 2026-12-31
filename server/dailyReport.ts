@@ -6,7 +6,7 @@ import { LOGO_CID, escapeHtml, logoSource, shell } from './reportEmails.ts';
 import { USAGE_STORE, istDay, type CrashRecord } from './usage.ts';
 
 /**
- * The owner's morning email: yesterday's anonymous visitors, installs, alert
+ * The owner's nightly email, sent at midnight in India: the day's anonymous visitors, installs, alert
  * devices, reports and crashes, compared with the day before. As soon as the
  * day is counted, and before the email, its salts are deleted, which makes
  * that day's hashes impossible to link to anyone; afterwards entries past
@@ -38,7 +38,7 @@ export interface DaySummary {
 const DAY_MS = 86_400_000;
 /** For entries without an expiry of their own (days). */
 const OLD_KEYS_KEEP = { visit: 3, crash: 30, limit: 2 };
-/** Workers KV allows 1,000 deletes a day; what is left over goes the next morning. */
+/** Workers KV allows 1,000 deletes a day; what is left over goes the next night. */
 const MAX_DELETES = 500;
 /** The Workers KV copy of the alert subscriptions stays this long after the move to the database, in case a release has to be undone. */
 const KV_COPY_KEEP_MS = 7 * DAY_MS;
@@ -219,7 +219,7 @@ ${heading(`Crashes and errors: ${s.crashEvents}`)}${crashRows}`;
     '',
     footer,
   ];
-  return { subject, text: lines.join('\n'), html: shell(logo, subject, `${s.visitors} visitors and ${s.crashEvents} crashes yesterday.`, body, escapeHtml(footer)) };
+  return { subject, text: lines.join('\n'), html: shell(logo, subject, `${s.visitors} visitors and ${s.crashEvents} crashes on ${prettyDay(s.day)}.`, body, escapeHtml(footer)) };
 }
 
 /* ---------------- The scheduled run ---------------- */
@@ -267,8 +267,9 @@ export async function runDailyReport({
   now = Date.now(),
 }: DailyDeps): Promise<{ summary: DaySummary; emailed: boolean }> {
   const today = istDay(now);
-  const day = istDay(now - DAY_MS);
-  const previousDay = istDay(now - 2 * DAY_MS);
+  // Sent at midnight in India, for the day that has just ended; the ten minutes keep a run that starts a moment early on the right day.
+  const day = istDay(now + 10 * 60_000 - DAY_MS);
+  const previousDay = istDay(now + 10 * 60_000 - 2 * DAY_MS);
 
   const [alertDevices, reports] = await Promise.all([
     pushStore

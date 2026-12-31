@@ -119,6 +119,7 @@ async function runFallback(): Promise<void> {
   const row = rows?.find((r) => r[0] === slug);
   if (!row) return;
   const { t, d } = await words(lang);
+  document.documentElement.removeAttribute('data-lookup');
   const [, english, region, country, cc, lat, lon, names] = row;
   const name = names?.[lang] ?? english;
   const heading = fill(section === 'aqi' ? t.aqiH1 : t.h1, { city: name });
@@ -137,7 +138,7 @@ async function runFallback(): Promise<void> {
 
 function start(): void {
   const raw = document.getElementById('place')?.textContent;
-  if (!raw) return void runFallback().catch(() => undefined);
+  if (!raw) return void runFallback().catch(() => undefined).finally(() => document.documentElement.removeAttribute('data-lookup'));
   const place = JSON.parse(raw) as LivePlace | LiveWatch;
   void ('towns' in place ? runWatch(place) : runTown(place)).catch(() => undefined);
 }

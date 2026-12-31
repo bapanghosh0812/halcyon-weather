@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { beaufort, compassName, dewPointComfort, feelsLikeReason, pressureMeaning, uvLevel, visibilityLevel } from '@/core/insights/comfort.ts';
-import { sum } from '@/core/weather/derive.ts';
+import { sum, sunRisesAndSets } from '@/core/weather/derive.ts';
 import { formatDuration } from '@/core/weather/time.ts';
 import { CHANGELOG } from '@/content/changelog.ts';
 import { faqEntries } from '@/content/help.ts';
@@ -73,7 +73,11 @@ function readingFor(metric: MetricKey, a: Analysis): string[] {
     }
     case 'sun':
       return [
-        fill(w.sun, { sunrise: a.fmt.time(a.today.sunrise), sunset: a.fmt.time(a.today.sunset), duration: formatDuration(a.today.daylight) }),
+        sunRisesAndSets(a.today)
+          ? fill(w.sun, { sunrise: a.fmt.time(a.today.sunrise), sunset: a.fmt.time(a.today.sunset), duration: formatDuration(a.today.daylight) })
+          : a.today.daylight > 43_200
+            ? t().tiles.sunUpAllDay
+            : t().tiles.sunDownAllDay,
         a.sun.goldenEveningStart
           ? a.sun.dusk
             ? fill(w.goldenBlue, { time: a.fmt.time(a.sun.goldenEveningStart), blue: a.fmt.time(a.sun.dusk) })

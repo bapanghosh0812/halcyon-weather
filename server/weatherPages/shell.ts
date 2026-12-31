@@ -21,6 +21,8 @@ export interface ShellOptions {
   alternates?: Alternate[];
   /** Loads the live weather into the page (src/page/main.ts). */
   live?: boolean;
+  /** 404.html: the address may still be a town's, so the page looks before it says there is nothing. */
+  lookup?: boolean;
 }
 
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
@@ -108,7 +110,7 @@ ${english ? `<link rel="alternate" hreflang="x-default" href="${esc(`${o.site}${
 <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/seo.css">
-${o.live ? '<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>\n<script type="module" src="/page.js"></script>' : ''}
+${o.lookup ? '<script src="/lookup.js"></script>\n' : ''}${o.live ? '<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>\n<script type="module" src="/page.js"></script>' : ''}
 ${others.length ? '<script src="/lang-hint.js" defer></script>' : ''}
 <script src="/page-pulse.js" defer></script>
 ${o.ld.length ? `<script type="application/ld+json">${jsonLd(o.ld)}</script>` : ''}

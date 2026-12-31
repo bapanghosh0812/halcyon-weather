@@ -54,7 +54,7 @@ export interface ScheduledEvent {
 }
 
 /** Every schedule, each its own run (the Free plan gives each run 10 ms of CPU). Keep in step with wrangler.jsonc. */
-export const CRONS = { warnings: '*/10 * * * *', cpcb: '*/15 * * * *', alerts: '5,20,35,50 * * * *', daily: '30 3 * * *' } as const;
+export const CRONS = { warnings: '*/10 * * * *', cpcb: '*/15 * * * *', alerts: '*/5 * * * *', /** Midnight in India. */ daily: '30 18 * * *' } as const;
 
 /** Only the string settings and secrets: the shape the handlers read. */
 export function stringEnv(env: WorkerEnv): Env {
@@ -156,9 +156,9 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
   if (path === '/api/rain') return placeAnswer(request, placeKey(url, 4), ctx, handleRainRequest);
   if (path === '/api/where') return request.method === 'GET' ? handleWhere(cf) : problem(405, 'method_not_allowed', 'Use GET.', { allow: 'GET' });
   if (path === '/api/notify') return handleNotifyRequest(request, { env: vars });
-  if (path === '/api/report') return handleReportRequest(request, { env: vars });
+  if (path === '/api/report') return handleReportRequest(request, { env: vars, clientIp: ip });
   // What is left: /api/pulse and /api/crash.
-  if (request.method !== 'POST') return new Response('Use POST.', { status: 405, headers: { allow: 'POST' } });
+  if (request.method !== 'POST') return problem(405, 'method_not_allowed', 'Use POST.', { allow: 'POST' });
   const deps = { env: vars, ip, country };
   return path === '/api/crash' ? handleCrash(request, deps) : handlePulse(request, deps);
 }

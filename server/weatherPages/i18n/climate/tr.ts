@@ -43,6 +43,18 @@ export const tr: ClimateDict = {
   qWet: '{city} için en yağışlı ay hangisi?',
   aWet: '{wet}, ortalama yaklaşık {rain}. Yıllık toplam yağış yaklaşık {year}.',
 
+  rainSeason: 'Yağmurun çoğu şu aylar arasında yağar: {from} – {to}, yıllık toplamın yaklaşık {percent} kadarı.',
+  rainEven: 'Yıl boyunca yağmur yağar, her ay {dryRain} ile {wetRain} arasında.',
+  warmerThan: 'Ortalamayla ({region}) karşılaştırıldığında yıl boyunca yaklaşık {delta} daha sıcaktır.',
+  coolerThan: 'Ortalamayla ({region}) karşılaştırıldığında yıl boyunca yaklaşık {delta} daha serindir.',
+  wetterThan: 'Ortalamadan ({region}) yaklaşık {percent} daha fazla yağmur alır.',
+  drierThan: 'Ortalamadan ({region}) yaklaşık {percent} daha az yağmur alır.',
+  veryHot: 'Gündüz sıcaklığının genellikle {limit} ve üzerine çıktığı aylar: {months}.',
+  frost: 'Gece sıcaklığının genellikle sıfırın altına düştüğü aylar: {months}.',
+  compareTitle: '{city} ve yakın yerler: karşılaştırma',
+  yearRain: 'Yıllık yağmur',
+  distance: 'Uzaklık',
+
   regionHeading: '{region}: ortalama hava durumu',
   hottest: 'En sıcak ay',
   coldest: 'En soğuk ay',

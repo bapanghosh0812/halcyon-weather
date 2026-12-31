@@ -213,12 +213,12 @@ function placesForRun(records: [string, StoredSubscription][], now: number) {
   }
   const all = [...byPlace.keys()].sort().map((id) => byPlace.get(id) ?? []);
   if (all.length <= PLACES_PER_RUN) return { places: all, left: 0 };
-  const start = (Math.floor(now / 900) * PLACES_PER_RUN) % all.length;
+  const start = (Math.floor(now / 300) * PLACES_PER_RUN) % all.length;
   return { places: [...all.slice(start), ...all.slice(0, start)].slice(0, PLACES_PER_RUN), left: all.length - PLACES_PER_RUN };
 }
 
 /**
- * Every 15 minutes: checks each subscriber's place (looked up once and shared,
+ * Every 5 minutes: checks each subscriber's place (looked up once and shared,
  * many places per request) and sends what the planner decides, warnings before
  * briefs. An alert that was not delivered is never recorded as sent, so the
  * next run plans it again.

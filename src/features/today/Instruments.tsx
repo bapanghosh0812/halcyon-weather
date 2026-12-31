@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Map as MapIcon } from 'lucide-react';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { beaufort, compassName, compassPoint, dewPointComfort, feelsLikeReason, pressureMeaning, uvLevel, visibilityLevel } from '@/core/insights/comfort.ts';
-import { sum } from '@/core/weather/derive.ts';
+import { sum, sunRisesAndSets } from '@/core/weather/derive.ts';
 import { formatDuration } from '@/core/weather/time.ts';
 import { sunEvents } from '@/core/astro/sun.ts';
 import { convert, round, unitLabel } from '@/core/weather/units.ts';
@@ -257,8 +257,8 @@ export function SunPanel({ a }: { a: Analysis }) {
   const H = 96;
   const horizon = 76;
   // Far north and south the sun may stay up or down for weeks: there is no sunrise to count down to.
-  const allDay = daylight >= 86_100;
-  const allNight = daylight <= 60;
+  const allDay = !sunRisesAndSets(a.today) && daylight > 43_200;
+  const allNight = !sunRisesAndSets(a.today) && !allDay;
   const progress = allDay ? 0.5 : sunset > sunrise ? (a.now - sunrise) / (sunset - sunrise) : 0;
   const up = allDay || (!allNight && progress >= 0 && progress <= 1);
   const clamped = Math.min(1, Math.max(0, progress));

@@ -71,7 +71,8 @@ function chart({ lang, fmt, climate }: Input): string {
 
 /* ---------------- Sections ---------------- */
 
-export function climateSection(input: Input): string {
+/** `more`: sentences that hold for this town only (see compare.ts). */
+export function climateSection(input: Input, more: readonly string[] = []): string {
   const { name, lang, d, fmt, climate, city } = input;
   const { hottest, coldest, wettest, driest, longest, shortest, months } = climate;
   const highs = months.map((m) => m.high);
@@ -91,7 +92,7 @@ export function climateSection(input: Input): string {
   const heads = [d.month, d.day, d.night, d.rainMonth, d.humidity, d.wind, d.daylightShort];
   return `<section aria-labelledby="climate"><h2 id="climate">${esc(fill(d.heading, { city: name }))}</h2>
 <p>${lines.map((line) => esc(line)).join(' ')}</p>
-<div class="card">${chart(input)}</div>
+${more.length ? `<ul class="notes">${more.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>\n` : ''}<div class="card">${chart(input)}</div>
 <div class="table" tabindex="0" role="region" aria-labelledby="climate"><table><thead><tr>${heads.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${months
     .map(
       (m) =>

@@ -42,13 +42,17 @@ const rainIn30 = (now: number) => (d: AlertData) => {
 };
 
 describe('alert planner', () => {
-  it('sends the morning brief once, at 7 AM local time', () => {
+  it('sends the morning brief once, from 7 AM local time', () => {
     const first = plan(at(7), data());
     expect(first.notifications).toHaveLength(1);
     expect(first.notifications[0]).toMatchObject({ kind: 'morning', title: 'Today in Durgapur', urgency: 'normal' });
     expect(first.notifications[0]?.body).toContain('28° / 18°');
     expect(plan(at(7, 20), data(), first.state).notifications).toHaveLength(0);
-    expect(plan(at(9), data()).notifications).toHaveLength(0);
+    // With many subscribers one run cannot reach everybody: the next ones go on, but never into the late morning.
+    expect(plan(at(9, 55), data()).notifications).toHaveLength(1);
+    expect(plan(at(9, 55), data(), first.state).notifications).toHaveLength(0);
+    expect(plan(at(10), data()).notifications).toHaveLength(0);
+    expect(plan(at(6, 55), data()).notifications).toHaveLength(0);
   });
 
   it('sends tomorrow’s outlook at 6 PM and nothing when briefs are off', () => {

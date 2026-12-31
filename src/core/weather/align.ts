@@ -51,6 +51,8 @@ function pick(values: Series, lag: number, rank: (v: number) => number): (number
 export function alignHourly<T extends Record<string, Series | undefined>>(hourly: T, utcOffset: number): T {
   const lag = (((utcOffset % 3600) + 3600) % 3600) / 3600;
   const out: Record<string, Series | undefined> = { ...hourly };
+  // West of Greenwich (Newfoundland, the Marquesas) the values lie half an hour the other way: one place on, they line up like India's.
+  if (utcOffset < 0 && lag) for (const [key, values] of Object.entries(out)) if (values && key !== 'time') out[key] = values.map((v, i) => (i + 1 < values.length ? (values[i + 1] ?? null) : v));
   for (const key of INSTANT) if (out[key]) out[key] = instant(out[key], lag);
   for (const key of AMOUNTS) if (out[key]) out[key] = amounts(out[key], lag);
   if (out.wind_gusts_10m) out.wind_gusts_10m = pick(out.wind_gusts_10m, lag, (v) => v);

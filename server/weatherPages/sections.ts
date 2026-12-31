@@ -239,7 +239,7 @@ export function nowSection(ctx: Ctx): string {
 export function liveWeather(ctx: Ctx): string {
   const { t, fmt, c, name } = ctx;
   const sun =
-    c.sunrise !== null && c.sunset !== null
+    c.sunrise !== null && c.sunset !== null && c.sunset - c.sunrise > 60
       ? `<section aria-labelledby="sun"><h2 id="sun">${esc(t.sunTitle)}</h2><p>${esc(fill(t.sun, { city: name, sunrise: fmt.time(c.sunrise), sunset: fmt.time(c.sunset), daylight: fmt.duration(c.sunset - c.sunrise) }))}</p></section>`
       : '';
   const top = Math.max(...c.days.map((d) => d.max));

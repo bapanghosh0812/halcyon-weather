@@ -43,6 +43,18 @@ export const vi: ClimateDict = {
   qWet: 'Tháng nào mưa nhiều nhất ở {city}?',
   aWet: '{wet}, trung bình khoảng {rain}. Lượng mưa cả năm khoảng {year}.',
 
+  rainSeason: 'Phần lớn mưa rơi từ {from} đến {to}: khoảng {percent} tổng lượng cả năm.',
+  rainEven: 'Mưa quanh năm, mỗi tháng từ {dryRain} đến {wetRain}.',
+  warmerThan: 'So với trung bình của {region}, nhiệt độ ở đây cao hơn khoảng {delta} suốt cả năm.',
+  coolerThan: 'So với trung bình của {region}, nhiệt độ ở đây thấp hơn khoảng {delta} suốt cả năm.',
+  wetterThan: 'Lượng mưa ở đây nhiều hơn khoảng {percent} so với trung bình của {region}.',
+  drierThan: 'Lượng mưa ở đây ít hơn khoảng {percent} so với trung bình của {region}.',
+  veryHot: 'Những tháng nhiệt độ ban ngày thường đạt {limit} trở lên: {months}.',
+  frost: 'Những tháng nhiệt độ ban đêm thường xuống dưới 0 độ: {months}.',
+  compareTitle: '{city} so với các nơi lân cận',
+  yearRain: 'Lượng mưa cả năm',
+  distance: 'Khoảng cách',
+
   regionHeading: 'Thời tiết thường thấy ở {region}',
   hottest: 'Tháng nóng nhất',
   coldest: 'Tháng lạnh nhất',

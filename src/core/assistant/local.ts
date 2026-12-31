@@ -4,7 +4,7 @@ import type { Analysis } from '../insights/analyze.ts';
 import { beaufort, compassName, dewPointComfort, pressureMeaning, uvLevel, visibilityLevel } from '../insights/comfort.ts';
 import { outfitFor } from '../insights/outfit.ts';
 import { conditionLabel, isSnow, isStorm, skyGroup } from '../weather/codes.ts';
-import { dayAt, hoursOfDay, sum, type DayPoint, type HourPoint } from '../weather/derive.ts';
+import { dayAt, hoursOfDay, sum, type DayPoint, type HourPoint, sunRisesAndSets } from '../weather/derive.ts';
 import { formatDuration } from '../weather/time.ts';
 import { detectIntent, QUESTION_INTENT, whenAsked, type AppIntent, type AppTopic, type Intent, type QuestionKey, type WeatherIntent, type When } from './understand.ts';
 
@@ -236,12 +236,13 @@ function wholeDay(a: Analysis, d: DayPoint): string {
     uv: Math.round(d.uvMax),
     wind: a.fmt.wind(d.windMax),
     outfit: tomorrow ? outfitTomorrow(a) : '',
-    sunrise: a.fmt.time(d.sunrise),
-    sunset: a.fmt.time(d.sunset),
+    sunrise: sunRisesAndSets(d) ? a.fmt.time(d.sunrise) : '–',
+    sunset: sunRisesAndSets(d) ? a.fmt.time(d.sunset) : '–',
   });
 }
 
-const sunTimes = (a: Analysis, d: DayPoint) => fill(t().local.sun, { sunrise: a.fmt.time(d.sunrise), sunset: a.fmt.time(d.sunset), duration: formatDuration(d.daylight) });
+const sunTimes = (a: Analysis, d: DayPoint) =>
+  !sunRisesAndSets(d) ? `${d.daylight > 43_200 ? t().tiles.sunUpAllDay : t().tiles.sunDownAllDay}${t().meta.fullStop}` : fill(t().local.sun, { sunrise: a.fmt.time(d.sunrise), sunset: a.fmt.time(d.sunset), duration: formatDuration(d.daylight) });
 
 /** Topics that a single hour answers. */
 const HOURLY_TOPICS = new Set<WeatherIntent | null>(['umbrella', 'now', 'heat', 'cold', 'tomorrow', 'storm', 'week', null]);

@@ -43,6 +43,18 @@ export const ko: ClimateDict = {
   qWet: '{city}에 비가 가장 많이 오는 달은 언제인가요?',
   aWet: '{wet}입니다. 평균 강수량은 약 {rain}이고, 연간 강수량은 약 {year}입니다.',
 
+  rainSeason: '비는 주로 {from}부터 {to}까지 내리며, 연간 강수량의 약 {percent}를 차지합니다.',
+  rainEven: '비는 일 년 내내 내리며, 매달 {dryRain}에서 {wetRain} 정도입니다.',
+  warmerThan: '{region} 평균과 비교하면 일 년 내내 기온이 약 {delta} 높습니다.',
+  coolerThan: '{region} 평균과 비교하면 일 년 내내 기온이 약 {delta} 낮습니다.',
+  wetterThan: '{region} 평균보다 비가 약 {percent} 많이 내립니다.',
+  drierThan: '{region} 평균보다 비가 약 {percent} 적게 내립니다.',
+  veryHot: '낮 기온이 보통 {limit} 이상으로 오르는 달: {months}.',
+  frost: '밤 기온이 보통 영하로 내려가는 달: {months}.',
+  compareTitle: '{city}와 가까운 곳 비교',
+  yearRain: '연간 강수량',
+  distance: '거리',
+
   regionHeading: '{region} 평균 날씨',
   hottest: '가장 더운 달',
   coldest: '가장 추운 달',

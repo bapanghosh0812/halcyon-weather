@@ -292,15 +292,16 @@ export function planAlerts(input: PlanInput): { notifications: PlannedAlert[]; s
   const aqi = resolveAqi(data.air, scale, now, null, scale === 'in' ? data.official : null);
   const notifications: PlannedAlert[] = [];
 
-  // Briefs: the two scheduled moments of the day.
-  if (prefs.briefs && hour === 7 && state.briefDays.morning !== day) {
+  // Briefs start at 7 AM and 6 PM. One run can only send so many messages, so the
+  // next runs go on until everybody has theirs.
+  if (prefs.briefs && hour >= 7 && hour < 10 && state.briefDays.morning !== day) {
     const brief = briefFor('morning', input, aqi, fmt);
     if (brief) {
       notifications.push(brief);
       state.briefDays.morning = day;
     }
   }
-  if (prefs.briefs && hour === 18 && state.briefDays.evening !== day) {
+  if (prefs.briefs && hour >= 18 && hour < 21 && state.briefDays.evening !== day) {
     const brief = briefFor('evening', input, aqi, fmt);
     if (brief) {
       notifications.push(brief);

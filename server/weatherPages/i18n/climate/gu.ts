@@ -43,6 +43,18 @@ export const gu: ClimateDict = {
   qWet: '{city} વિસ્તારમાં કયા મહિનામાં સૌથી વધુ વરસાદ પડે છે?',
   aWet: '{wet} મહિનામાં, સરેરાશ આશરે {rain}. આખા વર્ષમાં આશરે {year} વરસાદ પડે છે.',
 
+  rainSeason: 'મોટા ભાગનો વરસાદ {from} થી {to} દરમિયાન પડે છે: આખા વર્ષના વરસાદના લગભગ {percent}.',
+  rainEven: 'વરસાદ આખું વર્ષ પડે છે, દર મહિને {dryRain} થી {wetRain}.',
+  warmerThan: '{region}ની સરેરાશ કરતાં અહીં આખું વર્ષ તાપમાન લગભગ {delta} વધુ રહે છે.',
+  coolerThan: '{region}ની સરેરાશ કરતાં અહીં આખું વર્ષ તાપમાન લગભગ {delta} ઓછું રહે છે.',
+  wetterThan: '{region}ની સરેરાશ કરતાં અહીં લગભગ {percent} વધુ વરસાદ પડે છે.',
+  drierThan: '{region}ની સરેરાશ કરતાં અહીં લગભગ {percent} ઓછો વરસાદ પડે છે.',
+  veryHot: 'આ મહિનાઓમાં દિવસનું તાપમાન સામાન્ય રીતે {limit} કે તેથી વધુ થાય છે: {months}.',
+  frost: 'આ મહિનાઓમાં રાતનું તાપમાન સામાન્ય રીતે શૂન્યથી નીચે જાય છે: {months}.',
+  compareTitle: '{city} અને આસપાસની જગ્યાઓની સરખામણી',
+  yearRain: 'આખા વર્ષનો વરસાદ',
+  distance: 'અંતર',
+
   regionHeading: '{region}: સામાન્ય હવામાન',
   hottest: 'સૌથી ગરમ',
   coldest: 'સૌથી ઠંડો',

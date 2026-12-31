@@ -43,6 +43,18 @@ export const zh: ClimateDict = {
   qWet: '{city}哪个月下雨最多？',
   aWet: '{wet}，平均约 {rain}。全年降雨量约 {year}。',
 
+  rainSeason: '降雨主要集中在{from}至{to}，约占全年的{percent}。',
+  rainEven: '全年都有降雨，每月{dryRain}至{wetRain}。',
+  warmerThan: '与{region}的平均水平相比，这里全年气温高约{delta}。',
+  coolerThan: '与{region}的平均水平相比，这里全年气温低约{delta}。',
+  wetterThan: '降雨量比{region}的平均水平多约{percent}。',
+  drierThan: '降雨量比{region}的平均水平少约{percent}。',
+  veryHot: '白天通常达到{limit}以上的月份：{months}。',
+  frost: '夜间通常低于零度的月份：{months}。',
+  compareTitle: '{city}与附近地区对比',
+  yearRain: '全年降雨',
+  distance: '距离',
+
   regionHeading: '{region}常年天气',
   hottest: '最热月份',
   coldest: '最冷月份',

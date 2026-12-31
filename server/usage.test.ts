@@ -160,6 +160,14 @@ describe('daily report', () => {
     return { sent, factory: (): Mailer => ({ send: async (mail) => (sent.push(mail), true), close: () => undefined }) };
   }
 
+  it('sent at midnight in India covers the day that has just ended', async () => {
+    const midnight = Date.UTC(2027, 0, 1, 18, 30);
+    for (const started of [midnight - 2_000, midnight, midnight + 50_000]) {
+      const { summary } = await runDailyReport({ env: {}, store: jsonStore(`midnight-${started}`), pushStore: jsonStore('midnight-push'), reportStore: jsonStore('midnight-reports'), now: started });
+      expect(summary.day).toBe('2027-01-01');
+    }
+  });
+
   it('summarises yesterday, emails it and forgets the old salts', async () => {
     const s = store();
     const push = jsonStore('report-test-push');

@@ -3,6 +3,10 @@ import { aiRequestSchema } from './ai-contract.ts';
 import { array, cleanText, number, object, safeParse, string } from './schema.ts';
 
 describe('schema toolkit', () => {
+  it('keeps the joiners that Persian, Indian scripts and emoji are written with', () => {
+    for (const text of ['می\u200cخواهم', '👨\u200d👩\u200d👧']) expect(cleanText(text)).toBe(text);
+  });
+
   it('strips control, zero-width and bidi-override characters', () => {
     const sneaky = `Hello${String.fromCharCode(0x202e)}dlrow${String.fromCharCode(0x200b)}${String.fromCharCode(7)}`;
     expect(cleanText(sneaky)).toBe('Hellodlrow');

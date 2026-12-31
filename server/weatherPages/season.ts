@@ -73,7 +73,8 @@ export function renderWatch(kind: WatchKind, country: CountryEntry, lang: Lang, 
   const path = watchPath(kind, country, lang);
   const h1 = heading(kind, country, lang, now);
   const title = fill(t.seasonTitle, { watch: h1 });
-  const description = fill(t.seasonDescription, { n: String(cities.length), country: label });
+  // The heading first: heat, cold and rain of one country share the sentence after it.
+  const description = `${h1}${/[.!?。।؟]$/.test(h1) ? ' ' : ': '}${fill(t.seasonDescription, { n: String(cities.length), country: label })}`;
   const crumbs: [string, string][] = [
     [t.home, frontPath(lang)],
     [t.byCity, indexPath(lang)],

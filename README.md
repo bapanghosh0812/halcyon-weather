@@ -125,7 +125,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 - A three-step **onboarding** that explains the app, asks for location with a clear privacy note and confirms units.
 - A **question-mark button on every card** opens a plain-language explainer with the current reading for that place.
 - A **help centre**, a **weather glossary**, rotating tips, empty states that say what to do next, and error states that explain what went wrong and how to recover.
-- **Problems found before they are reported.** Once a day the app counts that it was opened, with no name, location or ID, and crashes are reported with the version, the screen and the error, so they get fixed quickly; one switch in Settings turns both off. The owner gets a short morning email with yesterday's visitors, installs, alert devices, reports and crashes, after which the day's random salt is deleted so no visitor can be linked across days. The [privacy policy](https://halcyonweather.com/privacy) and an [about page](https://halcyonweather.com/about) say exactly what is kept.
+- **Problems found before they are reported.** Once a day the app counts that it was opened, with no name, location or ID, and crashes are reported with the version, the screen and the error, so they get fixed quickly; one switch in Settings turns both off. At midnight the owner gets a short email with the day's visitors, installs, alert devices, reports and crashes, after which the day's random salt is deleted so no visitor can be linked across days. The [privacy policy](https://halcyonweather.com/privacy) and an [about page](https://halcyonweather.com/about) say exactly what is kept.
 - **Report an issue** from the top of Halcyon AI (or the help centre). Choose a topic, describe what happened and add an email: the report reaches the Halcyon team's inbox at once, and the reporter receives a branded confirmation with a reference number and an **Open Halcyon** button. App details (version, place, device) are attached only while that switch is on.
 
 ### Native-app feel
@@ -184,10 +184,10 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 | Typography | Bodoni Moda, Instrument Sans and Manrope (self-hosted) | Editorial headings, a clean interface face and light, highly legible numerals |
 | Icons | Custom animated SVG weather set, Lucide for interface icons | A coherent, hand-tuned look |
 | Offline | `vite-plugin-pwa` (Workbox) | Precached app shell, runtime font cache, update flow |
-| Backend | One Cloudflare Worker for `/api/*` (streaming) with Cron Triggers, D1, Workers KV, rate-limit bindings and the edge cache; everything else is static files | AI gateway, live stations and official warnings, rain reports, alert subscriptions, anonymous counts and crash reports, and the scheduled warnings, CPCB, alert and morning-report runs |
+| Backend | One Cloudflare Worker for `/api/*` (streaming) with Cron Triggers, D1, Workers KV, rate-limit bindings and the edge cache; everything else is static files | AI gateway, live stations and official warnings, rain reports, alert subscriptions, anonymous counts and crash reports, and the scheduled warnings, CPCB, alert and daily-report runs |
 | CPCB relay | Supabase Edge Functions (Deno), invoked in Mumbai | Reaches data.gov.in, which accepts only Indian networks; the key stays secret |
 | Alerts | Web Push (RFC 8291 encryption and VAPID signing on the Web Crypto API), D1 | Standard browser push on Android, desktop and iOS Home Screen apps; no push library |
-| Email | A small SMTP client over a TLS socket (Cloudflare `connect()`), Google Workspace Gmail with an app password | Issue reports, branded confirmations and the morning report, with no email vendor |
+| Email | A small SMTP client over a TLS socket (Cloudflare `connect()`), Google Workspace Gmail with an app password | Issue reports, branded confirmations and the daily report, with no email vendor |
 | AI providers | Groq (default), Google Gemini or Anthropic Claude | Pluggable through one provider interface; the key's prefix selects the provider |
 | Data | Open-Meteo forecast, air quality and geocoding; CPCB via data.gov.in; NOAA Aviation Weather Center (METAR); World Air Quality Index; RainViewer radar; EUMETSAT satellite rain; NASA GIBS land and water; CRU CL 2.0 climate averages; NDMA SACHET and US National Weather Service warnings; BigDataCloud; OpenStreetMap Nominatim; GeoNames and Wikidata for the place catalogue | High-resolution models corrected by official measurements, and every place named in its own languages |
 | Quality | Vitest, ESLint, typescript-eslint, GitHub Actions | Tests, linting and CI on every push |
@@ -218,11 +218,11 @@ flowchart TB
     St["Stations and official warnings<br/>/api/station"]
     Rain["Rain reports<br/>/api/rain"]
     Notify["Alert subscriptions<br/>/api/notify"]
-    Alerts["Alert run, every 15 min<br/>Cron Trigger"]
+    Alerts["Alert run, every 5 min<br/>Cron Trigger"]
     Refresh["CPCB and warnings refresh<br/>Cron Triggers, every 10 to 15 min"]
     Report["Issue reports<br/>/api/report"]
     Usage["Anonymous counts and crashes<br/>/api/pulse, /api/crash"]
-    Daily["Morning report, 09:00 IST<br/>Cron Trigger"]
+    Daily["Daily report, midnight IST<br/>Cron Trigger"]
     Blobs[("D1: subscriptions, daily counts, report limits<br/>Workers KV: CPCB snapshot, warnings")]
   end
 
@@ -412,7 +412,7 @@ sequenceDiagram
   participant App as App
   participant N as /api/notify
   participant B as D1 database
-  participant R as Alert run (every 15 min)
+  participant R as Alert run (every 5 min)
   participant P as Push service
   participant SW as Service worker
 
@@ -423,7 +423,7 @@ sequenceDiagram
   N->>N: origin, size, schema and push-host checks
   N->>B: store
   N->>P: "Alerts are on" confirmation
-  loop every 15 minutes
+  loop every 5 minutes
     R->>B: subscribers, grouped by location
     R->>R: forecast + air per location, planAlerts() per subscriber
     R->>P: VAPID-signed, encrypted message (TTL, urgency, topic)
@@ -461,7 +461,7 @@ Each sheet and each move away from Today pushes a history entry that records its
 | Prompt injection | Rules are server-side and separated from data; data fields are typed and range-checked; only `user` and `assistant` roles are accepted; the model is told to treat data and messages as information, not instructions. |
 | Tampered storage or API data | All persisted state and third-party responses pass schema validation. Unknown keys are dropped (blocking prototype pollution); control, zero-width and bidi-override characters are stripped. |
 | Information leakage | Generic error messages; upstream details stay in the function; no source maps in production. |
-| Privacy | No accounts, no advertising and no cookies; Cloudflare Web Analytics counts page views without cookies; the daily count of opens carries no name, location or ID and is kept as a one-way hash whose daily salt is deleted after the morning report, and it can be switched off in Settings; coordinates rounded to about 100 m; nothing stored on a server unless alerts are turned on, and then only the push address, the alert place rounded to about 1 km and the alert choices, deleted when alerts are turned off; issue reports travel by email to the team's inbox and are not stored on the server (only daily counters keyed by a hash of the address); one-tap data erasure. |
+| Privacy | No accounts, no advertising and no cookies; Cloudflare Web Analytics counts page views without cookies; the daily count of opens carries no name, location or ID and is kept as a one-way hash whose daily salt is deleted after the daily report, and it can be switched off in Settings; coordinates rounded to about 100 m; nothing stored on a server unless alerts are turned on, and then only the push address, the alert place rounded to about 1 km and the alert choices, deleted when alerts are turned off; issue reports travel by email to the team's inbox and are not stored on the server (only daily counters keyed by a hash of the address); one-tap data erasure. |
 | Supply chain | Small dependency footprint, lockfile, `npm audit` in CI, overrides for vulnerable transitive build tools. |
 
 The full policy, including how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
@@ -561,8 +561,8 @@ Halcyon runs on **Cloudflare Workers**, on the Free plan. Cloudflare serves the 
 | --- | --- |
 | Official warnings (India SACHET) | Every 10 minutes |
 | CPCB network snapshot | Every 15 minutes |
-| Weather alerts | Every 15 minutes (:05, :20, :35, :50) |
-| Morning report email | 09:00 India time |
+| Weather alerts | Every 5 minutes |
+| Daily report email, for the day that has just ended | Midnight, India time |
 
 Storage: D1 holds what is written often (alert subscriptions, daily counts, crash reports, report limits); Workers KV holds the two shared snapshots (CPCB, official warnings); the edge cache holds station and rain answers.
 
@@ -640,7 +640,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 │       ├── smtp.ts               SMTP client and MIME message builder
 │       ├── rain.ts               METAR present-weather reader for the rain map
 │       ├── usage.ts              Daily hashed counts, crash storage and their limits
-│       ├── dailyReport.ts        The owner's morning summary email
+│       ├── dailyReport.ts        The owner's nightly summary email
 │       ├── weatherPages/         Weather pages the build writes: which ones, their content and live part,
 │       │                         country, state and ranking pages, climate, and the words of all 30 languages
 │       ├── gateway.ts            Request lifecycle and streaming

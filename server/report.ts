@@ -4,7 +4,7 @@ import { safeParse } from '../shared/schema.ts';
 import { SITE_URL } from '../shared/site.ts';
 import { jsonStore, type JsonStore } from './blobs.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
-import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
+import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env, clientKey } from './guard.ts';
 import { LOGO_CID, confirmationEmail, displayName, logoSource, teamEmail, type MailContent } from './reportEmails.ts';
 import { buildMessage, SmtpSession, type SocketOpener } from './smtp.ts';
 import { daySalt, istDay, KEEP, recordServerError, sha256 } from './usage.ts';
@@ -16,11 +16,13 @@ import { daySalt, istDay, KEEP, recordServerError, sha256 } from './usage.ts';
  *
  * Nothing is stored except per-day counters that keep the form from being
  * used to flood a mailbox. The one for an address sits under a hash mixed with
- * that day's random salt, which is deleted the next morning.
+ * that day's random salt, which is deleted right after the day has ended.
  */
 
 export const REPORT_STORE = 'halcyon-reports';
 const PER_ADDRESS_PER_DAY = 3;
+/** Many people can share one connection (an office, a mobile network), so this is higher. */
+const PER_CONNECTION_PER_DAY = 10;
 /** Each report sends two emails, so this also protects the mailbox's own daily limit. */
 export const PER_SITE_PER_DAY = 100;
 const MIN_FILL_MS = 3000;
@@ -152,7 +154,14 @@ export function canonicalAddress(email: string): string {
  * cannot slip past the limit. When the count cannot be saved this throws, and
  * nothing is sent.
  */
-async function countReport(store: JsonStore, email: string, day: string): Promise<void> {
+async function countReport(store: JsonStore, email: string, day: string, clientIp: string): Promise<void> {
+  // Invented addresses from one connection must not use up everybody's day.
+  if (clientIp) {
+    const from = (await sha256(`${await daySalt(store, day)}|${clientKey(clientIp)}`)).slice(0, 32);
+    if ((await store.bump(`limit/${day}/ip-${from}`, KEEP.reportLimit)) > PER_CONNECTION_PER_DAY) {
+      throw new GatewayError(429, 'rate_limited', 'You have already sent a few reports today. We will reply to those first.');
+    }
+  }
   const hash = (await sha256(`${await daySalt(store, day)}|${canonicalAddress(email)}`)).slice(0, 32);
   if ((await store.bump(`limit/${day}/${hash}`, KEEP.reportLimit)) > PER_ADDRESS_PER_DAY) {
     throw new GatewayError(429, 'rate_limited', 'You have already sent a few reports today. We will reply to those first.');
@@ -168,11 +177,12 @@ export interface ReportDeps {
   mailer?: (config: SmtpConfig) => Mailer;
   logo?: (site: string) => Promise<Uint8Array | null>;
   now?: number;
+  clientIp?: string;
 }
 
 export async function handleReportRequest(
   request: Request,
-  { env, store = jsonStore(REPORT_STORE), mailer = smtpMailer, logo = siteLogo, now = Date.now() }: ReportDeps,
+  { env, store = jsonStore(REPORT_STORE), mailer = smtpMailer, logo = siteLogo, now = Date.now(), clientIp = '' }: ReportDeps,
 ): Promise<Response> {
   try {
     const smtp = smtpConfig(env);
@@ -200,8 +210,8 @@ export async function handleReportRequest(
     }
     if (!smtp) throw new GatewayError(503, 'not_configured', 'Reporting is not available right now. Please try again later.');
 
-    // India time, the same day the morning report covers.
-    await countReport(store, report.email, istDay(now));
+    // India time, the same day the nightly report covers.
+    await countReport(store, report.email, istDay(now), clientIp);
 
     const site = siteUrl(env);
     const name = displayName(report.name);

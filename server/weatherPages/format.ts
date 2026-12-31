@@ -21,6 +21,8 @@ export interface PageFormat {
   tempWithUnit(celsius: number): string;
   wind(kmh: number): string;
   rain(mm: number): string;
+  /** A difference between two temperatures (given in °C). */
+  tempDelta(celsius: number): string;
   distance(km: number): string;
   /** Metres above sea level: "11 m", "1,240 ft" */
   height(metres: number): string;
@@ -120,6 +122,7 @@ function makeFormat(lang: Lang, countryCode: string, zone: string): PageFormat {
     timeZone,
     unit: fahrenheit ? 'F' : 'C',
     temp: (c) => `${integer.format(round(toTemp(c)))}°`,
+    tempDelta: (c) => `${integer.format(round(toTemp(c) - toTemp(0)))}°`,
     tempWithUnit: (c) => `${integer.format(round(toTemp(c)))}°${fahrenheit ? 'F' : 'C'}`,
     wind: (kmh) => (KMH[lang] ? `${integer.format(round(kmh))} ${KMH[lang]}` : windFormat.format(round(windUnit === 'mile-per-hour' ? kmh / 1.609344 : windUnit === 'meter-per-second' ? kmh / 3.6 : kmh))),
     rain: (value) => (fahrenheit ? inch.format(value / 25.4) : mm.format(value < 10 ? Math.round(value * 10) / 10 : Math.round(value))),

@@ -1,4 +1,5 @@
 import { CITIES, type City } from '../../shared/cities.ts';
+import { CITY_NAMES } from '../../shared/city-names-data.js';
 import type { Lang, PageLang } from '../../shared/langs.ts';
 
 /**
@@ -59,6 +60,20 @@ export function demand(city: City, lang: Lang): number {
 /** Air quality is searched for most where it is worst. */
 const AIR_COUNTRY: Record<string, number> = { IN: 2, PK: 2, BD: 2, NP: 2, IR: 2, TH: 2, IQ: 1.5, EG: 1, VN: 1.2, ID: 1.2, KR: 1.2 };
 
+/** Two entries this close (degrees) with one name are the same town listed twice, or its suburb. */
+const TWIN_REACH = 0.27;
+let seen: Map<string, City[]> | null = null;
+/** Whether a bigger place of the same name lies right beside this one: two pages about one town would only compete. */
+function isTwin(city: City, lang: Lang): boolean {
+  const nameOf = (c: City) => CITY_NAMES[String(c.id)]?.[lang as PageLang] ?? c.name;
+  if (!seen) {
+    seen = new Map();
+    for (const c of CITIES) for (const name of new Set([c.name, ...Object.values(CITY_NAMES[String(c.id)] ?? {})])) seen.set(name, [...(seen.get(name) ?? []), c]);
+  }
+  const name = nameOf(city);
+  return (seen.get(name) ?? []).some((c) => c.id !== city.id && (c.population > city.population || (c.population === city.population && c.id < city.id)) && nameOf(c) === name && Math.abs(c.latitude - city.latitude) < TWIN_REACH && Math.abs(c.longitude - city.longitude) < TWIN_REACH);
+}
+
 type Chosen = Map<number, Set<Lang>>;
 
 function pick(limit: number, score: (city: City, lang: Lang) => number): Chosen {
@@ -66,8 +81,12 @@ function pick(limit: number, score: (city: City, lang: Lang) => number): Chosen 
   for (const city of CITIES) for (const lang of ['en', ...city.langs] as Lang[]) rows.push({ id: city.id, lang, s: score(city, lang) });
   rows.sort((a, b) => b.s - a.s);
   const chosen: Chosen = new Map();
-  for (const { id, lang, s } of rows.slice(0, limit)) {
-    if (s <= 0) break;
+  const byId = new Map(CITIES.map((c) => [c.id, c]));
+  let left = limit;
+  for (const { id, lang, s } of rows) {
+    if (s <= 0 || left === 0) break;
+    if (isTwin(byId.get(id) as City, lang)) continue;
+    left -= 1;
     const langs = chosen.get(id) ?? new Set<Lang>();
     langs.add(lang);
     chosen.set(id, langs);

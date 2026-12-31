@@ -21,9 +21,10 @@ export type Schema<T> = (input: unknown, path?: string) => T;
 export type Infer<S> = S extends Schema<infer T> ? T : never;
 
 // Control characters (except tab/newline) are stripped from every string to
-// neutralise terminal escapes, bidi overrides and other invisible payloads.
+// neutralise terminal escapes, bidi overrides and other invisible payloads. The joiners U+200C and U+200D
+// stay: Persian, Indian scripts and emoji need them.
 // eslint-disable-next-line no-control-regex
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
 export function cleanText(value: string, { multiline = false } = {}): string {
   const stripped = value.replace(CONTROL_CHARS, '');

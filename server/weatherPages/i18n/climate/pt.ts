@@ -43,6 +43,18 @@ export const pt: ClimateDict = {
   qWet: 'Qual é o mês mais chuvoso em {city}?',
   aWet: 'O mês mais chuvoso é {wet}, com cerca de {rain} em média. No ano inteiro são cerca de {year}.',
 
+  rainSeason: 'A maior parte da chuva cai de {from} a {to}: cerca de {percent} do total do ano.',
+  rainEven: 'Chove durante o ano todo, entre {dryRain} e {wetRain} por mês.',
+  warmerThan: 'Em comparação com a média de {region}, aqui faz cerca de {delta} a mais ao longo do ano.',
+  coolerThan: 'Em comparação com a média de {region}, aqui faz cerca de {delta} a menos ao longo do ano.',
+  wetterThan: 'Chove cerca de {percent} a mais que a média de {region}.',
+  drierThan: 'Chove cerca de {percent} a menos que a média de {region}.',
+  veryHot: 'Meses em que os dias costumam chegar a {limit} ou mais: {months}.',
+  frost: 'Meses em que as noites costumam ficar abaixo de zero: {months}.',
+  compareTitle: '{city} em comparação com lugares próximos',
+  yearRain: 'Chuva por ano',
+  distance: 'Distância',
+
   regionHeading: '{region}: o clima ao longo do ano',
   hottest: 'Mês mais quente',
   coldest: 'Mês mais frio',

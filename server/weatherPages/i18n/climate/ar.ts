@@ -43,6 +43,18 @@ export const ar: ClimateDict = {
   qWet: 'ما أكثر الأشهر مطرًا في {city}؟',
   aWet: '{wet}، بمتوسط نحو {rain}. ويبلغ مجموع المطر في السنة كلها نحو {year}.',
 
+  rainSeason: 'يهطل معظم المطر من {from} إلى {to}: نحو {percent} من مجموع السنة.',
+  rainEven: 'يهطل المطر طوال السنة، بين {dryRain} و{wetRain} كل شهر.',
+  warmerThan: 'مقارنة بمتوسط {region}، الحرارة هنا أعلى بنحو {delta} على مدار السنة.',
+  coolerThan: 'مقارنة بمتوسط {region}، الحرارة هنا أقل بنحو {delta} على مدار السنة.',
+  wetterThan: 'المطر هنا أكثر بنحو {percent} من متوسط {region}.',
+  drierThan: 'المطر هنا أقل بنحو {percent} من متوسط {region}.',
+  veryHot: 'الأشهر التي تبلغ فيها حرارة النهار عادة {limit} أو أكثر: {months}.',
+  frost: 'الأشهر التي تنخفض فيها حرارة الليل عادة تحت الصفر: {months}.',
+  compareTitle: '{city} مقارنة بالأماكن القريبة',
+  yearRain: 'المطر في السنة',
+  distance: 'المسافة',
+
   regionHeading: 'الطقس المعتاد في {region}',
   hottest: 'أحرّ شهر',
   coldest: 'أبرد شهر',

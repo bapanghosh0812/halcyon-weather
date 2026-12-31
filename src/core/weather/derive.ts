@@ -142,3 +142,6 @@ export function upcomingDays(forecast: Forecast, t: number, count = 14): DayPoin
 export function sum(values: number[]): number {
   return values.reduce((acc, value) => acc + value, 0);
 }
+
+/** False on polar days and nights, whose "sunrise" and "sunset" are only placeholders at midnight. */
+export const sunRisesAndSets = (day: Pick<DayPoint, 'daylight'>): boolean => day.daylight > 60 && day.daylight < 86_100;

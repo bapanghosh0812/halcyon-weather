@@ -43,6 +43,18 @@ export const ur: ClimateDict = {
   qWet: '{city} میں سب سے زیادہ بارش کس مہینے میں ہوتی ہے؟',
   aWet: '{wet} میں، اوسطاً {rain} کے قریب۔ پورے سال میں تقریباً {year} بارش ہوتی ہے۔',
 
+  rainSeason: 'زیادہ تر بارش {from} سے {to} تک ہوتی ہے: سال بھر کی بارش کا تقریباً {percent}۔',
+  rainEven: 'بارش سارا سال ہوتی ہے، ہر مہینے {dryRain} سے {wetRain} تک۔',
+  warmerThan: '{region} کے اوسط کے مقابلے میں یہاں سال بھر درجہ حرارت تقریباً {delta} زیادہ رہتا ہے۔',
+  coolerThan: '{region} کے اوسط کے مقابلے میں یہاں سال بھر درجہ حرارت تقریباً {delta} کم رہتا ہے۔',
+  wetterThan: 'یہاں {region} کے اوسط سے تقریباً {percent} زیادہ بارش ہوتی ہے۔',
+  drierThan: 'یہاں {region} کے اوسط سے تقریباً {percent} کم بارش ہوتی ہے۔',
+  veryHot: 'وہ مہینے جب دن کا درجہ حرارت عموماً {limit} یا زیادہ ہوتا ہے: {months}۔',
+  frost: 'وہ مہینے جب رات کا درجہ حرارت عموماً صفر سے نیچے جاتا ہے: {months}۔',
+  compareTitle: '{city} اور قریبی مقامات کا موازنہ',
+  yearRain: 'سال بھر کی بارش',
+  distance: 'فاصلہ',
+
   regionHeading: '{region} کا عام موسم',
   hottest: 'سب سے گرم',
   coldest: 'سب سے سرد',

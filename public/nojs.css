@@ -1,0 +1,5 @@
+/* Without JavaScript there is no live weather to wait for: hide its placeholders. */
+.ghosted,
+#live > .sub {
+  display: none;
+}

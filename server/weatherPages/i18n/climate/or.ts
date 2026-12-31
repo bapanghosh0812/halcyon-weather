@@ -43,6 +43,18 @@ export const or: ClimateDict = {
   qWet: '{city} ଅଞ୍ଚଳରେ କେଉଁ ମାସରେ ସବୁଠାରୁ ଅଧିକ ବର୍ଷା ହୁଏ?',
   aWet: '{wet} ମାସରେ, ହାରାହାରି ପ୍ରାୟ {rain}। ପୂରା ବର୍ଷରେ ପ୍ରାୟ {year} ବର୍ଷା ହୁଏ।',
 
+  rainSeason: 'ଅଧିକାଂଶ ବର୍ଷା {from} ରୁ {to} ମଧ୍ୟରେ ହୁଏ: ବର୍ଷର ମୋଟ ବର୍ଷାର ପ୍ରାୟ {percent}।',
+  rainEven: 'ସାରା ବର୍ଷ ବର୍ଷା ହୁଏ, ପ୍ରତି ମାସରେ {dryRain} ରୁ {wetRain}।',
+  warmerThan: '{region} ର ହାରାହାରି ତୁଳନାରେ ଏଠାରେ ସାରା ବର୍ଷ ତାପମାତ୍ରା ପ୍ରାୟ {delta} ଅଧିକ।',
+  coolerThan: '{region} ର ହାରାହାରି ତୁଳନାରେ ଏଠାରେ ସାରା ବର୍ଷ ତାପମାତ୍ରା ପ୍ରାୟ {delta} କମ୍।',
+  wetterThan: '{region} ର ହାରାହାରି ଠାରୁ ଏଠାରେ ପ୍ରାୟ {percent} ଅଧିକ ବର୍ଷା ହୁଏ।',
+  drierThan: '{region} ର ହାରାହାରି ଠାରୁ ଏଠାରେ ପ୍ରାୟ {percent} କମ୍ ବର୍ଷା ହୁଏ।',
+  veryHot: 'ଏହି ମାସଗୁଡ଼ିକରେ ଦିନର ତାପମାତ୍ରା ସାଧାରଣତଃ {limit} କିମ୍ବା ଅଧିକ ହୁଏ: {months}।',
+  frost: 'ଏହି ମାସଗୁଡ଼ିକରେ ରାତିର ତାପମାତ୍ରା ସାଧାରଣତଃ ଶୂନ ତଳକୁ ଖସେ: {months}।',
+  compareTitle: '{city} ଓ ଆଖପାଖ ସ୍ଥାନର ତୁଳନା',
+  yearRain: 'ବର୍ଷକର ବର୍ଷା',
+  distance: 'ଦୂରତା',
+
   regionHeading: '{region}: ସାଧାରଣ ପାଣିପାଗ',
   hottest: 'ସବୁଠାରୁ ଗରମ',
   coldest: 'ସବୁଠାରୁ ଥଣ୍ଡା',

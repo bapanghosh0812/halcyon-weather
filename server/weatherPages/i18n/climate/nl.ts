@@ -43,6 +43,18 @@ export const nl: ClimateDict = {
   qWet: 'In welke maand valt de meeste regen in {city}?',
   aWet: 'De meeste regen valt in {wet}, gemiddeld ongeveer {rain}. In een heel jaar valt er ongeveer {year}.',
 
+  rainSeason: 'De meeste regen valt van {from} tot en met {to}: ongeveer {percent} van het jaartotaal.',
+  rainEven: 'Het regent het hele jaar door, elke maand {dryRain} tot {wetRain}.',
+  warmerThan: 'Vergeleken met het gemiddelde ({region}) is het hier door het jaar heen ongeveer {delta} warmer.',
+  coolerThan: 'Vergeleken met het gemiddelde ({region}) is het hier door het jaar heen ongeveer {delta} koeler.',
+  wetterThan: 'Er valt ongeveer {percent} meer regen dan gemiddeld ({region}).',
+  drierThan: 'Er valt ongeveer {percent} minder regen dan gemiddeld ({region}).',
+  veryHot: 'Maanden waarin het overdag meestal {limit} of warmer wordt: {months}.',
+  frost: 'Maanden waarin het ’s nachts meestal vriest: {months}.',
+  compareTitle: '{city} vergeleken met plaatsen in de buurt',
+  yearRain: 'Regen per jaar',
+  distance: 'Afstand',
+
   regionHeading: '{region}: het klimaat door het jaar heen',
   hottest: 'Warmste maand',
   coldest: 'Koudste maand',

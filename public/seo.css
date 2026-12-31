@@ -913,3 +913,25 @@ background: light-dark(#fff7e8, #2b2a3d);
     grid-column: 6;
   }
 }
+
+/* Sentences about one town, below its usual weather. */
+.notes {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 18px;
+  padding-inline-start: 20px;
+}
+
+/* 404.html while it looks for a town (see lookup.js). */
+html[data-lookup] #live > * {
+  display: none;
+}
+
+html[data-lookup] #live::before {
+  content: '';
+  display: block;
+  height: 236px;
+  border-radius: 26px;
+  background: var(--card);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}

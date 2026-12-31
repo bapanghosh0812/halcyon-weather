@@ -43,6 +43,18 @@ export const fa: ClimateDict = {
   qWet: 'پربارش‌ترین ماه سال در {city} کدام است؟',
   aWet: '{wet}، با میانگین حدود {rain}. مجموع بارش سال حدود {year} است.',
 
+  rainSeason: 'بیشتر باران از {from} تا {to} می‌بارد: حدود {percent} کل سال.',
+  rainEven: 'در تمام سال باران می‌بارد، هر ماه از {dryRain} تا {wetRain}.',
+  warmerThan: 'در مقایسه با میانگین {region}، دمای اینجا در طول سال حدود {delta} بیشتر است.',
+  coolerThan: 'در مقایسه با میانگین {region}، دمای اینجا در طول سال حدود {delta} کمتر است.',
+  wetterThan: 'باران اینجا حدود {percent} بیشتر از میانگین {region} است.',
+  drierThan: 'باران اینجا حدود {percent} کمتر از میانگین {region} است.',
+  veryHot: 'ماه‌هایی که دمای روز معمولاً به {limit} یا بیشتر می‌رسد: {months}.',
+  frost: 'ماه‌هایی که دمای شب معمولاً به زیر صفر می‌رسد: {months}.',
+  compareTitle: 'مقایسهٔ {city} با جاهای نزدیک',
+  yearRain: 'باران سالانه',
+  distance: 'فاصله',
+
   regionHeading: 'آب‌وهوای معمول {region}',
   hottest: 'گرم‌ترین ماه',
   coldest: 'سردترین ماه',

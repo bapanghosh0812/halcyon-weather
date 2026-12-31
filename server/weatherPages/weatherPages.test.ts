@@ -1,3 +1,5 @@
+import { climateDict } from './i18n/climate/index.ts';
+import { townSentences } from './compare.ts';
 import { describe, expect, it } from 'vitest';
 import { LANGS, LANG_INFO, type Lang } from '../../shared/langs.ts';
 import { orderedPaths, sitemapFiles, SITEMAP_CHUNK } from '../../dev/sitemaps.ts';
@@ -506,5 +508,26 @@ describe('titles and descriptions', () => {
     expect(cut.endsWith('today.')).toBe(true);
     expect(fitDescription('word '.repeat(60)).endsWith('word…')).toBe(true);
     expect(fitTitle('Kolkata Weather Today: 23°C, Partly cloudy with light rain | Live Forecast & AQI')).toBe('Kolkata Weather Today: 23°C, Partly cloudy with light rain');
+  });
+});
+
+describe('sentences about one town', () => {
+  const sentences = (slug: string, lang: Lang = 'en') => {
+    const city = citiesBySlug(slug)!;
+    return townSentences({ city, name: cityName(city, lang), lang, d: climateDict(lang), fmt: pageFormat(lang, city.countryCode, 'UTC'), climate: climateOf(city)! }).join(' ');
+  };
+
+  it('are worked out from its own numbers', () => {
+    expect(sentences('memari')).toContain('Most of the rain comes from June to September: about 76% of the year’s total.');
+    expect(sentences('memari')).toMatch(/35°C or more in April, May,? and June/);
+    expect(sentences('shimla')).toMatch(/about \d° cooler/);
+    expect(sentences('phoenix')).toContain('95°F');
+    // A winter over New Year is told in its own order.
+    expect(sentences('moscow')).toMatch(/November, December, January, February,? and March/);
+  });
+
+  it('say something in every language, without a leftover placeholder', () => {
+    const city = citiesBySlug('delhi')!;
+    for (const lang of LANGS) expect(townSentences({ city, name: cityName(city, lang), lang, d: climateDict(lang), fmt: pageFormat(lang, 'IN', 'UTC'), climate: climateOf(city)! }).join(' '), lang).toMatch(/^(?!.*[{}]).{40,}/);
   });
 });

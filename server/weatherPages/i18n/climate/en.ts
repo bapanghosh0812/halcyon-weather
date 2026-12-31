@@ -43,6 +43,18 @@ export const en: ClimateDict = {
   qWet: 'Which month has the most rain in {city}?',
   aWet: '{wet}, with about {rain} on average. A whole year brings about {year}.',
 
+  rainSeason: 'Most of the rain comes from {from} to {to}: about {percent} of the year’s total.',
+  rainEven: 'Rain is spread over the whole year, with {dryRain} to {wetRain} in every month.',
+  warmerThan: 'Compared with {region} as a whole, it is about {delta} warmer through the year.',
+  coolerThan: 'Compared with {region} as a whole, it is about {delta} cooler through the year.',
+  wetterThan: 'It gets about {percent} more rain than {region} on average.',
+  drierThan: 'It gets about {percent} less rain than {region} on average.',
+  veryHot: 'Days usually reach {limit} or more in {months}.',
+  frost: 'Nights usually fall below freezing in {months}.',
+  compareTitle: '{city} compared with nearby places',
+  yearRain: 'Rain in a year',
+  distance: 'Distance',
+
   regionHeading: 'Usual weather in {region}',
   hottest: 'Hottest month',
   coldest: 'Coldest month',

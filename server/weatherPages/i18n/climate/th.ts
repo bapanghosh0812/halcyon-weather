@@ -43,6 +43,18 @@ export const th: ClimateDict = {
   qWet: '{city} ฝนตกมากที่สุดเดือนไหน',
   aWet: 'เดือน{wet} มีฝนเฉลี่ยราว {rain} ส่วนทั้งปีมีฝนราว {year}',
 
+  rainSeason: 'ฝนส่วนใหญ่ตกตั้งแต่{from}ถึง{to} คิดเป็นราว {percent} ของทั้งปี',
+  rainEven: 'มีฝนตกตลอดทั้งปี เดือนละ {dryRain} ถึง {wetRain}',
+  warmerThan: 'เมื่อเทียบกับค่าเฉลี่ยของ{region} ที่นี่อุ่นกว่าราว {delta} ตลอดทั้งปี',
+  coolerThan: 'เมื่อเทียบกับค่าเฉลี่ยของ{region} ที่นี่เย็นกว่าราว {delta} ตลอดทั้งปี',
+  wetterThan: 'ที่นี่ฝนตกมากกว่าค่าเฉลี่ยของ{region}ราว {percent}',
+  drierThan: 'ที่นี่ฝนตกน้อยกว่าค่าเฉลี่ยของ{region}ราว {percent}',
+  veryHot: 'เดือนที่กลางวันมักร้อนถึง {limit} ขึ้นไป: {months}',
+  frost: 'เดือนที่กลางคืนมักหนาวต่ำกว่าศูนย์องศา: {months}',
+  compareTitle: 'เปรียบเทียบ{city}กับที่ใกล้เคียง',
+  yearRain: 'ฝนทั้งปี',
+  distance: 'ระยะทาง',
+
   regionHeading: 'สภาพอากาศโดยทั่วไปของ{region}',
   hottest: 'เดือนที่ร้อนสุด',
   coldest: 'เดือนที่หนาวสุด',

@@ -43,6 +43,18 @@ export const ja: ClimateDict = {
   qWet: '{city}で雨が最も多いのは何月ですか？',
   aWet: '{wet}で、平均して約 {rain} 降ります。年間の降水量は約 {year} です。',
 
+  rainSeason: '雨の多くは{from}から{to}に降り、年間の約{percent}を占めます。',
+  rainEven: '雨は一年を通して降り、毎月{dryRain}から{wetRain}です。',
+  warmerThan: '{region}の平均と比べて、年間を通して気温が約{delta}高めです。',
+  coolerThan: '{region}の平均と比べて、年間を通して気温が約{delta}低めです。',
+  wetterThan: '雨の量は{region}の平均より約{percent}多めです。',
+  drierThan: '雨の量は{region}の平均より約{percent}少なめです。',
+  veryHot: '日中に{limit}以上になることが多い月：{months}。',
+  frost: '夜に氷点下になることが多い月：{months}。',
+  compareTitle: '{city}と近くの場所の比較',
+  yearRain: '年間の雨量',
+  distance: '距離',
+
   regionHeading: '{region}の例年の天気',
   hottest: '最も暑い月',
   coldest: '最も寒い月',

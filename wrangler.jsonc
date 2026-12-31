@@ -12,6 +12,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
     "run_worker_first": [
       "/api/*",
       "!/weather*",
@@ -73,8 +74,8 @@
     "crons": [
       "*/10 * * * *",
       "*/15 * * * *",
-      "5,20,35,50 * * * *",
-      "30 3 * * *"
+      "*/5 * * * *",
+      "30 18 * * *"
     ]
   },
   "vars": {

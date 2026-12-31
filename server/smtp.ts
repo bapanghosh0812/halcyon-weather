@@ -1,6 +1,6 @@
 /**
  * Just enough SMTP to send Halcyon's emails (issue reports, confirmations
- * and the morning report) without a Node-only mail library: a MIME message
+ * and the daily report) without a Node-only mail library: a MIME message
  * builder and a client that talks to the mail server over a TLS socket. The
  * socket comes from the host — Cloudflare's `connect()` in the Worker, Node's
  * `tls` in local development — so this file runs anywhere.

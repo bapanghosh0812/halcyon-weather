@@ -250,6 +250,15 @@ describe('report limits', () => {
     expect(mailer.sent).toHaveLength(0);
   });
 
+  it('do not let one connection use up the whole site’s share with invented addresses', async () => {
+    const mailer = fakeMailer();
+    const from = (clientIp: string, i: number) => handleReportRequest(request({ ...valid, email: `someone${i}@example.com` }), { env: ENV, mailer: mailer.factory, logo: noLogo, now: NOW, clientIp });
+    const statuses: number[] = [];
+    for (let i = 0; i < 14; i++) statuses.push((await from('203.0.113.9', i)).status);
+    expect(statuses.filter((s) => s === 200)).toHaveLength(10);
+    expect((await from('203.0.113.10', 99)).status).toBe(200);
+  });
+
   it('do not let one address use up the whole site’s share', async () => {
     const mailer = fakeMailer();
     for (let i = 0; i < 20; i++) await send(mailer, 'victim@example.com');

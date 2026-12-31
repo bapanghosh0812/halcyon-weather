@@ -1,3 +1,4 @@
+import { CITIES } from '../../shared/cities.ts';
 import { LANG_INFO, type Lang } from '../../shared/langs.ts';
 import { bandFor, scaleForCountry, type AqiScale } from '../../src/core/insights/aqi.ts';
 import {
@@ -8,6 +9,7 @@ import {
   countryName,
   countryPath,
   countryPublished,
+  hasLang,
   indexPath,
   langsOf,
   nearbyCities,
@@ -19,6 +21,7 @@ import {
 } from './catalog.ts';
 import { climateOf } from './climate.ts';
 import { climateQuestions, climateSection, monthName } from './climateSections.ts';
+import { compareTable, townSentences } from './compare.ts';
 import { pageFormat } from './format.ts';
 import { climateDict } from './i18n/climate/index.ts';
 import { dictFor, escapeHtml as esc, fill, fillHtml, type PageDict } from './i18n/index.ts';
@@ -90,7 +93,7 @@ function liveBlock(place: LivePlace, name: string, lang: Lang, baked: Baked | nu
   const d = climateDict(lang);
   const inner = baked
     ? baked.html
-    : `<p class="sub" role="status">${esc(fill(d.loading, { city: name }))}</p><div class="now ghosted" aria-hidden="true"><i></i><i></i><i></i></div><div class="ghosted rows" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><noscript><p>${esc(d.needsScript)}</p></noscript>`;
+    : `<noscript><link rel="stylesheet" href="/nojs.css"><p>${esc(d.needsScript)}</p></noscript><p class="sub" role="status">${esc(fill(d.loading, { city: name }))}</p><div class="now ghosted" aria-hidden="true"><i></i><i></i><i></i></div><div class="ghosted rows" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>`;
   return `<div id="live"${baked ? '' : ' data-state="loading"'}>${inner}</div>
 <script type="application/json" id="place">${JSON.stringify(place).replace(/</g, '\\u003c')}</script>`;
 }
@@ -114,6 +117,21 @@ function naming(city: City, lang: Lang): Naming {
   const region = city.regionIndex >= 0 ? regionName(city.regionIndex, lang) : '';
   return { name, country, region, place: joinPlace(lang, [region, country]), named: joinPlace(lang, [region === name ? '' : region, country]) };
 }
+
+/** How many published towns share a name, per language: "Hyderabad" is in India and in Pakistan. */
+const sharedNames = new Map<Lang, Map<string, number>>();
+function nameIsShared(name: string, lang: Lang): boolean {
+  let names = sharedNames.get(lang);
+  if (!names) {
+    names = new Map();
+    for (const c of CITIES) if (hasLang(c, lang)) names.set(cityName(c, lang), (names.get(cityName(c, lang)) ?? 0) + 1);
+    sharedNames.set(lang, names);
+  }
+  return (names.get(name) ?? 0) > 1;
+}
+
+/** The name for titles: with its state or country where another town has the same one. */
+const titleName = (n: Naming, lang: Lang) => (nameIsShared(n.name, lang) ? joinPlace(lang, [n.name, n.region && n.region !== n.name ? n.region : n.country]) : n.name);
 
 function trail(city: City, lang: Lang, n: Naming, t: PageDict): Crumb[] {
   const country = countryByCode(city.countryCode);
@@ -163,7 +181,7 @@ export function renderCityPage(city: City, lang: Lang, site: string, baked: Bake
   const climate = climateOf(city);
   const input = climate ? { city, name, lang, d, fmt, climate } : null;
 
-  const title = fill(d.title, { city: name });
+  const title = fill(d.title, { city: titleName(n, lang) });
   const description = climate
     ? fill(d.description, {
         city: name,
@@ -183,9 +201,10 @@ ${crumbsHtml(crumbs, name, t.byCity)}
 <h1>${esc(fill(t.h1, { city: name }))}</h1>
 ${liveBlock(livePlace(city, lang, 'city'), name, lang, baked)}
 ${getApp(city, name, lang, t)}
-${input ? climateSection(input) : ''}
+${input ? climateSection(input, townSentences(input)) : ''}
 ${faq.length ? `<section class="faq" aria-labelledby="faq"><h2 id="faq">${esc(fill(t.faqTitle, { city: name }))}</h2>\n${faqHtml(faq)}</section>` : ''}
-${nearby.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nearby)}</h2><ul class="links">${nearby.map((c) => `<li><a href="${esc(cityPath(c, lang))}">${esc(fill(t.cityWeather, { city: cityName(c, lang) }))}</a></li>`).join('')}</ul></section>` : ''}`;
+${input ? compareTable(input, nearby, t.thPlace) : ''}
+${nearby.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nearby)}</h2><ul class="links">${isAirPublished(city, lang) ? `<li><a href="${esc(aqiPath(city, lang))}">${esc(fill(t.aqiH1, { city: name }))}</a></li>` : ''}${nearby.map((c) => `<li><a href="${esc(cityPath(c, lang))}">${esc(fill(t.cityWeather, { city: cityName(c, lang) }))}</a></li>`).join('')}</ul></section>` : ''}`;
 
   const ld = [pageLd(site, path, lang, title, description, city, n, baked), breadcrumbLd(site, [...crumbs, [name, path]]), ...(faq.length ? [faqLd(faq)] : [])];
   return shell({ site, lang, path, title, description, body, ld, alternates: cityAlternates(city), live: true });
@@ -213,7 +232,7 @@ export function renderAqiPage(city: City, lang: Lang, site: string, baked: Baked
   const n = naming(city, lang);
   const { name } = n;
   const path = aqiPath(city, lang);
-  const title = fill(d.airTitle, { city: name });
+  const title = fill(d.airTitle, { city: titleName(n, lang) });
   const description = fill(d.airDescription, { city: name, place: n.named });
   const heading = fill(t.aqiH1, { city: name });
   const weather = fill(t.cityWeather, { city: name });
@@ -249,6 +268,6 @@ ${nearAir.length ? `<section aria-labelledby="nearby-air"><h2 id="nearby-air">${
 export function renderFallback(site: string): string {
   const t = dictFor('en');
   const body = `<div id="live"><h1>${esc(t.notFoundTitle)}</h1><p class="sub">${fillHtml(t.notFound, {}, { app: `<a href="${appHome('en')}">${esc(t.appName)}</a>`, byCity: `<a href="${indexPath('en')}">${esc(t.byCity)}</a>` })}</p></div>`;
-  return shell({ site, lang: 'en', path: '/404', title: `${t.notFoundTitle} | Halcyon Weather`, description: t.byCity, body, ld: [], index: false, live: true });
+  return shell({ site, lang: 'en', path: '/404', title: `${t.notFoundTitle} | Halcyon Weather`, description: t.byCity, body, ld: [], index: false, live: true, lookup: true });
 }
 

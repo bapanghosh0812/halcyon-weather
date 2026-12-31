@@ -43,6 +43,18 @@ export const id: ClimateDict = {
   qWet: 'Bulan apa yang paling banyak hujan di {city}?',
   aWet: '{wet}, rata-rata sekitar {rain}. Curah hujan setahun penuh sekitar {year}.',
 
+  rainSeason: 'Sebagian besar hujan turun dari {from} sampai {to}: sekitar {percent} dari total setahun.',
+  rainEven: 'Hujan turun sepanjang tahun, {dryRain} sampai {wetRain} setiap bulan.',
+  warmerThan: 'Dibandingkan rata-rata {region}, suhu di sini sekitar {delta} lebih tinggi sepanjang tahun.',
+  coolerThan: 'Dibandingkan rata-rata {region}, suhu di sini sekitar {delta} lebih rendah sepanjang tahun.',
+  wetterThan: 'Hujan di sini sekitar {percent} lebih banyak daripada rata-rata {region}.',
+  drierThan: 'Hujan di sini sekitar {percent} lebih sedikit daripada rata-rata {region}.',
+  veryHot: 'Bulan-bulan dengan suhu siang yang biasanya mencapai {limit} atau lebih: {months}.',
+  frost: 'Bulan-bulan dengan suhu malam yang biasanya di bawah nol: {months}.',
+  compareTitle: '{city} dibandingkan tempat di sekitarnya',
+  yearRain: 'Hujan setahun',
+  distance: 'Jarak',
+
   regionHeading: 'Cuaca rata-rata di {region}',
   hottest: 'Bulan terpanas',
   coldest: 'Bulan terdingin',

@@ -1,3 +1,4 @@
+import { sunRisesAndSets } from '@/core/weather/derive.ts';
 import { Sunrise, Sunset } from 'lucide-react';
 import { useId, useMemo } from 'react';
 import type { Analysis } from '@/core/insights/analyze.ts';
@@ -44,7 +45,7 @@ export function HourlyStrip({ a, hours, title: titleProp, showSun = true }: { a:
       const endT = hours[hours.length - 1]!.time + 3600;
       const events: { time: number; rise: boolean }[] = [];
       for (const d of a.days.slice(0, 3)) {
-        events.push({ time: d.sunrise, rise: true }, { time: d.sunset, rise: false });
+        if (sunRisesAndSets(d)) events.push({ time: d.sunrise, rise: true }, { time: d.sunset, rise: false });
       }
       for (const e of events) {
         if (e.time <= startT || e.time >= endT || e.time <= a.now) continue;

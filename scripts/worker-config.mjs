@@ -25,7 +25,7 @@ export const RATE_LIMITS = [
 ];
 
 /** Keep in step with CRONS in worker/app.ts. */
-export const CRONS = ['*/10 * * * *', '*/15 * * * *', '5,20,35,50 * * * *', '30 3 * * *'];
+export const CRONS = ['*/10 * * * *', '*/15 * * * *', '*/5 * * * *', '30 18 * * *'];
 
 /**
  * Only /api/* starts the Worker. The pages are named as exceptions as well, so
@@ -49,6 +49,8 @@ export function workerConfig({ d1 = D1_ID } = {}) {
       binding: 'ASSETS',
       // Addresses without a file get a real 404 (dist/404.html, which still opens any town live), so search engines drop them.
       not_found_handling: '404-page',
+      // /about is the address of about/index.html, without a detour over /about/.
+      html_handling: 'drop-trailing-slash',
       run_worker_first: WORKER_ROUTES,
     },
     kv_namespaces: [{ binding: 'STORE', id: KV_ID }],

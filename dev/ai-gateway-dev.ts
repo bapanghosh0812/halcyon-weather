@@ -192,7 +192,7 @@ export function aiGatewayDev(): Plugin {
         });
       }
 
-      // Development only: preview the morning report email (GET), or send it (POST) when SMTP is set.
+      // Development only: preview the daily report email (GET), or send it (POST) when SMTP is set.
       server.middlewares.use('/__dev/daily-report', async (req, res) => {
         try {
           await prepare();

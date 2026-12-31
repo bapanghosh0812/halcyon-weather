@@ -71,6 +71,21 @@ export interface ClimateDict {
   /** {wet} {rain} {year} */
   aWet: string;
 
+  /** The months that bring most of the year's rain; {percent} is written like "78%". */
+  rainSeason: string;
+  rainEven: string;
+  /** Against the average of its state, or of its country. */
+  warmerThan: string;
+  coolerThan: string;
+  wetterThan: string;
+  drierThan: string;
+  /** {months} is a list, often of a single month. */
+  veryHot: string;
+  frost: string;
+  compareTitle: string;
+  yearRain: string;
+  distance: string;
+
   /** Above a state's or country's table of towns: {region} */
   regionHeading: string;
   /** Table heads there: the hottest and the coldest month. */

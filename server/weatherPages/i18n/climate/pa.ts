@@ -43,6 +43,18 @@ export const pa: ClimateDict = {
   qWet: '{city} ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਧ ਮੀਂਹ ਕਿਸ ਮਹੀਨੇ ਪੈਂਦਾ ਹੈ?',
   aWet: '{wet} ਵਿੱਚ, ਔਸਤਨ ਲਗਭਗ {rain}। ਪੂਰੇ ਸਾਲ ਵਿੱਚ ਲਗਭਗ {year} ਮੀਂਹ ਪੈਂਦਾ ਹੈ।',
 
+  rainSeason: 'ਜ਼ਿਆਦਾਤਰ ਮੀਂਹ {from} ਤੋਂ {to} ਤੱਕ ਪੈਂਦਾ ਹੈ: ਪੂਰੇ ਸਾਲ ਦੇ ਮੀਂਹ ਦਾ ਲਗਭਗ {percent}।',
+  rainEven: 'ਮੀਂਹ ਸਾਰਾ ਸਾਲ ਪੈਂਦਾ ਹੈ, ਹਰ ਮਹੀਨੇ {dryRain} ਤੋਂ {wetRain} ਤੱਕ।',
+  warmerThan: '{region} ਦੀ ਔਸਤ ਨਾਲੋਂ ਇੱਥੇ ਸਾਰਾ ਸਾਲ ਤਾਪਮਾਨ ਲਗਭਗ {delta} ਵੱਧ ਰਹਿੰਦਾ ਹੈ।',
+  coolerThan: '{region} ਦੀ ਔਸਤ ਨਾਲੋਂ ਇੱਥੇ ਸਾਰਾ ਸਾਲ ਤਾਪਮਾਨ ਲਗਭਗ {delta} ਘੱਟ ਰਹਿੰਦਾ ਹੈ।',
+  wetterThan: '{region} ਦੀ ਔਸਤ ਨਾਲੋਂ ਇੱਥੇ ਲਗਭਗ {percent} ਵੱਧ ਮੀਂਹ ਪੈਂਦਾ ਹੈ।',
+  drierThan: '{region} ਦੀ ਔਸਤ ਨਾਲੋਂ ਇੱਥੇ ਲਗਭਗ {percent} ਘੱਟ ਮੀਂਹ ਪੈਂਦਾ ਹੈ।',
+  veryHot: 'ਇਨ੍ਹਾਂ ਮਹੀਨਿਆਂ ਵਿੱਚ ਦਿਨ ਦਾ ਤਾਪਮਾਨ ਆਮ ਤੌਰ \'ਤੇ {limit} ਜਾਂ ਵੱਧ ਹੁੰਦਾ ਹੈ: {months}।',
+  frost: 'ਇਨ੍ਹਾਂ ਮਹੀਨਿਆਂ ਵਿੱਚ ਰਾਤ ਦਾ ਤਾਪਮਾਨ ਆਮ ਤੌਰ \'ਤੇ ਸਿਫ਼ਰ ਤੋਂ ਹੇਠਾਂ ਜਾਂਦਾ ਹੈ: {months}।',
+  compareTitle: '{city} ਅਤੇ ਨੇੜਲੀਆਂ ਥਾਵਾਂ ਦੀ ਤੁਲਨਾ',
+  yearRain: 'ਪੂਰੇ ਸਾਲ ਦਾ ਮੀਂਹ',
+  distance: 'ਦੂਰੀ',
+
   regionHeading: '{region} ਦਾ ਆਮ ਮੌਸਮ',
   hottest: 'ਸਭ ਤੋਂ ਗਰਮ',
   coldest: 'ਸਭ ਤੋਂ ਠੰਢਾ',

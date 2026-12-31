@@ -5,9 +5,12 @@ export const escapeHtml = (value: string | number): string =>
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 
+/** A value that ends in a full stop ("9 km/godz.") at the end of a sentence must not make it two. */
+const oneStop = (text: string) => text.replace(/(?<!\.)\.\.(?!\.)/g, '.');
+
 /** Fills a template's {placeholders} as plain text (titles, JSON-LD). Unknown placeholders stay visible, so a mistake shows. */
 export function fill(template: string, vars: Record<string, string | number>): string {
-  return template.replace(PLACEHOLDER, (match, key: string) => (key in vars ? String(vars[key]) : match));
+  return oneStop(template.replace(PLACEHOLDER, (match, key: string) => (key in vars ? String(vars[key]) : match)));
 }
 
 /**
@@ -23,7 +26,7 @@ export function fillHtml(template: string, vars: Record<string, string | number>
     out += key in raw ? (raw[key] as string) : key in vars ? escapeHtml(vars[key] as string | number) : escapeHtml(match[0]);
     last = (match.index ?? 0) + match[0].length;
   }
-  return out + escapeHtml(template.slice(last));
+  return oneStop(out + escapeHtml(template.slice(last)));
 }
 
 /** The placeholders a template uses. */
