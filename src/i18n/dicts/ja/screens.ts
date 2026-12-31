@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'オフライン。最終更新からしばらく経っています。',
     updated: '更新：{time}。',
     liveFrom: '{distance} km先の{station}観測所からのライブデータ。',
+    measuredFrom: '{distance}km離れた{station}観測所の{time}の実測値で補正しています。',
     stationQuiet: '{station}観測所は現在報告がありません（最終報告 {time}）。そのため予報を表示しています。',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: '公式の警報',
+    levels: { Extreme: '極めて深刻', Severe: '深刻', Moderate: '中程度', Minor: '軽度' },
     issuedBy: '発表：{sender}',
     until: '{time}まで',
   },

@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ಆಫ್‌ಲೈನ್. ಕೊನೆಯ ಅಪ್‌ಡೇಟ್ ಸ್ವಲ್ಪ ಸಮಯದ ಹಿಂದೆ.',
     updated: '{time} ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ.',
     liveFrom: '{station} ನಿಲ್ದಾಣದಿಂದ ಲೈವ್, {distance} ಕಿಮೀ ದೂರ.',
+    measuredFrom: '{station} ನಿಲ್ದಾಣದ ({distance} ಕಿ.ಮೀ ದೂರ) {time} ಅಳತೆಯಿಂದ ಸರಿಪಡಿಸಲಾಗಿದೆ.',
     stationQuiet: '{station} ನಿಲ್ದಾಣ ಈಗ ವರದಿ ಮಾಡುತ್ತಿಲ್ಲ, ಕೊನೆಯ ವರದಿ {time}, ಆದ್ದರಿಂದ ಇದು ಮುನ್ಸೂಚನೆ.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'ಅಧಿಕೃತ ಎಚ್ಚರಿಕೆಗಳು',
+    levels: { Extreme: 'ಅತ್ಯಂತ ತೀವ್ರ', Severe: 'ತೀವ್ರ', Moderate: 'ಮಧ್ಯಮ', Minor: 'ಸಣ್ಣ' },
     issuedBy: 'ಹೊರಡಿಸಿದವರು: {sender}',
     until: '{time} ರವರೆಗೆ',
   },

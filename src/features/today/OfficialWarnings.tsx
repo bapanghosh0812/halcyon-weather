@@ -9,8 +9,9 @@ const SAME_DAY = 20 * 3600;
 
 /**
  * Warnings issued by government agencies for this spot (IMD and state
- * disaster authorities through NDMA in India, the NWS in the US), shown above
- * Halcyon's own advisories and exactly as the agency wrote them.
+ * disaster authorities through NDMA in India, the NWS in the US, other national
+ * weather services through the WMO), shown above Halcyon's own advisories and
+ * exactly as the agency wrote them.
  */
 export function OfficialWarnings({ a }: { a: Analysis }) {
   const words = useT();
@@ -42,7 +43,13 @@ export function OfficialWarnings({ a }: { a: Analysis }) {
                 {warning.instruction}
               </p>
             ) : null}
+            {warning.area ? (
+              <p className={styles.instruction} dir="auto">
+                {warning.area}
+              </p>
+            ) : null}
             <p className={styles.meta}>
+              {warning.severity !== 'Unknown' ? <span>{w.levels[warning.severity]}</span> : null}
               <span>{fill(w.issuedBy, { sender: warning.sender })}</span>
               <span>{fill(w.until, { time: until(warning.expires) })}</span>
             </p>

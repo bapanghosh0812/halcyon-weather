@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'অফলাইন। শেষ আপডেট কিছুক্ষণ আগে।',
     updated: '{time} আপডেট হয়েছে।',
     liveFrom: '{station} স্টেশন থেকে লাইভ, {distance} কিমি দূরে।',
+    measuredFrom: '{station} স্টেশনের ({distance} কিমি দূরে) {time} নেওয়া মাপ দিয়ে সংশোধিত।',
     stationQuiet: '{station} স্টেশন এখন রিপোর্ট করছে না (শেষ রিপোর্ট {time}), তাই এটি পূর্বাভাস।',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'সরকারি সতর্কবার্তা',
+    levels: { Extreme: 'চরম', Severe: 'গুরুতর', Moderate: 'মাঝারি', Minor: 'সামান্য' },
     issuedBy: 'জারি করেছে: {sender}',
     until: '{time} পর্যন্ত',
   },

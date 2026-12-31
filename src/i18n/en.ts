@@ -517,6 +517,7 @@ export const en = {
     minutes: '{n} min',
     hours: '{n} h',
     hoursMinutes: '{h} h {m} min',
+    ago: '{duration} ago',
   },
 
   errors: {
@@ -614,6 +615,7 @@ export const en = {
     offlineLongAgo: 'Offline. Last updated a while ago.',
     updated: 'Updated {time}.',
     liveFrom: 'Live from {station} station, {distance} km away.',
+    measuredFrom: 'Adjusted with {station} station, {distance} km away, measured {time}.',
     stationQuiet: '{station} station isn’t reporting right now, last reported {time}, so this is the forecast.',
   },
 
@@ -1771,6 +1773,7 @@ export const en = {
   /** Warnings issued by government agencies (NDMA/IMD in India, the NWS in the US), shown as published. */
   warnings: {
     title: 'Official warnings',
+    levels: { Extreme: 'Extreme', Severe: 'Severe', Moderate: 'Moderate', Minor: 'Minor' },
     issuedBy: 'Issued by {sender}',
     until: 'Until {time}',
   },

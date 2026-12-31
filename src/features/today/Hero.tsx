@@ -1,3 +1,4 @@
+import { FRESH_REPORT_S } from '@/core/insights/observe.ts';
 import { ChevronDown, MapPin, Navigation, Share2 } from 'lucide-react';
 import { SITE_URL } from '@shared/site.ts';
 import { useRef, type PointerEvent } from 'react';
@@ -176,7 +177,12 @@ function LiveLine({ a }: { a: Analysis }) {
     <p className={styles.live} data-state={state} role="status" aria-live="polite">
       {status}
       {a.observation
-        ? ` ${fill(w.liveFrom, { station: stationLabel(a.observation.stationName), distance: num(a.observation.distanceKm) })}`
+        ? // An older report only corrects the forecast, so it is not called live.
+          ` ${fill(nowMs / 1000 - a.observation.observedAt > FRESH_REPORT_S ? w.measuredFrom : w.liveFrom, {
+            station: stationLabel(a.observation.stationName),
+            distance: num(a.observation.distanceKm),
+            time: relativeFromNow(a.observation.observedAt * 1000, nowMs),
+          })}`
         : a.nearestStation
           ? ` ${fill(w.stationQuiet, { station: stationLabel(a.nearestStation.name), time: relativeFromNow(a.nearestStation.observedAt * 1000, nowMs) })}`
           : ''}

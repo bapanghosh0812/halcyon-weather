@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ఆఫ్‌లైన్. చివరి అప్‌డేట్ కొంతసేపటి క్రితం.',
     updated: '{time} అప్‌డేట్ అయింది.',
     liveFrom: '{station} స్టేషన్ నుంచి లైవ్, {distance} కి.మీ దూరంలో.',
+    measuredFrom: '{station} స్టేషన్ ({distance} కి.మీ దూరం) {time} కొలిచిన విలువతో సరిచేశాం.',
     stationQuiet: '{station} స్టేషన్ ప్రస్తుతం నివేదించడం లేదు (చివరి నివేదిక {time}), కాబట్టి ఇది సూచన.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'అధికారిక హెచ్చరికలు',
+    levels: { Extreme: 'అత్యంత తీవ్రం', Severe: 'తీవ్రం', Moderate: 'మధ్యస్థం', Minor: 'స్వల్పం' },
     issuedBy: 'జారీ చేసినది: {sender}',
     until: '{time} వరకు',
   },

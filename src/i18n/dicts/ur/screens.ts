@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'آف لائن۔ کچھ دیر پہلے اپ ڈیٹ ہوا۔',
     updated: 'اپ ڈیٹ {time}۔',
     liveFrom: '{station} اسٹیشن سے لائیو، {distance} کلومیٹر دور۔',
+    measuredFrom: '{station} اسٹیشن ({distance} کلومیٹر دور) کی {time} لی گئی پیمائش سے درست کیا گیا۔',
     stationQuiet: '{station} اسٹیشن ابھی رپورٹ نہیں کر رہا (آخری ریڈنگ {time})، اس لیے یہ پیش گوئی ہے۔',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'سرکاری انتباہات',
+    levels: { Extreme: 'انتہائی شدید', Severe: 'شدید', Moderate: 'درمیانہ', Minor: 'معمولی' },
     issuedBy: 'جاری کنندہ: {sender}',
     until: '{time} تک',
   },

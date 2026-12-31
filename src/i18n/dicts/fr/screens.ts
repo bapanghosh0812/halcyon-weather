@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'Hors ligne. Dernière mise à jour il y a un moment.',
     updated: 'Mis à jour {time}.',
     liveFrom: 'En direct de la station {station}, à {distance} km.',
+    measuredFrom: 'Ajusté avec la station {station}, à {distance} km, mesure prise {time}.',
     stationQuiet: 'La station {station} ne transmet pas en ce moment (dernier relevé {time}), ceci est donc la prévision.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'Alertes officielles',
+    levels: { Extreme: 'Extrême', Severe: 'Sévère', Moderate: 'Modéré', Minor: 'Mineur' },
     issuedBy: 'Émis par {sender}',
     until: 'Valable jusqu’à {time}',
   },

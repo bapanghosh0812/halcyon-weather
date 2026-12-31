@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'Ngoại tuyến. Cập nhật lần cuối đã khá lâu.',
     updated: 'Cập nhật {time}.',
     liveFrom: 'Trực tiếp từ trạm {station}, cách {distance} km.',
+    measuredFrom: 'Đã hiệu chỉnh theo trạm {station}, cách {distance} km, đo {time}.',
     stationQuiet: 'Trạm {station} hiện không báo cáo (lần cuối {time}), nên đây là số liệu dự báo.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'Cảnh báo chính thức',
+    levels: { Extreme: 'Cực kỳ nguy hiểm', Severe: 'Nghiêm trọng', Moderate: 'Trung bình', Minor: 'Nhẹ' },
     issuedBy: 'Ban hành bởi {sender}',
     until: 'Hiệu lực đến {time}',
   },

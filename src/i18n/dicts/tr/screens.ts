@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'Çevrimdışı. Bir süre önce güncellendi.',
     updated: 'Güncellendi: {time}.',
     liveFrom: '{station} istasyonundan canlı, {distance} km uzakta.',
+    measuredFrom: '{distance} km uzaktaki {station} istasyonunun ölçümüyle düzeltildi ({time}).',
     stationQuiet: '{station} istasyonu şu an veri göndermiyor (son veri: {time}), bu yüzden bu bir tahmin.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'Resmî uyarılar',
+    levels: { Extreme: 'Aşırı', Severe: 'Şiddetli', Moderate: 'Orta', Minor: 'Hafif' },
     issuedBy: 'Yayımlayan: {sender}',
     until: 'Bitiş: {time}',
   },

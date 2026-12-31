@@ -495,6 +495,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
     minutes: '{n} മിനിറ്റ്',
     hours: '{n} മണിക്കൂർ',
     hoursMinutes: '{h} മ {m} മിനിറ്റ്',
+    ago: '{duration} മുമ്പ്',
   },
 
   errors: {

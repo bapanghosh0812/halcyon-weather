@@ -13,6 +13,13 @@ export interface Observation {
 }
 
 const MAX_AGE_S = 100 * 60;
+/** A report this young is how it is now; an older one only says how far off the forecast was then. */
+export const FRESH_REPORT_S = 20 * 60;
+/** The station's correction loses weight after that: half of it is left when a report is too old to use. */
+const FADE_S = 2 * (MAX_AGE_S - FRESH_REPORT_S);
+/** Wind turns, and rain stops: the report's direction and weather are trusted only this long. */
+const DIRECTION_VALID_S = 40 * 60;
+const WEATHER_VALID_S = 60 * 60;
 const BLEND_HOURS = 6;
 /** A station this much higher or lower (metres) has other weather: a valley airport says little about the hill town above it. */
 const MAX_HEIGHT_GAP = 300;
@@ -90,22 +97,31 @@ export function atPresent(forecast: Forecast, now: number): Forecast {
 }
 
 /**
- * Anchors the forecast to reality: replaces "now" with the nearest official
- * station measurement and carries the model's error forward into the next
- * hours, fading it out over six hours (a standard nowcasting correction).
+ * Anchors the forecast to reality with the nearest official station. A report
+ * of the last 20 minutes is shown as measured. An older one is not "now": the
+ * forecast's value for now is shown, corrected by how far the forecast was off
+ * at the time of the report, and that correction fades with the report's age.
+ * The error is also carried into the next hours, fading out over six hours (a
+ * standard nowcasting correction).
  */
 export function applyObservation(forecast: Forecast, obs: StationWeather | null, now: number): { forecast: Forecast; observation: Observation | null } {
   if (!obs || now - obs.observedAt > MAX_AGE_S) return { forecast, observation: null };
   if (typeof obs.elevation === 'number' && Math.abs(obs.elevation - forecast.elevation) > MAX_HEIGHT_GAP) return { forecast, observation: null };
 
-  const modelled = modelValueAt(forecast, forecast.hourly.temperature, obs.observedAt) ?? forecast.current.temperature;
-  const bias = Math.max(-6, Math.min(6, obs.temperature - modelled));
   const c = forecast.current;
-  const temperature = obs.temperature;
-  const dewPoint = obs.dewPoint ?? Math.min(temperature, c.dewPoint + bias);
+  const age = Math.max(0, now - obs.observedAt);
+  const fresh = age <= FRESH_REPORT_S;
+  const fade = fresh ? 1 : 1 - (age - FRESH_REPORT_S) / FADE_S;
+  const then = (series: number[], fallback: number) => modelValueAt(forecast, series, obs.observedAt) ?? fallback;
+  /** A measured quantity brought to the present. */
+  const carry = (measured: number | null, series: number[], current: number) => (measured === null ? current : fresh ? measured : current + (measured - then(series, current)) * fade);
+
+  const bias = Math.max(-6, Math.min(6, obs.temperature - then(forecast.hourly.temperature, c.temperature)));
+  const temperature = fresh ? obs.temperature : c.temperature + bias * fade;
+  const dewPoint = Math.min(temperature, obs.dewPoint === null ? c.dewPoint + bias * fade : carry(obs.dewPoint, forecast.hourly.dewPoint, c.dewPoint));
   const humidity = obs.dewPoint !== null ? humidityFrom(temperature, dewPoint) : c.humidity;
-  const windSpeed = obs.windSpeed ?? c.windSpeed;
-  const windGusts = Math.max(obs.windGusts ?? c.windGusts, windSpeed);
+  const windSpeed = Math.max(0, carry(obs.windSpeed, forecast.hourly.windSpeed, c.windSpeed));
+  const windGusts = Math.max((fresh ? obs.windGusts : null) ?? c.windGusts, windSpeed);
   // The forecast's own "feels like" counts the sunshine too; the measurement moves it by what changed.
   const feelsBias = apparentTemperature(temperature, humidity, windSpeed) - apparentTemperature(c.temperature, c.humidity, c.windSpeed);
 
@@ -117,6 +133,7 @@ export function applyObservation(forecast: Forecast, obs: StationWeather | null,
     obs.visibility !== null && obs.visibility < 9000 && modelVisibility !== null && modelVisibility > obs.visibility
       ? Math.max(0.02, obs.visibility / modelVisibility)
       : 1;
+  const visibility = fresh ? (obs.visibility ?? c.visibility) : Math.round(c.visibility * visibilityRatio ** fade);
 
   const hourly = {
     ...forecast.hourly,
@@ -128,9 +145,10 @@ export function applyObservation(forecast: Forecast, obs: StationWeather | null,
     const ahead = (t - now) / 3600;
     if (ahead < -1 || ahead > BLEND_HOURS) return;
     const weight = Math.max(0, 1 - Math.max(0, ahead) / BLEND_HOURS);
-    hourly.temperature[i] = (hourly.temperature[i] ?? 0) + bias * weight;
+    hourly.temperature[i] = (hourly.temperature[i] ?? 0) + bias * fade * weight;
+    // Already measured against what is shown now, so it carries the fading.
     hourly.feelsLike[i] = (hourly.feelsLike[i] ?? 0) + feelsBias * weight;
-    if (visibilityRatio < 1) hourly.visibility[i] = Math.round((hourly.visibility[i] ?? 0) * visibilityRatio ** weight);
+    if (visibilityRatio < 1) hourly.visibility[i] = Math.round((hourly.visibility[i] ?? 0) * visibilityRatio ** (fade * weight));
   });
 
   const corrected: Forecast = {
@@ -142,10 +160,10 @@ export function applyObservation(forecast: Forecast, obs: StationWeather | null,
       humidity,
       windSpeed,
       windGusts,
-      windDirection: obs.windDirection ?? c.windDirection,
-      visibility: obs.visibility ?? c.visibility,
-      pressure: obs.pressure ?? c.pressure,
-      weatherCode: codeFromMetar(obs.conditions) ?? c.weatherCode,
+      windDirection: (age <= DIRECTION_VALID_S ? obs.windDirection : null) ?? c.windDirection,
+      visibility,
+      pressure: carry(obs.pressure, forecast.hourly.pressure, c.pressure),
+      weatherCode: (age <= WEATHER_VALID_S ? codeFromMetar(obs.conditions) : null) ?? c.weatherCode,
       feelsLike: c.feelsLike + feelsBias,
     },
     hourly,
@@ -159,8 +177,10 @@ export function applyObservation(forecast: Forecast, obs: StationWeather | null,
   });
   if (today >= 0) {
     const daily = { ...corrected.daily, tempMax: [...corrected.daily.tempMax], tempMin: [...corrected.daily.tempMin] };
-    daily.tempMax[today] = Math.max(daily.tempMax[today] ?? temperature, temperature);
-    daily.tempMin[today] = Math.min(daily.tempMin[today] ?? temperature, temperature);
+    // What was measured today belongs in today's range, even when it is not the temperature now.
+    const seen = obs.observedAt >= (daily.time[today] as number) ? [temperature, obs.temperature] : [temperature];
+    daily.tempMax[today] = Math.max(daily.tempMax[today] ?? temperature, ...seen);
+    daily.tempMin[today] = Math.min(daily.tempMin[today] ?? temperature, ...seen);
     corrected.daily = daily;
   }
 

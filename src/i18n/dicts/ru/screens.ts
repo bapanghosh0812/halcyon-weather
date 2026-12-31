@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'Нет сети. Обновлено довольно давно.',
     updated: 'Обновлено {time}.',
     liveFrom: 'В реальном времени со станции {station}, {distance} км отсюда.',
+    measuredFrom: 'Уточнено по станции {station} ({distance} км), измерено {time}.',
     stationQuiet: 'Станция {station} сейчас не передаёт данные (последние — {time}), поэтому здесь прогноз.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'Официальные предупреждения',
+    levels: { Extreme: 'Чрезвычайный', Severe: 'Серьёзный', Moderate: 'Умеренный', Minor: 'Незначительный' },
     issuedBy: 'Источник: {sender}',
     until: 'Действует до {time}',
   },

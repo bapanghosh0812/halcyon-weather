@@ -495,6 +495,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
     minutes: '{n} Min.',
     hours: '{n} Std.',
     hoursMinutes: '{h} Std. {m} Min.',
+    ago: 'vor {duration}',
   },
 
   errors: {

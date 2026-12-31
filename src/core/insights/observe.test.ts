@@ -46,3 +46,34 @@ describe('a station’s measurement', () => {
     expect(applyObservation(forecast, station({ observedAt: time }), time).observation).not.toBeNull();
   });
 });
+
+describe('the age of a report', () => {
+  const forecast = makeForecast();
+  const c = forecast.current;
+  const series = forecast.hourly.temperature;
+  const modelAt = (t: number) => {
+    const i = forecast.hourly.time.findIndex((h) => h > t) - 1;
+    const t0 = forecast.hourly.time[i] as number;
+    return (series[i] as number) + ((t - t0) / 3600) * ((series[i + 1] as number) - (series[i] as number));
+  };
+
+  it('under 20 minutes is shown as measured', () => {
+    const seen = applyObservation(forecast, station({ observedAt: c.time - 15 * 60, temperature: 23, windSpeed: 20, pressure: 1001 }), c.time);
+    expect(seen.forecast.current).toMatchObject({ temperature: 23, windSpeed: 20, pressure: 1001 });
+  });
+
+  it('older corrects the forecast for now, less the older it is, instead of being shown', () => {
+    const at = c.time - 98 * 60;
+    const measured = modelAt(at) + 3;
+    const seen = applyObservation(forecast, station({ observedAt: at, temperature: measured }), c.time);
+    expect(seen.forecast.current.temperature).toBeCloseTo(c.temperature + 3 * (1 - 78 / 160), 5);
+    expect(seen.forecast.current.temperature).not.toBeCloseTo(measured, 1);
+    expect(seen.observation?.bias).toBeCloseTo(3, 5);
+  });
+
+  it('keeps an old report’s weather and wind direction out of "now"', () => {
+    const seen = applyObservation(forecast, station({ observedAt: c.time - 90 * 60, conditions: '+RA', windDirection: 200 }), c.time);
+    expect(seen.forecast.current.weatherCode).toBe(c.weatherCode);
+    expect(seen.forecast.current.windDirection).toBe(c.windDirection);
+  });
+});

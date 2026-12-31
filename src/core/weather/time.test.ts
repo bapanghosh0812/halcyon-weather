@@ -1,3 +1,4 @@
+import { relativeFromNow } from './time.ts';
 import { describe, expect, it } from 'vitest';
 import { createClock } from './time.ts';
 import { inLanguage } from '@/i18n/active.ts';
@@ -17,5 +18,16 @@ describe('clock', () => {
         expect(clock.hourOfDay(t)).toBe(14);
       }
     });
+  });
+});
+
+describe('the age of a reading', () => {
+  it('is exact between one and three hours', () => {
+    const at = (minutes: number) => relativeFromNow(0, minutes * 60_000);
+    expect(at(90)).toBe('1 h 30 min ago');
+    expect(at(96)).toBe('1 h 36 min ago');
+    expect(at(120)).toBe('2 h ago');
+    expect(at(179)).toBe('2 h 59 min ago');
+    expect(at(200)).not.toContain('min');
   });
 });

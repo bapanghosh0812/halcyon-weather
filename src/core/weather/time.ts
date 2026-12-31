@@ -91,11 +91,15 @@ function relative(value: number, unit: Intl.RelativeTimeFormatUnit): string {
   }
 }
 
-/** "5 min ago", "2 hr. ago" style label for freshness indicators, in the active language. */
+/**
+ * "5 min ago", "1 h 36 min ago" or "4 hr. ago" for freshness, in the active language. Between one and three
+ * hours the minutes matter: a reading 90 minutes old must not be called two hours old.
+ */
 export function relativeFromNow(ms: number, now = Date.now()): string {
   const diff = Math.round((now - ms) / 60000);
   if (diff < 1) return t().time.justNow;
   if (diff < 60) return relative(-diff, 'minute');
+  if (diff < 180) return fill(t().time.ago, { duration: formatDuration(diff * 60) });
   const hours = Math.round(diff / 60);
   if (hours < 24) return relative(-hours, 'hour');
   return relative(-Math.round(hours / 24), 'day');

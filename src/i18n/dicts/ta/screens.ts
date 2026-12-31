@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ஆஃப்லைன். கடைசியாகப் புதுப்பித்தது சிறிது நேரம் முன்பு.',
     updated: '{time} புதுப்பிக்கப்பட்டது.',
     liveFrom: '{station} நிலையத்திலிருந்து நேரடி, {distance} கிமீ தொலைவில்.',
+    measuredFrom: '{station} நிலையத்தில் ({distance} கி.மீ தொலைவு) {time} அளந்ததைக் கொண்டு திருத்தப்பட்டது.',
     stationQuiet: '{station} நிலையம் இப்போது அறிக்கை அனுப்பவில்லை (கடைசி அறிக்கை {time}), எனவே இது முன்னறிவிப்பு.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'அதிகாரப்பூர்வ எச்சரிக்கைகள்',
+    levels: { Extreme: 'மிகத் தீவிரம்', Severe: 'தீவிரம்', Moderate: 'மிதமானது', Minor: 'சிறியது' },
     issuedBy: 'வெளியிட்டது: {sender}',
     until: '{time} வரை',
   },

@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'آفلاین. مدتی پیش به‌روز شده.',
     updated: 'به‌روزرسانی: {time}.',
     liveFrom: 'زنده از ایستگاه {station}، در فاصله {distance} کیلومتری.',
+    measuredFrom: 'با اندازه‌گیری ایستگاه {station} در {distance} کیلومتری ({time}) اصلاح شده است.',
     stationQuiet: 'ایستگاه {station} اکنون گزارش نمی‌دهد (آخرین داده {time})، پس این پیش‌بینی است.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'هشدارهای رسمی',
+    levels: { Extreme: 'بسیار شدید', Severe: 'شدید', Moderate: 'متوسط', Minor: 'خفیف' },
     issuedBy: 'صادرکننده: {sender}',
     until: 'معتبر تا {time}',
   },

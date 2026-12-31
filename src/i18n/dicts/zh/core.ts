@@ -464,6 +464,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
     minutes: '{n}分钟',
     hours: '{n}小时',
     hoursMinutes: '{h}小时{m}分钟',
+    ago: '{duration}前',
   },
 
   errors: {

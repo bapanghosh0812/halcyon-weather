@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: '离线。上次更新已是一段时间前。',
     updated: '{time}更新。',
     liveFrom: '实时数据来自{distance}公里外的{station}站。',
+    measuredFrom: '已根据{distance}公里外的{station}站{time}的实测值修正。',
     stationQuiet: '{station}站目前没有报告（上次报告于{time}），因此显示的是预报。',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: '官方预警',
+    levels: { Extreme: '特别严重', Severe: '严重', Moderate: '中等', Minor: '轻微' },
     issuedBy: '发布机构：{sender}',
     until: '有效至{time}',
   },

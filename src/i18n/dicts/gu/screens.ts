@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ઑફલાઇન. છેલ્લું અપડેટ થોડા સમય પહેલાં.',
     updated: '{time} અપડેટ થયું.',
     liveFrom: '{station} સ્ટેશન પરથી લાઇવ, {distance} કિમી દૂર.',
+    measuredFrom: '{station} સ્ટેશન ({distance} કિમી દૂર) ના {time} લેવાયેલા માપથી સુધારેલું.',
     stationQuiet: '{station} સ્ટેશન અત્યારે અહેવાલ નથી આપતું, છેલ્લો અહેવાલ {time}, તેથી આ આગાહી છે.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'સત્તાવાર ચેતવણીઓ',
+    levels: { Extreme: 'અત્યંત ગંભીર', Severe: 'ગંભીર', Moderate: 'મધ્યમ', Minor: 'હળવું' },
     issuedBy: 'જારી કરનાર: {sender}',
     until: '{time} સુધી',
   },

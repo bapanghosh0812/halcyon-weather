@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'Немає мережі. Оновлено досить давно.',
     updated: 'Оновлено {time}.',
     liveFrom: 'У реальному часі зі станції {station}, {distance} км звідси.',
+    measuredFrom: 'Уточнено за станцією {station} ({distance} км), виміряно {time}.',
     stationQuiet: 'Станція {station} зараз не передає дані (останні — {time}), тому тут прогноз.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'Офіційні попередження',
+    levels: { Extreme: 'Надзвичайний', Severe: 'Серйозний', Moderate: 'Помірний', Minor: 'Незначний' },
     issuedBy: 'Джерело: {sender}',
     until: 'Діє до {time}',
   },

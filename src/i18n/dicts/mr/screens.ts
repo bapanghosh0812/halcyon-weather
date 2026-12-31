@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ऑफलाइन. शेवटचे अपडेट काही वेळापूर्वी.',
     updated: '{time} अपडेट झाले.',
     liveFrom: '{station} स्थानकावरून लाइव्ह, {distance} किमी अंतरावर.',
+    measuredFrom: '{station} स्टेशनच्या ({distance} किमी दूर) {time} घेतलेल्या मोजमापाने सुधारलेले.',
     stationQuiet: '{station} स्थानक सध्या अहवाल देत नाही (शेवटचा अहवाल {time}), म्हणून हा अंदाज आहे.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'अधिकृत इशारे',
+    levels: { Extreme: 'अत्यंत तीव्र', Severe: 'तीव्र', Moderate: 'मध्यम', Minor: 'सौम्य' },
     issuedBy: 'जारी करणारे: {sender}',
     until: '{time} पर्यंत',
   },

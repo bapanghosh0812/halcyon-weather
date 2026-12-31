@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ഓഫ്‌ലൈൻ. കുറച്ചുമുമ്പാണ് അവസാനം പുതുക്കിയത്.',
     updated: '{time} പുതുക്കി.',
     liveFrom: 'തത്സമയം: {station} സ്റ്റേഷൻ, {distance} കി.മീ അകലെ.',
+    measuredFrom: '{station} സ്റ്റേഷനിൽ ({distance} കി.മീ അകലെ) {time} അളന്നതുപ്രകാരം തിരുത്തിയത്.',
     stationQuiet: '{station} സ്റ്റേഷൻ ഇപ്പോൾ റിപ്പോർട്ട് ചെയ്യുന്നില്ല, അവസാന റിപ്പോർട്ട് {time}, അതിനാൽ ഇത് പ്രവചനമാണ്.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'ഔദ്യോഗിക മുന്നറിയിപ്പുകൾ',
+    levels: { Extreme: 'അതീവ ഗുരുതരം', Severe: 'ഗുരുതരം', Moderate: 'മിതമായത്', Minor: 'നേരിയത്' },
     issuedBy: 'പുറപ്പെടുവിച്ചത്: {sender}',
     until: '{time} വരെ',
   },

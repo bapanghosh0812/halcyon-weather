@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ଅଫଲାଇନ। ଶେଷ ଅପଡେଟ କିଛି ସମୟ ପୂର୍ବରୁ।',
     updated: '{time} ଅପଡେଟ ହେଲା।',
     liveFrom: '{station} ଷ୍ଟେସନରୁ ଲାଇଭ, {distance} କିମି ଦୂର।',
+    measuredFrom: '{station} ଷ୍ଟେସନ ({distance} କିମି ଦୂର) ର {time} ନିଆଯାଇଥିବା ମାପରେ ସଂଶୋଧିତ।',
     stationQuiet: '{station} ଷ୍ଟେସନ ଏବେ ରିପୋର୍ଟ କରୁନାହିଁ, ଶେଷ ରିପୋର୍ଟ {time}, ତେଣୁ ଏହା ପୂର୍ବାନୁମାନ।',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'ସରକାରୀ ଚେତାବନୀ',
+    levels: { Extreme: 'ଅତ୍ୟନ୍ତ ଗୁରୁତର', Severe: 'ଗୁରୁତର', Moderate: 'ମଧ୍ୟମ', Minor: 'ସାମାନ୍ୟ' },
     issuedBy: 'ଜାରି କରିଛନ୍ତି: {sender}',
     until: '{time} ପର୍ଯ୍ୟନ୍ତ',
   },

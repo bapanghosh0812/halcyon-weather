@@ -318,6 +318,7 @@ const MORE_SOURCES: [name: string, href: string][] = [
   ['CRU, University of East Anglia', 'https://crudata.uea.ac.uk/cru/data/hrg/tmc/'],
   ['NDMA SACHET', 'https://sachet.ndma.gov.in/'],
   ['US National Weather Service', 'https://www.weather.gov/'],
+  ['WMO Severe Weather Information Centre', 'https://severeweather.wmo.int/'],
 ];
 
 export function SettingsScreen() {

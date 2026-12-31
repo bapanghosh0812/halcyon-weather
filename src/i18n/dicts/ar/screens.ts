@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'غير متصل. آخر تحديث منذ مدة.',
     updated: 'آخر تحديث {time}.',
     liveFrom: 'مباشر من محطة {station}، على بُعد {distance} كم.',
+    measuredFrom: 'مُعدَّل بقياس محطة {station} على بُعد {distance} كم، أُخذ {time}.',
     stationQuiet: 'محطة {station} لا تبث الآن (آخر قراءة {time})، لذا هذه هي التوقعات.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'تحذيرات رسمية',
+    levels: { Extreme: 'شديد للغاية', Severe: 'شديد', Moderate: 'متوسط', Minor: 'طفيف' },
     issuedBy: 'صادر عن {sender}',
     until: 'سارٍ حتى {time}',
   },

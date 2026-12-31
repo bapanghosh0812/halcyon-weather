@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: '오프라인. 마지막 업데이트 후 꽤 지났어요.',
     updated: '{time} 업데이트.',
     liveFrom: '{distance} km 떨어진 {station} 관측소의 실시간 데이터.',
+    measuredFrom: '{distance}km 떨어진 {station} 관측소의 {time} 측정값으로 보정했습니다.',
     stationQuiet: '{station} 관측소가 지금은 보고하지 않아(마지막 보고 {time}) 예보를 보여 드려요.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: '공식 특보',
+    levels: { Extreme: '극심', Severe: '심각', Moderate: '보통', Minor: '경미' },
     issuedBy: '발표: {sender}',
     until: '{time}까지',
   },

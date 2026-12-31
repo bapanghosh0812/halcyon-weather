@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'ออฟไลน์ อัปเดตล่าสุดเมื่อนานมาแล้ว',
     updated: 'อัปเดตเมื่อ {time}',
     liveFrom: 'ข้อมูลสดจากสถานี {station} ห่างออกไป {distance} กม.',
+    measuredFrom: 'ปรับตามสถานี {station} ห่าง {distance} กม. ตรวจวัดเมื่อ {time}',
     stationQuiet: 'สถานี {station} ยังไม่รายงานตอนนี้ (รายงานล่าสุด {time}) จึงแสดงค่าพยากรณ์แทน',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'คำเตือนอย่างเป็นทางการ',
+    levels: { Extreme: 'รุนแรงมาก', Severe: 'รุนแรง', Moderate: 'ปานกลาง', Minor: 'เล็กน้อย' },
     issuedBy: 'ออกโดย {sender}',
     until: 'มีผลถึง {time}',
   },

@@ -79,6 +79,7 @@ export const screens: Pick<
     offlineLongAgo: 'Offline. Terakhir diperbarui beberapa waktu lalu.',
     updated: 'Diperbarui {time}.',
     liveFrom: 'Langsung dari stasiun {station}, {distance} km jauhnya.',
+    measuredFrom: 'Disesuaikan dengan stasiun {station}, {distance} km, diukur {time}.',
     stationQuiet: 'Stasiun {station} sedang tidak melapor (data terakhir {time}), jadi ini adalah prakiraan.',
   },
 
@@ -390,6 +391,7 @@ export const screens: Pick<
 
   warnings: {
     title: 'Peringatan resmi',
+    levels: { Extreme: 'Ekstrem', Severe: 'Parah', Moderate: 'Sedang', Minor: 'Ringan' },
     issuedBy: 'Dikeluarkan oleh {sender}',
     until: 'Berlaku hingga {time}',
   },
