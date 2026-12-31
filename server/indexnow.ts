@@ -9,7 +9,7 @@ const BATCH = 10_000;
 /** Addresses sent by the daily run. Bing asks sites not to send big batches, so this stays modest. */
 export const DAILY_BATCH = 2_000;
 /** The first day of the current round (UTC): set it to the day of a release that changes the pages. */
-export const FIRST_DAY = Math.floor(Date.UTC(2027, 0, 2) / 86_400_000);
+export const FIRST_DAY = Math.floor(Date.UTC(2027, 0, 1) / 86_400_000);
 
 /**
  * The day's share of the pages: each is announced once after a release that
