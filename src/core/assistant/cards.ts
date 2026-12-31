@@ -41,7 +41,7 @@ const TOPICS: Partial<Record<Intent, Topic>> = {
   wind: 'wind', uv: 'uv', weekend: 'week', week: 'week', air: 'air',
 };
 
-const SHOWN = 8;
+const SHOWN = 7;
 
 /** Every so many hours, so that a stretch of any length fits the card. */
 const thinned = (hours: readonly HourPoint[]): HourPoint[] => {

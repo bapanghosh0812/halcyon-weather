@@ -99,6 +99,7 @@ export function PlacesScreen() {
       key={place.id}
       place={place}
       snapshot={snapshotOf(place)}
+      failed={snapshots.isError}
       warning={warningOf(place)}
       active={activeId === place.id}
       editing={editing}

@@ -49,7 +49,8 @@ export function hourSeries(a: Analysis, stretch: readonly HourPoint[], measure: 
         min: 0,
         max: 100,
         color: 'var(--rain)',
-        scale: { top: percent(100), bottom: percent(0) },
+        // The bars stand on nought; a word there would lie across them.
+        scale: { top: percent(100), bottom: '' },
         summary: chance >= WET ? fill(w.rainHighest, { percent: Math.round(chance), time: points[peak]?.when ?? '' }) : words.tiles.rainNone,
       };
     }
@@ -63,7 +64,7 @@ export function hourSeries(a: Analysis, stretch: readonly HourPoint[], measure: 
       const points = build((h) => h.uvIndex, (h) => String(Math.round(h.uvIndex)), undefined, undefined, (h) => uvColor(h.uvIndex));
       const peak = top(points);
       const max = Math.max(6, highest((h) => h.uvIndex));
-      return { points, peak, kind: 'bars', min: 0, max, scale: { top: String(Math.round(max)), bottom: '0' }, summary: fill(w.uvPeaks, { uv: Math.round(points[peak]?.value ?? 0), time: points[peak]?.when ?? '' }) };
+      return { points, peak, kind: 'bars', min: 0, max, scale: { top: String(Math.round(max)), bottom: '' }, summary: fill(w.uvPeaks, { uv: Math.round(points[peak]?.value ?? 0), time: points[peak]?.when ?? '' }) };
     }
     case 'humidity': {
       const points = build((h) => h.humidity, (h) => percent(h.humidity), (h) => fill(words.tiles.dewPoint, { temp: a.fmt.temp(h.dewPoint) }));

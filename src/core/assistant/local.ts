@@ -1,3 +1,4 @@
+import { mainPollutant } from '../insights/pollutant.ts';
 import { capitalise, fill, inSentence, joinSentences, listOf, num, shortList, t } from '../../i18n/active.ts';
 import { spanReason, spanTiming, type ActivityId } from '../insights/activities.ts';
 import type { Analysis } from '../insights/analyze.ts';
@@ -467,7 +468,7 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
           text = w.airNone;
           break;
         }
-        const pollutant = a.aqi.dominant ?? a.dominant?.label ?? null;
+        const pollutant = mainPollutant(a);
         const vars = { label: inSentence(a.aqi.label), scale: a.aqi.scaleName, value: a.aqi.value, advice: a.aqi.advice, source: aqiSourceLine(a.aqi) };
         text = pollutant ? fill(w.airDominant, { ...vars, pollutant }) : fill(w.air, vars);
         break;

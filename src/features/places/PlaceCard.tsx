@@ -22,13 +22,14 @@ const COVER = { clear: 4, partly: 45 } as const;
 /** The sky a place has this minute, in the deep colours that carry white words in both themes. */
 function skyOf(place: Place, snapshot: PlaceSnapshot | undefined, now: number): { style: CSSProperties; paint: string; disc: 'sun' | 'moon' | null } {
   const altitude = sunAltitude(now, place.latitude, place.longitude);
-  const kind = snapshot ? conditionKind(snapshot.weatherCode) : 'partly';
+  const kind = snapshot ? conditionKind(snapshot.weatherCode) : 'clear';
   const cloudCover = kind in COVER ? COVER[kind as keyof typeof COVER] : 95;
   const { top, mid, horizon } = computeSky({ sunAltitude: altitude, sunAzimuth: 180, cloudCover, kind, moonIllumination: 0.5, theme: 'night' });
   const clear = kind === 'clear' || kind === 'partly';
   return {
     style: { ['--top' as string]: top, ['--mid' as string]: mid, ['--low' as string]: horizon },
-    paint: altitude < -8 && clear ? `${kind} dark` : kind,
+    // Before its weather is known a place shows only the hour: no clouds it may not have.
+    paint: snapshot ? (altitude < -8 && clear ? `${kind} dark` : kind) : '',
     disc: clear && snapshot ? (altitude > -1 ? 'sun' : 'moon') : null,
   };
 }
@@ -36,6 +37,8 @@ function skyOf(place: Place, snapshot: PlaceSnapshot | undefined, now: number): 
 interface PlaceCardProps {
   place: Place;
   snapshot: PlaceSnapshot | undefined;
+  /** Its weather could not be fetched. */
+  failed: boolean;
   /** The gravest warning in force or on its way. */
   warning: { level: AlertLevel; title: string; lang?: string | undefined } | null;
   active: boolean;
@@ -49,7 +52,7 @@ interface PlaceCardProps {
   onRemove: () => void;
 }
 
-export function PlaceCard({ place, snapshot, warning, active, editing, first, last, onOpen, onHold, onMove, onRemove }: PlaceCardProps) {
+export function PlaceCard({ place, snapshot, failed, warning, active, editing, first, last, onOpen, onHold, onMove, onRemove }: PlaceCardProps) {
   const units = usePrefs((s) => s.units);
   const now = useNow();
   const haptic = useHaptics();
@@ -85,7 +88,7 @@ export function PlaceCard({ place, snapshot, warning, active, editing, first, la
             {shortList([isGps ? w.current : null, place.region === place.name ? null : place.region, place.country])}
           </span>
         </span>
-        {editing ? null : snapshot ? <span className={styles.temp}>{temp(snapshot.temperature)}</span> : <Skeleton width={58} height={38} radius={10} />}
+        {editing ? null : snapshot ? <span className={styles.temp}>{temp(snapshot.temperature)}</span> : failed ? <span className={styles.temp}>–</span> : <Skeleton width={58} height={38} radius={10} />}
       </span>
       {editing ? null : (
         <span className={styles.bottom}>

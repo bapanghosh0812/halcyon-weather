@@ -8,7 +8,8 @@ import { DetailHead, DetailMeaning, DetailSection, DayRows } from '@/ui/Detail.t
 import { ScrubChart } from '@/ui/ScrubChart.tsx';
 import { AirScale } from './AirScale.tsx';
 import styles from './Air.module.css';
-import { airSummary, mainPollutant } from './airWords.ts';
+import { mainPollutant } from '@/core/insights/pollutant.ts';
+import { airSummary } from './airWords.ts';
 import { moment } from './details.ts';
 
 /** Everything behind the air card: the hours and days ahead, where the number comes from, and what is in the air. */
