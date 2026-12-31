@@ -147,6 +147,7 @@ export const nl: PageDict = {
   tomorrowWord: 'morgen',
 
   hourly: 'Verwachting per uur',
+  tomorrowTitle: 'Het weer morgen in {city}',
   daily: '14-daagse verwachting voor {city}',
   thTime: 'Tijd',
   thCond: 'Weer',

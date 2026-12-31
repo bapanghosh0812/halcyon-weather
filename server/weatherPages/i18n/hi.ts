@@ -18,7 +18,7 @@ export const hi: PageDict = {
   title: '{city} का मौसम आज: {temp}, {cond} | लाइव पूर्वानुमान और AQI',
   description: '{city}, {place} का लाइव मौसम: {temp}, {cond}। अधिकतम {high}, न्यूनतम {low}, बारिश की संभावना {chance}।{air} घंटेवार और 14 दिन का पूर्वानुमान, क्या पहनें और टहलने का सबसे अच्छा समय।',
   descAir: ' वायु गुणवत्ता: {label} ({value})।',
-  h1: '{city} का मौसम आज',
+  h1: '{city} में आज का मौसम',
   updated: '{place}। अपडेट: {time} (स्थानीय समय)।',
   feels: '{feels} जैसा महसूस, नमी {humidity}, हवा {wind}।',
   range: 'आज अधिकतम {high}, न्यूनतम {low}, बारिश की संभावना {chance}।',
@@ -147,6 +147,7 @@ export const hi: PageDict = {
   tomorrowWord: 'कल',
 
   hourly: 'घंटेवार पूर्वानुमान',
+  tomorrowTitle: '{city} में कल का मौसम',
   daily: '{city} का 14 दिन का पूर्वानुमान',
   thTime: 'समय',
   thCond: 'मौसम',

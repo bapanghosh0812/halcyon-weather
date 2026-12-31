@@ -18,7 +18,7 @@ export const fa: PageDict = {
   title: 'آب‌وهوای {city} امروز: {temp}، {cond} | پیش‌بینی زنده و کیفیت هوا',
   description: 'آب‌وهوای الان {city}، {place}: {temp}، {cond}. بیشینه {high}، کمینه {low}، احتمال بارش {chance}.{air} پیش‌بینی ساعتی و 14 روزه، چه بپوشیم و بهترین زمان پیاده‌روی.',
   descAir: ' کیفیت هوا: {label} ({value}).',
-  h1: 'آب‌وهوای {city} امروز',
+  h1: 'هواشناسی {city} امروز',
   updated: '{place}. آخرین به‌روزرسانی: {time} به وقت محلی.',
   feels: 'دمای احساسی {feels}، رطوبت {humidity}، باد {wind}.',
   range: 'بیشینه {high}، کمینه {low}، احتمال بارش امروز {chance}.',
@@ -147,6 +147,7 @@ export const fa: PageDict = {
   tomorrowWord: 'فردا',
 
   hourly: 'پیش‌بینی ساعتی',
+  tomorrowTitle: 'هواشناسی {city} فردا',
   daily: 'پیش‌بینی 14 روزه {city}',
   thTime: 'زمان',
   thCond: 'وضعیت',

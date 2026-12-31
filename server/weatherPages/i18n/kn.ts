@@ -149,6 +149,7 @@ export const kn: PageDict = {
   tomorrowWord: 'ನಾಳೆ',
 
   hourly: 'ಗಂಟೆವಾರು ಮುನ್ಸೂಚನೆ',
+  tomorrowTitle: '{city}ನ ನಾಳೆಯ ಹವಾಮಾನ',
   daily: '{city} — 14 ದಿನಗಳ ಮುನ್ಸೂಚನೆ',
   thTime: 'ಸಮಯ',
   thCond: 'ಹವಾಮಾನ',

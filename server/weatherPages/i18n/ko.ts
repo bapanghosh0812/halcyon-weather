@@ -149,6 +149,7 @@ export const ko: PageDict = {
   tomorrowWord: '내일',
 
   hourly: '시간별 예보',
+  tomorrowTitle: '{city} 내일 날씨',
   daily: '{city} 14일 예보',
   thTime: '시간',
   thCond: '날씨',

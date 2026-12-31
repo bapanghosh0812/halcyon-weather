@@ -115,7 +115,7 @@ export function renderMonth(city: City, lang: Lang, index: number, site: string)
   const air = [m.humidity >= 75 && m.high >= 26 ? w.sticky : '', m.humidity <= 40 ? w.dryAir : ''].filter(Boolean).map((s) => fill(s, { humidity: fmt.percent(m.humidity) }));
   const swing = m.high - m.low >= 12 ? fill(w.swing, { delta: fmt.tempDelta(m.high - m.low) }) : '';
   const best = climate.best.map((x) => monthName(lang, x.index));
-  const verdict = climate.best.some((x) => x.index === index) ? fill(w.bestYes, vars) : best.length ? fill(w.bestNo, { months: fmt.list(best) }) : fill(w.bestNone, { best: monthName(lang, climate.nearest.index) });
+  const verdict = climate.best.some((x) => x.index === index) ? fill(w.bestYes, vars) : !best.length && m.rain < 50 && m.high >= 24 && m.high <= 34 ? fill(w.bestWarm, vars) : best.length ? fill(w.bestNo, { months: fmt.list(best) }) : fill(w.bestNone, { best: monthName(lang, climate.nearest.index) });
 
   const body = `
 <nav class="crumbs" aria-label="${esc(t.byCity)}">${crumbs.map(([text, href]) => `<a href="${esc(href)}">${esc(text)}</a> <span aria-hidden="true">›</span> `).join('')}<span aria-current="page">${esc(month)}</span></nav>

@@ -149,6 +149,7 @@ export const mr: PageDict = {
   tomorrowWord: 'उद्या',
 
   hourly: 'तासागणिक अंदाज',
+  tomorrowTitle: '{city} येथील उद्याचे हवामान',
   daily: '{city} — 14 दिवसांचा अंदाज',
   thTime: 'वेळ',
   thCond: 'हवामान',

@@ -149,6 +149,7 @@ export const uk: PageDict = {
   tomorrowWord: 'завтра',
 
   hourly: 'Погодинний прогноз',
+  tomorrowTitle: 'Погода на завтра: {city}',
   daily: 'Прогноз на 14 днів: {city}',
   thTime: 'Час',
   thCond: 'Погода',

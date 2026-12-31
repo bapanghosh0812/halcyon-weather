@@ -147,6 +147,7 @@ export const ar: PageDict = {
   tomorrowWord: 'غدًا',
 
   hourly: 'التوقعات كل ساعة',
+  tomorrowTitle: 'طقس {city} غدًا',
   daily: 'توقعات 14 يومًا في {city}',
   thTime: 'الوقت',
   thCond: 'الحالة',

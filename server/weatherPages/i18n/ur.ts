@@ -147,6 +147,7 @@ export const ur: PageDict = {
   tomorrowWord: 'کل',
 
   hourly: 'گھنٹہ وار پیش گوئی',
+  tomorrowTitle: '{city} میں کل کا موسم',
   daily: '{city} کی 14 دن کی پیش گوئی',
   thTime: 'وقت',
   thCond: 'موسم',

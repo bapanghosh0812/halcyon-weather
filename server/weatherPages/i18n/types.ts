@@ -158,6 +158,7 @@ export interface PageDict {
 
   /* Forecast tables and the sun */
   hourly: string;
+  tomorrowTitle: string;
   daily: string;
   thTime: string;
   thCond: string;

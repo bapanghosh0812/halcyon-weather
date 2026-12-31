@@ -149,6 +149,7 @@ export const te: PageDict = {
   tomorrowWord: 'రేపు',
 
   hourly: 'గంటవారీ సూచన',
+  tomorrowTitle: '{city}లో రేపటి వాతావరణం',
   daily: '{city} — 14 రోజుల సూచన',
   thTime: 'సమయం',
   thCond: 'వాతావరణం',

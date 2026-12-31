@@ -148,6 +148,7 @@ export const zh: PageDict = {
   tomorrowWord: '明天',
 
   hourly: '逐小时预报',
+  tomorrowTitle: '{city}明天天气',
   daily: '{city} 14 天预报',
   thTime: '时间',
   thCond: '天气',

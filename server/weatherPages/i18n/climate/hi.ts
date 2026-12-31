@@ -1,7 +1,7 @@
 import type { ClimateDict } from './types.ts';
 
 export const hi: ClimateDict = {
-  title: '{city} का मौसम आज, 14 दिन का पूर्वानुमान और AQI',
+  title: '{city} में आज का मौसम, कल और 14 दिन का पूर्वानुमान',
   description: '{city}, {place} का लाइव मौसम: घंटेवार और 14 दिन का पूर्वानुमान, बारिश और वायु गुणवत्ता। सबसे गर्म महीना {hot} ({high}), सबसे ठंडा {cold} ({low})।',
   airTitle: '{city} AQI आज: वायु प्रदूषण और पूर्वानुमान',
   airDescription: '{city}, {place} का लाइव AQI: अभी हवा में PM2.5 और PM10 कितना है, अगले दिनों का पूर्वानुमान और हवा सबसे साफ़ कब रहेगी।',

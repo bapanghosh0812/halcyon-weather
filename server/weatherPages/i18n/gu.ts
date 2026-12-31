@@ -147,6 +147,7 @@ export const gu: PageDict = {
   tomorrowWord: 'આવતીકાલે',
 
   hourly: 'કલાકવાર આગાહી',
+  tomorrowTitle: '{city}નું આવતીકાલનું હવામાન',
   daily: '{city}ની 14 દિવસની આગાહી',
   thTime: 'સમય',
   thCond: 'હવામાન',

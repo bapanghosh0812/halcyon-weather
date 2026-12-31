@@ -235,6 +235,14 @@ export function nowSection(ctx: Ctx): string {
 </section>`;
 }
 
+/** Tomorrow in a line, under the words people search with. */
+function tomorrowSection({ t, fmt, c, name }: Ctx): string {
+  const d = c.days[1];
+  if (!d) return '';
+  return `<section aria-labelledby="tomorrow"><h2 id="tomorrow">${esc(fill(t.tomorrowTitle, { city: name }))}</h2>
+<p class="lead">${esc(condition(t, d.code, true))} · <bdi dir="ltr">${esc(fmt.temp(d.max))} / ${esc(fmt.temp(d.min))}</bdi> · ${esc(t.thRain)} ${esc(fmt.percent(d.rain))}</p></section>`;
+}
+
 /** Everything live on a town's weather page. */
 export function liveWeather(ctx: Ctx): string {
   const { t, fmt, c, name } = ctx;
@@ -251,6 +259,7 @@ export function liveWeather(ctx: Ctx): string {
   return `${updated(ctx)}
 ${nowSection(ctx)}
 <p class="lead">${esc(rainSentence(ctx))}</p>
+${tomorrowSection(ctx)}
 <section aria-labelledby="hourly"><h2 id="hourly">${esc(t.hourly)}</h2>
 <ol class="hours" tabindex="0" aria-labelledby="hourly">${c.hours
     .map(

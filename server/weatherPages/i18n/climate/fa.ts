@@ -1,7 +1,7 @@
 import type { ClimateDict } from './types.ts';
 
 export const fa: ClimateDict = {
-  title: 'آب‌وهوای {city} امروز، پیش‌بینی 14 روزه و کیفیت هوا',
+  title: 'هواشناسی {city} امروز و فردا، پیش‌بینی 14 روزه',
   description: 'هواشناسی {city}، {place}: آب‌وهوای زنده، پیش‌بینی ساعتی و 14 روزه، بارش و کیفیت هوا. گرم‌ترین ماه {hot} ({high})، سردترین {cold} ({low}).',
   airTitle: 'کیفیت هوای {city} امروز: شاخص آلودگی هوا (AQI) و پیش‌بینی',
   airDescription: 'شاخص زنده کیفیت هوا (AQI) در {city}، {place}: میزان PM2.5 و PM10 در این لحظه، پیش‌بینی روزهای آینده و ساعت‌هایی که هوا پاک‌تر است.',

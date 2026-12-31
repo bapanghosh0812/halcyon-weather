@@ -149,6 +149,7 @@ export const tr: PageDict = {
   tomorrowWord: 'yarın',
 
   hourly: 'Saatlik tahmin',
+  tomorrowTitle: '{city} yarınki hava durumu',
   daily: '{city} için 14 günlük tahmin',
   thTime: 'Saat',
   thCond: 'Durum',

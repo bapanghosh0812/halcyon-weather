@@ -147,6 +147,7 @@ export const ja: PageDict = {
   tomorrowWord: '明日',
 
   hourly: '1時間ごとの予報',
+  tomorrowTitle: '{city}の明日の天気',
   daily: '{city}の 14 日間予報',
   thTime: '時刻',
   thCond: '天気',

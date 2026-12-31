@@ -147,6 +147,7 @@ export const pa: PageDict = {
   tomorrowWord: 'ਕੱਲ੍ਹ',
 
   hourly: 'ਘੰਟੇਵਾਰ ਪੂਰਵ ਅਨੁਮਾਨ',
+  tomorrowTitle: '{city} ਵਿੱਚ ਕੱਲ੍ਹ ਦਾ ਮੌਸਮ',
   daily: '{city} ਦਾ 14 ਦਿਨਾਂ ਦਾ ਪੂਰਵ ਅਨੁਮਾਨ',
   thTime: 'ਸਮਾਂ',
   thCond: 'ਮੌਸਮ',

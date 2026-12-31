@@ -147,6 +147,7 @@ export const id: PageDict = {
   tomorrowWord: 'besok',
 
   hourly: 'Prakiraan per jam',
+  tomorrowTitle: 'Cuaca {city} besok',
   daily: 'Prakiraan 14 hari untuk {city}',
   thTime: 'Waktu',
   thCond: 'Kondisi',

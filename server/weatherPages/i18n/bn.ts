@@ -149,6 +149,7 @@ export const bn: PageDict = {
   tomorrowWord: 'কাল',
 
   hourly: 'ঘণ্টাভিত্তিক পূর্বাভাস',
+  tomorrowTitle: '{city}-এ আগামীকালের আবহাওয়া',
   daily: '14 দিনের পূর্বাভাস — {city}',
   thTime: 'সময়',
   thCond: 'আবহাওয়া',

@@ -40,6 +40,7 @@ export interface MonthWords {
   bestYes: string;
   bestNo: string;
   bestNone: string;
+  bestWarm: string;
   others: string;
   elsewhere: string;
   byMonth: string;
@@ -86,6 +87,7 @@ const en: MonthWords = {
   bestYes: 'Yes. {month} is one of the mild, mostly dry months here.',
   bestNo: 'It is not the easiest month. Mild, mostly dry weather usually comes in {months}.',
   bestNone: 'No month here is both mild and dry; {best} comes closest.',
+  bestWarm: 'Yes, if you like warm days: {month} is one of the drier times here.',
   others: '{city} weather in other months',
   elsewhere: '{month} in other places',
   byMonth: '{city} month by month',
@@ -132,6 +134,7 @@ const hi: MonthWords = {
   bestYes: 'हाँ। {month} यहाँ के सुहावने और ज़्यादातर सूखे महीनों में से है।',
   bestNo: 'यह सबसे आरामदायक महीना नहीं है। सुहावना और ज़्यादातर सूखा मौसम आम तौर पर {months} में रहता है।',
   bestNone: 'यहाँ कोई महीना सुहावना और सूखा दोनों नहीं है; {best} इसके सबसे करीब है।',
+  bestWarm: 'हाँ, अगर आपको गर्म दिन पसंद हैं: {month} यहाँ के सूखे महीनों में से है।',
   others: 'दूसरे महीनों में {city} का मौसम',
   elsewhere: 'दूसरी जगहों पर {month}',
   byMonth: '{city} का महीने-दर-महीने मौसम',
@@ -178,6 +181,7 @@ const bn: MonthWords = {
   bestYes: 'হ্যাঁ। {month} এখানকার মনোরম ও বেশিরভাগ শুকনো মাসগুলোর একটি।',
   bestNo: 'এটি সবচেয়ে আরামের মাস নয়। মনোরম, বেশিরভাগ শুকনো আবহাওয়া সাধারণত থাকে {months} মাসে।',
   bestNone: 'এখানে কোনো মাসই একসঙ্গে মনোরম ও শুকনো নয়; {best} সবচেয়ে কাছাকাছি।',
+  bestWarm: 'হ্যাঁ, উষ্ণ দিন ভালো লাগলে: {month} এখানকার শুকনো মাসগুলোর একটি।',
   others: 'অন্য মাসে {city}-এর আবহাওয়া',
   elsewhere: 'অন্য জায়গায় {month}',
   byMonth: '{city}-এর মাস অনুযায়ী আবহাওয়া',
@@ -224,6 +228,7 @@ const mr: MonthWords = {
   bestYes: 'होय. {month} हा येथील आल्हाददायक आणि बहुतांश कोरड्या महिन्यांपैकी एक आहे.',
   bestNo: 'हा सर्वात सोयीचा महिना नाही. आल्हाददायक, बहुतांश कोरडे हवामान साधारणपणे {months} मध्ये असते.',
   bestNone: 'येथे कोणताही महिना आल्हाददायक आणि कोरडा दोन्ही नाही; {best} सर्वात जवळचा आहे.',
+  bestWarm: 'होय, तुम्हाला उबदार दिवस आवडत असतील तर: {month} हा येथील कोरड्या महिन्यांपैकी एक आहे.',
   others: 'इतर महिन्यांतील {city} हवामान',
   elsewhere: 'इतर ठिकाणी {month}',
   byMonth: '{city} महिन्यानुसार हवामान',
@@ -270,6 +275,7 @@ const ta: MonthWords = {
   bestYes: 'ஆம். இனிமையான, பெரும்பாலும் வறண்ட மாதங்களில் {month} ஒன்று.',
   bestNo: 'இது மிக வசதியான மாதம் அல்ல. இனிமையான, பெரும்பாலும் வறண்ட வானிலை பொதுவாக {months} மாதங்களில் இருக்கும்.',
   bestNone: 'இங்கே இனிமையும் வறட்சியும் சேர்ந்த மாதம் இல்லை; {best} மிக அருகில் வருகிறது.',
+  bestWarm: 'ஆம், வெப்பமான பகல் பிடித்தால்: {month} இங்குள்ள வறண்ட மாதங்களில் ஒன்று.',
   others: 'மற்ற மாதங்களில் {city} வானிலை',
   elsewhere: 'மற்ற இடங்களில் {month}',
   byMonth: '{city} மாத வாரியான வானிலை',
@@ -316,6 +322,7 @@ const te: MonthWords = {
   bestYes: 'అవును. ఆహ్లాదకరంగా, ఎక్కువగా పొడిగా ఉండే నెలల్లో {month} ఒకటి.',
   bestNo: 'ఇది అత్యంత సౌకర్యమైన నెల కాదు. ఆహ్లాదకరమైన, ఎక్కువగా పొడి వాతావరణం సాధారణంగా {months} నెలల్లో ఉంటుంది.',
   bestNone: 'ఇక్కడ ఆహ్లాదకరంగా, పొడిగా ఉండే నెల ఏదీ లేదు; {best} దగ్గరగా ఉంటుంది.',
+  bestWarm: 'అవును, వెచ్చని రోజులు ఇష్టమైతే: ఇక్కడి పొడి నెలల్లో {month} ఒకటి.',
   others: 'ఇతర నెలల్లో {city} వాతావరణం',
   elsewhere: 'ఇతర ప్రదేశాల్లో {month}',
   byMonth: '{city} నెలవారీ వాతావరణం',
@@ -362,6 +369,7 @@ const gu: MonthWords = {
   bestYes: 'હા. {month} અહીંના ખુશનુમા અને મોટે ભાગે સૂકા મહિનાઓમાંનો એક છે.',
   bestNo: 'આ સૌથી અનુકૂળ મહિનો નથી. ખુશનુમા, મોટે ભાગે સૂકું હવામાન સામાન્ય રીતે {months}માં હોય છે.',
   bestNone: 'અહીં કોઈ મહિનો ખુશનુમા અને સૂકો બંને નથી; {best} સૌથી નજીક છે.',
+  bestWarm: 'હા, જો તમને ગરમ દિવસો ગમતા હોય તો: {month} અહીંના સૂકા મહિનાઓમાંનો એક છે.',
   others: 'બીજા મહિનાઓમાં {city}નું હવામાન',
   elsewhere: 'બીજાં સ્થળોએ {month}',
   byMonth: '{city}નું મહિનાવાર હવામાન',
@@ -408,6 +416,7 @@ const kn: MonthWords = {
   bestYes: 'ಹೌದು. ಹಿತಕರ ಮತ್ತು ಹೆಚ್ಚಾಗಿ ಒಣ ಹವೆಯ ತಿಂಗಳುಗಳಲ್ಲಿ {month} ಒಂದು.',
   bestNo: 'ಇದು ಅತ್ಯಂತ ಅನುಕೂಲಕರ ತಿಂಗಳಲ್ಲ. ಹಿತಕರ, ಹೆಚ್ಚಾಗಿ ಒಣ ಹವೆ ಸಾಮಾನ್ಯವಾಗಿ {months} ತಿಂಗಳುಗಳಲ್ಲಿ ಇರುತ್ತದೆ.',
   bestNone: 'ಇಲ್ಲಿ ಹಿತಕರವೂ ಒಣವೂ ಆದ ತಿಂಗಳಿಲ್ಲ; {best} ಹತ್ತಿರದ್ದು.',
+  bestWarm: 'ಹೌದು, ಬೆಚ್ಚನೆಯ ದಿನಗಳು ಇಷ್ಟವಿದ್ದರೆ: ಇಲ್ಲಿನ ಒಣ ತಿಂಗಳುಗಳಲ್ಲಿ {month} ಒಂದು.',
   others: 'ಇತರ ತಿಂಗಳುಗಳಲ್ಲಿ {city} ಹವಾಮಾನ',
   elsewhere: 'ಇತರ ಸ್ಥಳಗಳಲ್ಲಿ {month}',
   byMonth: '{city} ತಿಂಗಳವಾರು ಹವಾಮಾನ',

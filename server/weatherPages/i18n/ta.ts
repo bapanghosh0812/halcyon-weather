@@ -149,6 +149,7 @@ export const ta: PageDict = {
   tomorrowWord: 'நாளை',
 
   hourly: 'மணிநேர முன்னறிவிப்பு',
+  tomorrowTitle: '{city} நாளைய வானிலை',
   daily: '{city} — 14 நாள் முன்னறிவிப்பு',
   thTime: 'நேரம்',
   thCond: 'வானிலை',

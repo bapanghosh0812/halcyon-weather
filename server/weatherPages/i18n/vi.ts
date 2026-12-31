@@ -147,6 +147,7 @@ export const vi: PageDict = {
   tomorrowWord: 'ngày mai',
 
   hourly: 'Dự báo theo giờ',
+  tomorrowTitle: 'Thời tiết {city} ngày mai',
   daily: 'Dự báo 14 ngày cho {city}',
   thTime: 'Giờ',
   thCond: 'Thời tiết',

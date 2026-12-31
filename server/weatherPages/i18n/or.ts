@@ -147,6 +147,7 @@ export const or: PageDict = {
   tomorrowWord: 'କାଲି',
 
   hourly: 'ଘଣ୍ଟାପ୍ରତି ପୂର୍ବାନୁମାନ',
+  tomorrowTitle: '{city}ର ଆସନ୍ତାକାଲିର ପାଣିପାଗ',
   daily: '{city}ର 14 ଦିନର ପୂର୍ବାନୁମାନ',
   thTime: 'ସମୟ',
   thCond: 'ପାଣିପାଗ',

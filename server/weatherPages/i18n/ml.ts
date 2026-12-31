@@ -149,6 +149,7 @@ export const ml: PageDict = {
   tomorrowWord: 'നാളെ',
 
   hourly: 'മണിക്കൂർ തോറുമുള്ള പ്രവചനം',
+  tomorrowTitle: '{city}: നാളത്തെ കാലാവസ്ഥ',
   daily: '{city} — 14 ദിവസത്തെ പ്രവചനം',
   thTime: 'സമയം',
   thCond: 'കാലാവസ്ഥ',
