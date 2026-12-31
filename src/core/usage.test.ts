@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { browserOptsOut, detectPlatform, detectSurface, firstFrame, isNoise } from './usage.ts';
 
 describe('anonymous usage helpers', () => {
@@ -37,5 +37,46 @@ describe('anonymous usage helpers', () => {
     const stack = 'TypeError: boom\n    at f (https://halcyonweather.com/assets/index-Ab12Cd34.js:12:345)\n    at g (https://halcyonweather.com/assets/react-XyZ.js:1:2)';
     expect(firstFrame(stack)).toBe('index-Ab12Cd34.js:12:345');
     expect(firstFrame('Error: x\n    at <anonymous>:1:1')).toBeUndefined();
+  });
+});
+
+describe('the daily signal', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.resetModules();
+  });
+
+  /** One launch of the app: a fresh copy of the module on a device with this storage. */
+  async function launch(storage: Map<string, string>, ok = true) {
+    const fetch = vi.fn(async () => new Response(null, { status: ok ? 204 : 503 }));
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)', language: 'hi-IN', maxTouchPoints: 5 });
+    vi.stubGlobal('document', { referrer: '' });
+    vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) });
+    vi.stubGlobal('__APP_VERSION__', '2.0.0');
+    vi.stubGlobal('fetch', fetch);
+    vi.resetModules();
+    const { sendPulse } = await import('./usage.ts');
+    sendPulse('open');
+    sendPulse('open');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { sent: fetch.mock.calls.length, sendPulse };
+  }
+
+  it('is sent once a day per device, however often the app is opened', async () => {
+    const storage = new Map<string, string>();
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 31, 6), toFake: ['Date'] });
+    expect((await launch(storage)).sent).toBe(1);
+    for (let i = 0; i < 4; i++) expect((await launch(storage)).sent).toBe(0);
+    vi.setSystemTime(Date.UTC(2026, 11, 31, 18, 31)); // past midnight in India
+    expect((await launch(storage)).sent).toBe(1);
+  });
+
+  it('is sent again at the next launch when the server did not take it', async () => {
+    const storage = new Map<string, string>();
+    expect((await launch(storage, false)).sent).toBe(1);
+    expect(storage.size).toBe(0);
+    expect((await launch(storage)).sent).toBe(1);
   });
 });

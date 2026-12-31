@@ -10,10 +10,27 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
-    version: '2.0.0',
-    date: '2026-12-03',
+    version: '2.1.0',
+    date: '2027-01-01',
     // The same notes, in every language, are in src/i18n (whatsNew).
     items: [...en.whatsNew],
+  },
+  {
+    version: '2.0.0',
+    date: '2026-12-03',
+    items: [
+      'Opens on your exact spot: once location is allowed, Halcyon finds you by itself and names your neighbourhood. The location button still works too.',
+      'Official weather warnings from India’s disaster alert system (NDMA SACHET) and the US National Weather Service, at the top of Today.',
+      'Halcyon now speaks your language: pick any of 30 languages in Settings → Language, and every screen, tip and alert follows.',
+      'Halcyon AI knows the whole app. Ask how to change the theme, units or language, turn on alerts or install the app, and it shows the exact steps, in your language.',
+      'Alerts and the morning and evening briefs now arrive in your language.',
+      'Share today’s weather as a picture, ready for WhatsApp, Instagram and more.',
+      'Rain map: where rain is heading over the next 12 hours, with live reports from nearby airports.',
+      'Air quality for the next 24 hours as a chart, with the cleanest and the worst hours of each day.',
+      'What to wear now and later today, and an activity planner with the best time for a walk, a run, a ride, photos, stargazing, drying laundry and more.',
+      'Weather pages for 64,725 towns and cities in 30 languages on halcyonweather.com.',
+      'Faster on slow networks, and easier to use with large text and screen readers.',
+    ],
   },
   {
     version: '1.4.1',

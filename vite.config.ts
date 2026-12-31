@@ -30,7 +30,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
-        orientation: 'portrait',
+        // Tablets and folding phones may turn the app; the layout follows.
+        orientation: 'any',
         background_color: THEME,
         theme_color: THEME,
         categories: ['weather', 'lifestyle', 'travel'],
@@ -41,6 +42,17 @@ export default defineConfig({
           { src: 'maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           { src: 'monochrome-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
+        ],
+        // Android shows these beside its Install button.
+        screenshots: [
+          ...['today', 'rainmap', 'air', 'outlook', 'assistant'].map((name, i) => ({
+            src: `screenshots/${name}.jpg`,
+            sizes: '780x1688',
+            type: 'image/jpeg',
+            form_factor: 'narrow' as const,
+            label: ['Today at a glance', 'Live rain map', 'Air quality', 'The next 14 days', 'Ask about any city'][i] ?? '',
+          })),
+          { src: 'screenshots/desktop.jpg', sizes: '1920x1200', type: 'image/jpeg', form_factor: 'wide', label: 'On a computer' },
         ],
         shortcuts: [
           { name: 'Ask Halcyon AI', short_name: 'Ask AI', url: '/?tab=assistant', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
@@ -56,8 +68,9 @@ export default defineConfig({
         // so they stay out of the offline copy too (about 600 KB less on a slow connection).
         globIgnores: ['**/assets/lang-*.js', '**/assets/words-*.js', '**/page.js', '**/seo.css', '**/404.html', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
         navigateFallback: '/index.html',
-        // Server-rendered and static pages load from the network, never as the app shell.
-        navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/aqi/, /^\/[a-z]{2}\/aqi/, /^\/[a-z]{2}\/?$/, /^\/privacy/, /^\/about/, /^\/terms/, /^\/contact/, /^\/sitemaps?/, /^\/towns\//],
+        // Server-rendered and static pages, and plain files opened by address, load from the network, never as the app shell.
+        // The address is tested together with its query, so "/hi?fbclid=…" has to match too.
+        navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/aqi/, /^\/[a-z]{2}\/aqi/, /^\/[a-z]{2}\/?(\?|$)/, /^\/[^?]*\.[a-z0-9]+(\?|$)/i, /^\/\.well-known\//, /^\/privacy/, /^\/about/, /^\/terms/, /^\/contact/, /^\/sitemaps?/, /^\/towns\//],
         cleanupOutdatedCaches: true,
         // Push alerts: shows notifications and opens the app when one is tapped.
         importScripts: ['push-sw.js'],
@@ -67,6 +80,12 @@ export default defineConfig({
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/lang-[\w-]+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'halcyon-languages', expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+          {
+            // Town names on the rain map and the usual temperatures around a place.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/(?:map|usual)\/\w+\.json$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'halcyon-places', expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 90 }, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.woff2'),

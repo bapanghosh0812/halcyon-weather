@@ -13,7 +13,8 @@ import type { City } from '../shared/cities.ts';
 import { SITE_URL } from '../shared/site.ts';
 import { bakePages, type BakedTown } from './bake.mts';
 import { sitemapFiles } from '../dev/sitemaps.ts';
-import { publishedPages, townLists } from '../server/weatherPages/pages.ts';
+import { usualPieces } from '../server/weatherPages/climate.ts';
+import { mapPieces, publishedPages, townLists } from '../server/weatherPages/pages.ts';
 import { MAX_FILES } from '../server/weatherPages/published.ts';
 import { renderFallback } from '../server/weatherPages/render.ts';
 
@@ -49,6 +50,8 @@ for (const page of pages) {
 }
 await write('404.html', renderFallback(site));
 for (const [name, rows] of townLists()) await write(`towns/${name}.json`, JSON.stringify(rows));
+for (const [name, rows] of mapPieces()) await write(`map/${name}.json`, JSON.stringify(rows));
+for (const [name, rows] of usualPieces()) await write(`usual/${name}.json`, JSON.stringify(rows));
 for (const file of sitemapFiles(site, pages, (page) => (page.city && baked.has(page.city) ? new Date(started).toISOString().slice(0, 10) : null))) await write(file.fileName, file.source);
 await Promise.all(writing);
 

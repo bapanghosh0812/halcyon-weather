@@ -8,6 +8,8 @@ import type { handleNotifyRequest as HandleNotifyRequest } from '../server/push.
 import type { handleReportRequest as HandleReportRequest } from '../server/report.ts';
 import type { handleStationRequest as HandleStationRequest } from '../server/station.ts';
 import type { handleRainRequest as HandleRainRequest } from '../server/rain.ts';
+import type * as ClimateModule from '../server/weatherPages/climate.ts';
+import type * as WhereModule from '../server/where.ts';
 import type * as PagesModule from '../server/weatherPages/pages.ts';
 import type * as RenderModule from '../server/weatherPages/render.ts';
 import { SITE_URL } from '../shared/site.ts';
@@ -15,9 +17,6 @@ import type * as UsageModule from '../server/usage.ts';
 import type * as DailyReportModule from '../server/dailyReport.ts';
 import type * as BlobsModule from '../server/blobs.ts';
 import type * as ReportModule from '../server/report.ts';
-import type * as RainModule from '../server/rain.ts';
-import type * as CatalogModule from '../server/weatherPages/catalog.ts';
-import type { City } from '../shared/cities.ts';
 import { openNodeSocket } from './node-socket.ts';
 
 /**
@@ -71,14 +70,18 @@ export function aiGatewayDev(): Plugin {
 
       let byPath: Map<string, PagesModule.PublishedPage> | null = null;
 
-      // The same host setup the Worker does: mail goes out over Node's TLS, and the rain map is labelled with the catalogue.
+      // The same host setup the Worker does: mail goes out over Node's TLS.
       const prepare = async () => {
         const report = (await server.ssrLoadModule('/server/report.ts')) as typeof ReportModule;
         report.setMailSocket(openNodeSocket);
-        const rain = (await server.ssrLoadModule('/server/rain.ts')) as typeof RainModule;
-        const catalog = (await server.ssrLoadModule('/server/weatherPages/catalog.ts')) as typeof CatalogModule;
-        rain.setRainLabels({ places: catalog.CITIES, nameOf: (place, lang) => ('id' in place ? catalog.cityName(place as City, lang) : place.name) });
       };
+
+      // Cloudflare guesses a visitor's city from the connection; on this computer everyone is in Kolkata.
+      server.middlewares.use('/api/where', async (_req, res) => {
+        const { handleWhere } = (await server.ssrLoadModule('/server/where.ts')) as typeof WhereModule;
+        res.setHeader('content-type', 'application/json');
+        res.end(await handleWhere({ city: 'Kolkata', region: 'West Bengal', country: 'IN', latitude: '22.5626', longitude: '88.3630' }).text());
+      });
 
       server.middlewares.use('/api/station', async (req, res) => {
         try {
@@ -99,7 +102,7 @@ export function aiGatewayDev(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0] ?? '';
         const page = /^\/(?:[a-z]{2}\/)?(?:weather|aqi)(?:\/|$)|^\/[a-z]{2}$/.test(path);
-        if (!page && path !== '/page.js' && !/^\/(?:towns|map)\/\w+\.json$/.test(path)) return next();
+        if (!page && path !== '/page.js' && !/^\/(?:towns|map|usual)\/\w+\.json$/.test(path)) return next();
         const send = (status: number, type: string, body: string) => {
           res.statusCode = status;
           res.setHeader('content-type', type);
@@ -110,7 +113,8 @@ export function aiGatewayDev(): Plugin {
           const { mapPieces, publishedPages, townLists } = (await server.ssrLoadModule('/server/weatherPages/pages.ts')) as typeof PagesModule;
           if (!page) {
             const name = path.replace(/^\/\w+\/|\.json$/g, '');
-            const list = (path.startsWith('/map/') ? mapPieces() : townLists()).get(name);
+            const { usualPieces } = (await server.ssrLoadModule('/server/weatherPages/climate.ts')) as typeof ClimateModule;
+            const list = (path.startsWith('/map/') ? mapPieces() : path.startsWith('/usual/') ? usualPieces() : townLists()).get(name);
             return send(list ? 200 : 404, 'application/json', JSON.stringify(list ?? []));
           }
           byPath ??= new Map(publishedPages().map((p) => [p.path, p]));
