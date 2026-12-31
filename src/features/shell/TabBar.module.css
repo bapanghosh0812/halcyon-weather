@@ -199,3 +199,27 @@
     margin-top: 0;
   }
 }
+
+/* On the narrowest phones the bar takes a little more width, so long names still fit. */
+@media (max-width: 359px) {
+  .bar {
+    width: calc(100% - 10px);
+  }
+
+  .list {
+    --inset: 2px;
+  }
+
+  .label {
+    font-size: min(0.65rem, 15px);
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Kannada and Malayalam names run wide: one step smaller keeps them whole. */
+@media (max-width: 359px) {
+  .label:lang(kn),
+  .label:lang(ml) {
+    font-size: min(0.59rem, 15px);
+  }
+}

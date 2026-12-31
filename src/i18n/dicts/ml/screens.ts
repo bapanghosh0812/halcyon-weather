@@ -9,7 +9,7 @@ export const screens: Pick<
     forecast: 'പ്രവചനം',
     assistant: 'ചോദിക്കൂ',
     places: 'സ്ഥലങ്ങൾ',
-    settings: 'ക്രമീകരണങ്ങൾ',
+    settings: 'സെറ്റിങ്സ്',
     main: 'പ്രധാനം',
     askAi: 'Halcyon AI-യോട് ചോദിക്കൂ',
   },

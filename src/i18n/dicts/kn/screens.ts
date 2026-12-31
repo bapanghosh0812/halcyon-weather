@@ -6,7 +6,7 @@ export const screens: Pick<
 > = {
   tabs: {
     today: 'ಇಂದು',
-    forecast: 'ಮುನ್ಸೂಚನೆ',
+    forecast: 'ಮುನ್ನೋಟ',
     assistant: 'ಕೇಳಿ',
     places: 'ಸ್ಥಳಗಳು',
     settings: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
