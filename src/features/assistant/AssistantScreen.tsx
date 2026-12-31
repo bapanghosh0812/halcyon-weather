@@ -163,7 +163,8 @@ function Message({ message, speakingId, onSpeak, onFollowUp, isLast }: { message
 }
 
 export function AssistantScreen() {
-  const { messages, send, stop, busy, mode, cloudConfigured, hasWeather } = useAssistant();
+  const { messages, send, stop, busy, mode, cloudConfigured } = useAssistant();
+  const { hasPlace } = useWeather();
   const ai = usePrefs((s) => s.ai);
   const clear = useChat((s) => s.clear);
   const pendingPrompt = useNav((s) => s.pendingPrompt);
@@ -275,7 +276,7 @@ export function AssistantScreen() {
         {empty ? (
           <div className={styles.welcome}>
             <p className={styles.welcomeTitle}>{w.welcomeTitle}</p>
-            {hasWeather ? null : <p className={styles.welcomeText}>{w.welcomeNoPlace}</p>}
+            {hasPlace ? null : <p className={styles.welcomeText}>{w.welcomeNoPlace}</p>}
             <Openers onAsk={submit} />
           </div>
         ) : (
