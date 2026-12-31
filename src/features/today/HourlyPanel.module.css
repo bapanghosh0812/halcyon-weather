@@ -1,5 +1,7 @@
 .ribbon {
   padding-block: 10px;
+  /* One pixel at normal text size: the whole ribbon grows with the reader's letters. */
+  --u: 0.0625rem;
   /* How much of its own colour the temperature keeps; the rest is the colour of words, so it shows on white too. */
   --curve-tint: 92%;
 }
@@ -27,17 +29,18 @@
 .track {
   position: relative;
   display: flex;
+  width: max-content;
 }
 
 /* Time, sky, then the curve with its numbers, then the rain. */
 .col {
   position: relative;
   display: grid;
-  grid-template-rows: 26px 32px 66px auto;
+  grid-template-rows: calc(26 * var(--u)) 32px calc(66 * var(--u)) auto;
   justify-items: center;
   align-items: center;
   align-content: start;
-  width: 54px;
+  width: calc(56 * var(--u));
   height: 100%;
   border-radius: 14px;
   scroll-snap-align: start;
@@ -50,8 +53,10 @@ button.col:active {
 
 .curve {
   position: absolute;
-  top: 58px;
+  top: calc(26 * var(--u) + 32px);
   left: 0;
+  width: 100%;
+  height: calc(68 * var(--u));
   pointer-events: none;
 }
 
@@ -63,11 +68,17 @@ button.col:active {
   white-space: nowrap;
 }
 
+/* "இப்போது" and other long words for "now" keep to their column. */
+.tight {
+  font-size: calc(var(--fs-xs) * 0.82);
+  letter-spacing: -0.03em;
+}
+
 /* The hours of daylight carry a thread of gold. */
 .col::before {
   content: '';
   position: absolute;
-  top: 26px;
+  top: calc(26 * var(--u));
   left: 0;
   width: 100%;
   height: 1px;
@@ -89,10 +100,10 @@ button.col:active {
 
 .temp {
   position: absolute;
-  top: calc(58px + var(--y) - 24px);
+  top: calc((2 + var(--y)) * var(--u) + 32px);
   font-size: var(--fs-md);
   font-weight: 620;
-  line-height: 18px;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -100,7 +111,7 @@ button.col:active {
   position: relative;
   grid-row: 4;
   display: grid;
-  grid-template-rows: 18px 17px;
+  grid-template-rows: 18px auto;
   align-items: end;
   justify-items: center;
   color: var(--rain);

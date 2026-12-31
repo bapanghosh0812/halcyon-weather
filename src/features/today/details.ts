@@ -1,14 +1,16 @@
+import { LANG_INFO } from '@shared/langs.ts';
 import { moonAltitude, moonState } from '@/core/astro/moon.ts';
-import { sunAltitude, sunEvents } from '@/core/astro/sun.ts';
+import { sunAltitude } from '@/core/astro/sun.ts';
 import type { Analysis } from '@/core/insights/analyze.ts';
-import { beaufort, compassName, compassPoint, dewPointComfort, feelsLikeReason, pressureMeaning, uvLevel, visibilityLevel } from '@/core/insights/comfort.ts';
-import { hoursOfDay, sum, sunRisesAndSets, type DayPoint, type HourPoint } from '@/core/weather/derive.ts';
+import { beaufort, compassName, dewPointComfort, feelsLikeReason, pressureMeaning, uvLevel, visibilityLevel } from '@/core/insights/comfort.ts';
+import { hoursOfDay, sunRisesAndSets, type DayPoint, type HourPoint } from '@/core/weather/derive.ts';
 import { formatDuration } from '@/core/weather/time.ts';
 import { activeLang, capitalise, fill, inSentence, percent, shortList, t } from '@/i18n/active.ts';
 import type { MetricKey } from '@/state/nav.ts';
 import type { DayRow } from '@/ui/Detail.tsx';
 import type { ScrubPoint } from '@/ui/ScrubChart.tsx';
 import { tempColor } from '../forecast/tempColor.ts';
+import { rainAhead, splitUnit, sunWords, windFrom } from './readings.ts';
 
 /** Everything the detail sheet of one reading shows, worked out from the forecast. */
 export interface Detail {
@@ -33,15 +35,6 @@ export interface Detail {
 
 /** Days shown in a detail sheet. */
 const DAYS = 7;
-
-/** "1,015 hPa" as its number and its unit, for a unit set smaller. */
-export function splitUnit(text: string): { value: string; unit?: string } {
-  const match = /^(.*\p{Nd})\s?([^\p{Nd}]+)$/u.exec(text);
-  return match && !text.endsWith('°') ? { value: match[1]!, unit: match[2]!.trim() } : { value: text };
-}
-
-/** Persian, Urdu and Thai have no short compass letters of their own ("NNE"), so they get the full name. */
-export const windFrom = (degrees: number): string => (['fa', 'ur', 'th'].includes(activeLang()) ? compassName(degrees) : compassPoint(degrees));
 
 export function uvColor(uv: number): string {
   return uv < 3 ? 'var(--good)' : uv < 6 ? 'var(--fair)' : uv < 8 ? 'var(--warn)' : uv < 11 ? 'var(--danger)' : 'var(--severe)';
@@ -128,7 +121,7 @@ export function temperatureDetail(a: Analysis, main: 'air' | 'feels'): Detail {
       name: dayName(a, d),
       from: (low - floor) / span,
       to: (high - floor) / span,
-      color: `linear-gradient(${document.documentElement.dir === 'rtl' ? 270 : 90}deg, ${tempColor(low)}, ${tempColor(high)})`,
+      color: `linear-gradient(${LANG_INFO[activeLang()].rtl ? 270 : 90}deg, ${tempColor(low)}, ${tempColor(high)})`,
       text: `${a.fmt.temp(low)} – ${a.fmt.temp(high)}`,
     })),
   };
@@ -149,32 +142,6 @@ function skyPath(a: Analysis, from: number, altitude: (time: number) => number, 
   return {
     chart: { label: w.tiles.next24, kind: 'line', points, start, min: Math.min(...points.map((p) => p.value)) * 1.04, max: top * 1.08, baseline: 0, ticks: hourTicks(a, times, 12), color: 'var(--accent-text)' },
   };
-}
-
-/** The words about the sun now: when it sets or rises next, and the golden hour to come. */
-export function sunWords(a: Analysis): { status: string; golden: string | null; rises: boolean } {
-  const { sunrise, sunset, daylight } = a.today;
-  const w = t().tiles;
-  // Far north and south the sun may stay up or down for weeks: there is no sunrise to count down to.
-  if (!sunRisesAndSets(a.today)) return { status: daylight > 43_200 ? w.sunUpAllDay : w.sunDownAllDay, golden: null, rises: false };
-  const until = (time: number) => formatDuration(Math.max(0, time - a.now));
-  const nextRise = a.now < sunrise ? sunrise : a.tomorrow?.sunrise;
-  const up = a.now >= sunrise && a.now <= sunset;
-  const status = up ? fill(w.sunsetIn, { duration: until(sunset) }) : nextRise ? fill(w.sunriseIn, { duration: until(nextRise) }) : w.sunSet;
-  let golden: string | null = null;
-  if (a.sun.goldenEveningStart && a.now < sunset) {
-    const vars = { from: a.fmt.time(a.sun.goldenEveningStart), to: a.fmt.time(sunset) };
-    golden = a.sun.dusk ? fill(w.goldenEveningBlue, { ...vars, blue: a.fmt.time(a.sun.dusk) }) : fill(w.goldenEvening, vars);
-  } else if (a.tomorrow) {
-    const next = sunEvents(a.tomorrow.time + 12 * 3600, a.forecast.latitude, a.forecast.longitude);
-    if (next.sunrise && next.goldenMorningEnd) golden = fill(w.goldenMorning, { from: a.fmt.time(next.sunrise), to: a.fmt.time(next.goldenMorningEnd) });
-  }
-  return { status, golden, rises: true };
-}
-
-/** The wettest of the next 24 hours, and all their rain together. */
-export function rainAhead(a: Analysis): { total: number; peak: HourPoint } {
-  return { total: sum(a.hours.map((h) => h.precipitation)), peak: a.hours.reduce((x, y) => (y.precipProbability > x.precipProbability ? y : x), a.hours[0]!) };
 }
 
 export function detailFor(metric: MetricKey, a: Analysis): Detail | null {

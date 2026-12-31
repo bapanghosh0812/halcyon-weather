@@ -79,7 +79,7 @@
 }
 
 .region {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .temp {
@@ -95,7 +95,7 @@
   line-height: 0.88;
   letter-spacing: -0.07em;
   text-shadow: var(--hero-shadow);
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 /* "104" and "-12" are half as wide again. */
@@ -213,7 +213,7 @@
 }
 
 .sourceText {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .sourceOpen {

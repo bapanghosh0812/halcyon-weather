@@ -51,6 +51,7 @@
 .name {
   color: var(--text-2);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .rain {
@@ -83,4 +84,15 @@
 .low {
   color: var(--text-2);
   font-weight: 540;
+}
+
+/* The narrowest phones show five days, each with room for its name. */
+@media (max-width: 350px) {
+  .days li:nth-child(6) {
+    display: none;
+  }
+
+  .name {
+    font-size: var(--fs-xs);
+  }
 }

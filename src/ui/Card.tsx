@@ -72,7 +72,13 @@ export function CardValue({ children, unit, stacked = false, long = false }: { c
   return (
     <p className={[styles.value, stacked ? styles.stacked : '', long ? styles.long : ''].join(' ')}>
       <span>{children}</span>
-      {unit ? <span className={styles.unit}> {unit}</span> : null}
+      {unit ? (
+        <span className={styles.unit}>
+          {/* "58%" is one word, "6 km/h" are two. */}
+          {/[%٪]/.test(unit) ? '' : ' '}
+          {unit}
+        </span>
+      ) : null}
     </p>
   );
 }

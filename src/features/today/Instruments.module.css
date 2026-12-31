@@ -62,6 +62,10 @@
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 650;
+  /* Stays readable with the needle under it. */
+  paint-order: stroke;
+  stroke: var(--dot-ring);
+  stroke-width: 5px;
 }
 
 .needle {
@@ -231,6 +235,8 @@
 
 .rainAxis {
   display: grid;
+  /* Under its bar, also where the words themselves run from right to left. */
+  text-align: left;
   grid-template-columns: repeat(4, 1fr);
   margin-top: 6px;
   color: var(--text-3);

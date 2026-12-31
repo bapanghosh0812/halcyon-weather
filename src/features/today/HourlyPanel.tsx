@@ -14,8 +14,7 @@ import styles from './HourlyPanel.module.css';
 import { fill, percent } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
-/** Width of an hour, and the band its curve moves in, below room for the number on top of it. */
-const COL = 54;
+/** The band the curve moves in, below room for the number on top of it, in the units of the stylesheet (1 px at normal text size). */
 const CURVE_TOP = 26;
 const CURVE_H = 34;
 /** From here on a chance of rain is worth a number. */
@@ -61,24 +60,24 @@ export function HourlyStrip({ a, hours, title, showSun = true }: { a: Analysis; 
   const min = Math.min(...temps);
   // A day of even temperature stays a calm line instead of being stretched into mountains.
   const span = Math.max(4, Math.max(...temps) - min);
-  const width = items.length * COL;
+  const count = items.length;
   const y = (temp: number) => CURVE_TOP + (1 - (temp - min) / span) * CURVE_H;
-  const points: Point[] = items.map((item, i) => [i * COL + COL / 2, y(item.temp)]);
+  const points: Point[] = items.map((item, i) => [i + 0.5, y(item.temp)]);
   const wet = hours.some((h) => h.precipProbability >= WORTH_SAYING);
 
   return (
     <Card title={title ?? w.hourly.title} quietTitle={onToday} className={styles.ribbon}>
-      <div className={styles.scroller} role="list" aria-label={title ?? w.hourly.title}>
-        <div className={styles.track} style={{ width }} dir="ltr">
-          <svg className={styles.curve} width={width} height={CURVE_TOP + CURVE_H + 8} aria-hidden="true">
+      <div className={styles.scroller} role="list" aria-label={title ?? w.hourly.title} dir="ltr">
+        <div className={styles.track}>
+          <svg className={styles.curve} viewBox={`0 0 ${count} ${CURVE_TOP + CURVE_H + 8}`} preserveAspectRatio="none" aria-hidden="true">
             <defs>
-              <linearGradient id={curveId} gradientUnits="userSpaceOnUse" x1="0" x2={width} y1="0" y2="0">
+              <linearGradient id={curveId} gradientUnits="userSpaceOnUse" x1="0" x2={count} y1="0" y2="0">
                 {items.map((item, i) =>
-                  i % 2 ? null : <stop key={i} offset={points[i]![0] / width} stopColor={tempColor(item.temp)} style={{ stopColor: `color-mix(in oklab, ${tempColor(item.temp)} var(--curve-tint), var(--text))` }} />,
+                  i % 2 ? null : <stop key={i} offset={points[i]![0] / count} stopColor={tempColor(item.temp)} style={{ stopColor: `color-mix(in oklab, ${tempColor(item.temp)} var(--curve-tint), var(--text))` }} />,
                 )}
               </linearGradient>
             </defs>
-            <path d={smoothPath(points)} fill="none" stroke={`url(#${curveId})`} strokeWidth="2.6" strokeLinecap="round" />
+            <path d={smoothPath(points)} fill="none" stroke={`url(#${curveId})`} strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           {items.map((item) => {
             if (item.type === 'sun') {
@@ -96,14 +95,14 @@ export function HourlyStrip({ a, hours, title, showSun = true }: { a: Analysis; 
             const label = fill(w.hourly.hourLabel, { time: now ? w.common.now : a.fmt.hour(hour.time), temp: a.fmt.temp(hour.temperature), percent: Math.round(hour.precipProbability) });
             const inside = (
               <>
-                <span dir="auto" className={styles.time}>{now ? w.common.now : a.fmt.hour(hour.time)}</span>
+                <span dir="auto" className={now && w.common.now.length > 6 ? `${styles.time} ${styles.tight}` : styles.time}>{now ? w.common.now : a.fmt.hour(hour.time)}</span>
                 <WeatherIcon icon={iconFor(hour.weatherCode, hour.isDay)} size={30} />
-                <span className={styles.temp} style={{ ['--y' as string]: `${y(hour.temperature)}px` }}>
+                <span className={styles.temp} style={{ ['--y' as string]: y(hour.temperature) }}>
                   {a.fmt.temp(hour.temperature)}
                 </span>
                 {wet ? (
                   <span className={styles.rain}>
-                    <span className={styles.fill} style={{ height: `${hour.precipProbability}%` }} />
+                    <span className={styles.fill} style={{ height: `${chance >= WORTH_SAYING ? hour.precipProbability : 0}%` }} />
                     <span>{chance >= WORTH_SAYING ? percent(chance) : ''}</span>
                   </span>
                 ) : null}

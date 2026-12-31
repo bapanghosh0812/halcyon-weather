@@ -60,7 +60,8 @@ export function TodayScreen() {
  */
 function Today({ a, updatedAt }: { a: Analysis; updatedAt: number | null }) {
   const offer = useOffer(a.place);
-  const urgent = a.alerts[0]?.level === 'warning';
+  // An official warning already stands on top, and its sheet lists these as well: then the hours come first.
+  const urgent = a.alerts[0]?.level === 'warning' && a.officialWarnings.length === 0;
   return (
     <Columns
       first={

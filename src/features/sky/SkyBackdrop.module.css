@@ -23,13 +23,14 @@
 }
 
 /*
- * The stage is the part of the screen the hero stands on: the whole width on
- * phones, its column on computers (the numbers of Screen.module.css). The sun
+ * The stage is the part of the screen the hero stands on: the app's frame on
+ * phones and tablets, its column on computers (the numbers of App.module.css
+ * and Screen.module.css; a new layout changes them here too). The sun
  * and moon travel over its far half, clear of the big temperature.
  */
 .sky {
-  --stage-x: 0px;
-  --stage-w: 100vw;
+  --stage-w: min(100vw, var(--frame));
+  --stage-x: calc((100vw - var(--stage-w)) / 2);
   --body-left: calc(var(--stage-x) + var(--stage-w) * (0.71 + 0.12 * var(--body-x)));
   --body-top: calc(var(--safe-top) + 204px - 68px * var(--body-h));
   position: fixed;
@@ -98,6 +99,19 @@
   position: absolute;
   inset: 0;
   transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+/* Where the hero's light words stand, clouds stay a little darker, so every word keeps 4.5 to 1. Nothing to see on a clear sky. */
+.shade {
+  --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.24);
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse calc(var(--stage-w) * 0.88) 340px at var(--shade-at) 190px, var(--cloud-shade) 0 42%, transparent 100%);
+  opacity: var(--clouded);
+}
+
+:global([dir='rtl']) .shade {
+  --shade-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.24);
 }
 
 /* The other tabs keep the colours and the rain, not the sun behind their words. */

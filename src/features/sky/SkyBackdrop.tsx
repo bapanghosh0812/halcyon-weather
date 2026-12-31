@@ -132,7 +132,7 @@ export function SkyBackdrop() {
   }, [reduced]);
 
   const falling = scene.kind !== 'clear' && scene.kind !== 'partly' && scene.kind !== 'cloudy' && scene.kind !== 'fog';
-  const place = { '--body-x': (body?.x ?? palette.glowX).toFixed(3), '--body-h': (body?.height ?? 0).toFixed(3), '--body-strength': (body?.strength ?? 0).toFixed(2) } as CSSProperties;
+  const place = { '--body-x': (body?.x ?? palette.glowX).toFixed(3), '--body-h': (body?.height ?? 0).toFixed(3), '--body-strength': (body?.strength ?? 0).toFixed(2), '--clouded': Math.min(1, (scene.clouds?.cover ?? 0) * 2.5).toFixed(2) } as CSSProperties;
 
   return (
     <div ref={skyRef} className={styles.sky} aria-hidden="true" style={place} data-body={body?.kind} data-away={onToday ? undefined : ''}>
@@ -141,8 +141,10 @@ export function SkyBackdrop() {
       {/* Stars stand behind the clouds, rain and snow fall in front of them. */}
       <canvas ref={canvasRef} className={falling ? `${styles.canvas} ${styles.front}` : styles.canvas} />
       <div ref={heavensRef} className={styles.heavens}>
-        {body ? <div className={`${styles.body} ${styles[body.kind]}`}>{body.kind === 'moon' && analysis ? <MoonDisc phase={analysis.moon.phase} southern={analysis.forecast.latitude < 0} /> : null}</div> : null}
         <canvas ref={cloudsRef} className={styles.clouds} data-shown="false" />
+        <div className={styles.shade} />
+        {/* Last, so it shines through thin clouds; how much of it is left behind thick ones is its own strength. */}
+        {body ? <div className={`${styles.body} ${styles[body.kind]}`}>{body.kind === 'moon' && analysis ? <MoonDisc phase={analysis.moon.phase} southern={analysis.forecast.latitude < 0} /> : null}</div> : null}
       </div>
       <div className={styles.haze} />
       <div className={styles.scrim} />

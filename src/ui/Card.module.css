@@ -58,11 +58,17 @@
 .aside {
   position: relative;
   z-index: 2;
+  /* A fact in the corner lets the tap through to the card; a button takes it. */
+  pointer-events: none;
   display: flex;
   flex: none;
   align-items: center;
   max-width: 100%;
   margin-inline-start: auto;
+}
+
+.aside :is(button, a) {
+  pointer-events: auto;
 }
 
 /* The title's button covers the card; what can be tapped inside lies above it. */
@@ -121,6 +127,16 @@
   background: color-mix(in srgb, var(--accent) 9%, var(--card-bg));
 }
 
+/* Safari before 16.2 cannot mix colours. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .warning,
+  .danger,
+  .accent {
+    background: var(--fill-3);
+    box-shadow: var(--card-edge);
+  }
+}
+
 .warning .icon {
   color: var(--warn);
 }
@@ -141,7 +157,7 @@
 }
 
 .unit {
-  margin-inline-start: 3px;
+  margin-inline-start: 2px;
   color: var(--text-2);
   font-family: var(--font-ui);
   font-size: var(--card-note);

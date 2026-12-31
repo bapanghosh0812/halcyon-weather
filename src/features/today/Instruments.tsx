@@ -10,7 +10,7 @@ import { smoothPath, type Point } from '@/ui/curve.ts';
 import { tempColor } from '../forecast/tempColor.ts';
 import { MoonDisc } from '../icons/MoonDisc.tsx';
 import styles from './Instruments.module.css';
-import { rainAhead, splitUnit, sunWords, windFrom } from './details.ts';
+import { rainAhead, splitUnit, sunWords, windFrom } from './readings.ts';
 import { fill, inDays, percent } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
@@ -32,7 +32,7 @@ function Instrument({ title, metric, reading, drawing, round = false, verdict, n
   const openSheet = useNav((s) => s.openSheet);
   const { value, unit } = splitUnit(reading);
   // A percent sign belongs to its number; "km/h" goes under it where a dial stands beside.
-  const sign = unit === '%';
+  const sign = /[%٪]/.test(unit ?? '');
   return (
     <Card title={title} size="standard" onOpen={() => openSheet({ kind: 'metric', metric })}>
       <div className={round ? styles.round : styles.strip}>
@@ -90,15 +90,15 @@ export function WindTile({ a }: { a: Analysis }) {
           {TICKS.map((deg) => (
             <line key={deg} y1="-46" y2={deg % 90 ? -42 : -38} transform={`rotate(${deg})`} className={deg % 90 ? styles.tick : styles.tickMajor} />
           ))}
-          <text y="-22" textAnchor="middle" className={styles.north}>
-            {words.comfort.compass[0]}
-          </text>
           {/* The arrow points where the wind is heading, the opposite of where it comes from. */}
           <g transform={`rotate(${(c.windDirection + 180) % 360})`}>
             <line y1="30" y2="-20" className={styles.needle} />
             <path d="M0 -35 L8 -17 L0 -21 L-8 -17Z" className={styles.needleHead} />
             <circle cy="31" r="3.4" className={styles.needleHead} />
           </g>
+          <text y="-22" textAnchor="middle" className={styles.north}>
+            {words.comfort.compass[0]}
+          </text>
         </svg>
       }
     />

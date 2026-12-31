@@ -13,7 +13,8 @@ import { ScrubChart } from '@/ui/ScrubChart.tsx';
 import { Sheet } from '@/ui/Sheet.tsx';
 import { MoonDisc } from '../icons/MoonDisc.tsx';
 import { AirDetail } from './AirDetail.tsx';
-import { detailFor, moonNights, splitUnit, temperatureDetail, type Detail } from './details.ts';
+import { detailFor, moonNights, temperatureDetail, type Detail } from './details.ts';
+import { splitUnit } from './readings.ts';
 import styles from './MetricSheet.module.css';
 import { verdictLabel } from './activityUi.ts';
 

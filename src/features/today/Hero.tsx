@@ -42,7 +42,8 @@ export function Hero({ a }: { a: Analysis }) {
   const index = places.findIndex((p) => p.id === (activeId ?? a.place.id));
   const temp = round(convert.temperature(c.temperature, unit));
   const label = conditionLabel(c.weatherCode, c.isDay);
-  const headline = a.briefing.headline;
+  // "3 PM" stays in one piece at the end of a line.
+  const headline = a.briefing.headline.replace(/(\p{Nd})\s(?=\p{L}{1,2}(?!\p{L}))/gu, '$1\u00a0');
   // "Sunny for the rest of the day" already says it is sunny.
   const said = headline.toLocaleLowerCase().includes(label.toLocaleLowerCase());
 

@@ -40,7 +40,10 @@ describe('paintedCover', () => {
 describe('clouds', () => {
   const W = 128;
   const H = 48;
-  const field = cloudField(W, H);
+  const work = cloudField(W, H);
+  let done = work.next();
+  while (!done.done) done = work.next();
+  const field = done.value;
   const covered = (cover: number) => {
     const pixels = new Uint8ClampedArray(W * H * 4);
     paintClouds(field, cloudLook({ cover, day: false, daylight: 1, dark: false }), pixels, W, H);

@@ -56,11 +56,29 @@ const SCROLL_PAUSE_MS = 140;
 /** Drops are drawn in this many depths, each in one stroke. */
 const DEPTHS = 3;
 
-/** Work that can wait until the browser has nothing better to do. */
-const whenIdle = (work: () => void) => {
-  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(work, { timeout: 1500 });
-  else setTimeout(work, 200);
+/** Work that can wait until the browser has nothing better to do; it is told whether there is still time left. */
+const whenIdle = (work: (hasTime: () => boolean) => void) => {
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback((idle) => work(() => idle.timeRemaining() > 6), { timeout: 1500 });
+  else setTimeout(() => work(() => false), 60);
 };
+
+/** The shape of the clouds is worked out once; other weather only cuts and colours it differently. */
+let field: Float32Array | null = null;
+let fieldWork: Generator<void, Float32Array> | null = null;
+
+/** Works on the shape a little at a time between other things, then calls back. */
+function withField(done: (field: Float32Array) => void): void {
+  whenIdle((hasTime) => {
+    fieldWork ??= cloudField();
+    while (!field) {
+      const step = fieldWork.next();
+      if (step.done) field = step.value;
+      else if (!hasTime()) break;
+    }
+    if (field) done(field);
+    else withField(done);
+  });
+}
 
 /**
  * A small, allocation-free canvas renderer for atmospheric particles.
@@ -81,7 +99,9 @@ export class SkyRenderer {
   private width = 0;
   private height = 0;
   private dpr = 1;
+  /** The frame or the pause before it that is under way; both 0 while the sky holds still. */
   private frame = 0;
+  private nap = 0;
   private last = 0;
   private stars: Star[] = [];
   private drops: Drop[] = [];
@@ -196,11 +216,11 @@ export class SkyRenderer {
     this.cloudKey = key;
     this.clouds.dataset.shown = 'false';
     if (!look) return;
-    whenIdle(() => {
+    withField((shape) => {
       const ctx = this.clouds.getContext('2d');
       if (!ctx || key !== this.cloudKey) return;
       const picture = ctx.createImageData(CLOUD_W, CLOUD_H);
-      paintClouds(cloudField(), look, picture.data);
+      paintClouds(shape, look, picture.data);
       this.clouds.width = CLOUD_W * 2;
       this.clouds.height = CLOUD_H;
       ctx.putImageData(picture, 0, 0);
@@ -223,31 +243,35 @@ export class SkyRenderer {
   }
 
   start(): void {
-    if (!this.animate || this.frame || document.visibilityState !== 'visible') return;
+    if (!this.animate || this.frame || this.nap || document.visibilityState !== 'visible') return;
     if (!this.fps) {
       this.draw(0);
       return;
     }
     this.last = performance.now();
-    const loop = (time: number) => {
-      if (time - this.lastTouched > IDLE_MS && this.flash === 0) {
-        this.frame = 0;
-        return;
-      }
+    const next = () => {
       this.frame = window.requestAnimationFrame(loop);
-      // A little early counts as due, so 30 a second stays 30 on a 60 Hz screen.
-      if (time - this.last < 1000 / this.fps - 4 || time - this.scrolledAt < SCROLL_PAUSE_MS) return;
+    };
+    const loop = (time: number) => {
+      this.frame = 0;
+      this.nap = 0;
+      if (time - this.lastTouched > IDLE_MS && this.flash === 0) return;
+      // Sleep until just before the next frame is due, instead of waking up for every one of the screen's.
+      this.nap = window.setTimeout(next, Math.max(0, 1000 / Math.max(1, this.fps) - 14));
+      if (time - this.scrolledAt < SCROLL_PAUSE_MS) return;
       const dt = Math.min(0.12, (time - this.last) / 1000);
       this.last = time;
       this.step(dt, time);
       this.draw(time);
     };
-    this.frame = window.requestAnimationFrame(loop);
+    next();
   }
 
   stop(): void {
-    if (this.frame) window.cancelAnimationFrame(this.frame);
+    window.cancelAnimationFrame(this.frame);
+    window.clearTimeout(this.nap);
     this.frame = 0;
+    this.nap = 0;
   }
 
   destroy(): void {

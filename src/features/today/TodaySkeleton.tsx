@@ -17,7 +17,7 @@ export function TodaySkeleton() {
         <Skeleton width="74%" height={22} />
         <Skeleton width="56%" height={18} />
       </div>
-      <Skeleton height={148} radius={CARD} />
+      <Skeleton height={176} radius={CARD} />
       <Skeleton height={190} radius={CARD} />
       <Skeleton height={226} radius={CARD} />
       <CardGrid>

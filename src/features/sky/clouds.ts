@@ -33,41 +33,48 @@ function randomGrid(seed: number, size: number): Float32Array {
 const ease = (t: number) => t * t * (3 - 2 * t);
 const step = (from: number, to: number, v: number) => ease(Math.min(1, Math.max(0, (v - from) / (to - from))));
 
-/** A few layers of noise, each finer and fainter; `warp` bends it, so no straight grid shows through. */
-function layered(width: number, height: number, seed: number, octaves: number, warp?: readonly [x: Float32Array, y: Float32Array]): Float32Array {
+/** Rows of one layer worked out between two pauses. */
+const ROWS_A_STEP = 50;
+
+/**
+ * A few layers of noise, each finer and fainter; `warp` bends it, so no
+ * straight grid shows through. Pauses often: the caller goes on when the
+ * phone has time.
+ */
+function* layered(width: number, height: number, seed: number, octaves: number, warp?: readonly [x: Float32Array, y: Float32Array]): Generator<void, Float32Array> {
   const field = new Float32Array(width * height);
-  let weight = 1;
   let total = 0;
-  for (let octave = 0; octave < octaves; octave++) {
+  for (let octave = 0, weight = 1; octave < octaves; octave++, weight *= 0.5) {
     const cols = 4 << octave;
     // Clouds lie flat: nearly twice as many cells from top to bottom as their shape would ask for.
     const rows = Math.ceil((cols * height * 1.7) / width) + 1;
     const grid = randomGrid(seed + octave * 101, cols * (rows + 1));
-    for (let i = 0; i < field.length; i++) {
-      // Around the edges in both directions: to the side it repeats, above and below it mirrors nothing worth seeing.
-      const u = (((i % width) + (warp ? (warp[0][i]! - 0.5) * width * 0.07 : 0)) / width + 1) % 1;
-      const v = Math.min(0.999, Math.max(0, (Math.floor(i / width) + (warp ? (warp[1][i]! - 0.5) * height * 0.14 : 0)) / height));
-      const gx = u * cols;
-      const gy = v * (rows - 1);
-      const x0 = Math.floor(gx) % cols;
-      const y0 = Math.floor(gy);
-      const x1 = (x0 + 1) % cols;
-      const tx = ease(gx - Math.floor(gx));
-      const ty = ease(gy - y0);
-      const top = grid[y0 * cols + x0]! * (1 - tx) + grid[y0 * cols + x1]! * tx;
-      const low = grid[(y0 + 1) * cols + x0]! * (1 - tx) + grid[(y0 + 1) * cols + x1]! * tx;
-      field[i]! += (top * (1 - ty) + low * ty) * weight;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0, i = y * width; x < width; x++, i++) {
+        // To the side the noise goes round, up and down it ends.
+        const gx = ((x / width + (warp ? (warp[0][i]! - 0.5) * 0.07 : 0) + 1) % 1) * cols;
+        const gy = Math.min(0.999, Math.max(0, y / height + (warp ? (warp[1][i]! - 0.5) * 0.14 : 0))) * (rows - 1);
+        const x0 = Math.floor(gx) % cols;
+        const y0 = Math.floor(gy);
+        const x1 = (x0 + 1) % cols;
+        const tx = ease(gx - Math.floor(gx));
+        const top = grid[y0 * cols + x0]! * (1 - tx) + grid[y0 * cols + x1]! * tx;
+        const low = grid[(y0 + 1) * cols + x0]! * (1 - tx) + grid[(y0 + 1) * cols + x1]! * tx;
+        field[i]! += (top + (low - top) * ease(gy - y0)) * weight;
+      }
+      if (y % ROWS_A_STEP === ROWS_A_STEP - 1) yield;
     }
     total += weight;
-    weight *= 0.5;
   }
   for (let i = 0; i < field.length; i++) field[i]! /= total;
   return field;
 }
 
 /** Noise from 0 to 1 for every pixel, the same on the left and the right edge. */
-export function cloudField(width = CLOUD_W, height = CLOUD_H, seed = 7): Float32Array {
-  return layered(width, height, seed, OCTAVES, [layered(width, height, seed + 11, 2), layered(width, height, seed + 23, 2)]);
+export function* cloudField(width = CLOUD_W, height = CLOUD_H, seed = 7): Generator<void, Float32Array> {
+  const bendX = yield* layered(width, height, seed + 11, 2);
+  const bendY = yield* layered(width, height, seed + 23, 2);
+  return yield* layered(width, height, seed, OCTAVES, [bendX, bendY]);
 }
 
 /** The height of the noise above which lies this share of it. */
@@ -108,5 +115,5 @@ export function cloudLook({ cover, day, daylight, dark }: { cover: number; day: 
   // The Night theme's words are light, so its clouds stay deep enough to read on.
   return dark
     ? { cover, lit: mix([92, 104, 138], [128, 144, 172]), litAlpha: 0.34, shade: mix([14, 19, 36], [30, 40, 62]), shadeAlpha: 0.6 }
-    : { cover, lit: mix([132, 146, 186], [206, 220, 242]), litAlpha: 0.3, shade: mix([26, 34, 62], [70, 92, 132]), shadeAlpha: 0.42 };
+    : { cover, lit: mix([132, 146, 186], [206, 220, 242]), litAlpha: 0.27, shade: mix([26, 34, 62], [62, 84, 124]), shadeAlpha: 0.42 };
 }
