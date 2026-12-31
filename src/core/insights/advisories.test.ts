@@ -3,7 +3,9 @@ import type { OfficialWarning } from '../../../shared/station-contract.ts';
 import { makeForecast } from '../../test/fixtures.ts';
 import { deriveAlerts, gravestAhead } from './alerts.ts';
 import { currentUsIndex } from './aqi.ts';
-import { pickWarnings } from './warnings.ts';
+import ru from '../../i18n/dicts/ru.ts';
+import { inLanguage } from '../../i18n/active.ts';
+import { pickWarnings, warningName } from './warnings.ts';
 
 const HOUR = 3600;
 const fmt = {
@@ -68,5 +70,17 @@ describe('the one warning of a place on the list', () => {
 
   it('says nothing about hours it does not know', () => {
     expect(gravestAhead({ codes: [], feelsLike: [], gusts: [], rain: [] })).toBeNull();
+  });
+});
+
+describe('the name of an official warning', () => {
+  const named = (event: string) => warningName({ event, language: 'en' } as OfficialWarning);
+  it('is in the reader’s language for the plain dangers, and the agency’s own for the rest', () => {
+    expect(named('Snow')).toEqual({ text: 'Snow', lang: 'en' });
+    inLanguage('ru', ru, () => {
+      expect(named('Snow')).toEqual({ text: ru.cond.snow, lang: 'ru' });
+      expect(named('Strong gale').lang).toBe('ru');
+      expect(named('Coastal Flood Advisory')).toEqual({ text: 'Coastal Flood Advisory', lang: 'en' });
+    });
   });
 });

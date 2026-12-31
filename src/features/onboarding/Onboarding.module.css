@@ -105,8 +105,8 @@
   border-radius: 50%;
   background: radial-gradient(circle at 50% 28%, #2a4b8c, #0b1430 74%);
   box-shadow:
-    0 0 0 4px var(--accent-soft),
-    0 0 0 5px var(--accent-text);
+    0 0 0 2px var(--accent-text),
+    0 0 0 9px var(--accent-soft);
 }
 
 .orb img {

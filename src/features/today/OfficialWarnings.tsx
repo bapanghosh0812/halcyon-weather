@@ -1,5 +1,6 @@
 import { ShieldAlert } from 'lucide-react';
 import type { Analysis } from '@/core/insights/analyze.ts';
+import { warningName } from '@/core/insights/warnings.ts';
 import { fill } from '@/i18n/active.ts';
 import { useLang, useT } from '@/i18n/react.ts';
 import { useNav } from '@/state/nav.ts';
@@ -23,6 +24,7 @@ export function OfficialWarnings({ a }: { a: Analysis }) {
   const list = a.officialWarnings;
   const first = list[0];
   if (!first) return null;
+  const name = warningName(first);
   const written = first.language.slice(0, 2);
   const readable = written === lang || (written === 'en' && first.source === 'NDMA');
   const level = first.severity === 'Unknown' ? null : w.levels[first.severity];
@@ -37,7 +39,7 @@ export function OfficialWarnings({ a }: { a: Analysis }) {
       className={styles.alert}
     >
       <CardNote strong>
-        <span lang={first.language}>{first.event}</span>
+        <span lang={name.lang}>{name.text}</span>
       </CardNote>
       <CardNote>{level ? `${level} · ${until}` : until}</CardNote>
       {readable ? (

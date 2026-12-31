@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { glossaryEntry } from '@/content/glossary.ts';
 import type { Analysis } from '@/core/insights/analyze.ts';
+import { warningName } from '@/core/insights/warnings.ts';
 import { fill, inSentence, shortList } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 import { useNav, type MetricKey } from '@/state/nav.ts';
@@ -172,7 +173,7 @@ function WarningsDetail({ a }: { a: Analysis }) {
             {a.officialWarnings.map((warning) => (
               <li key={warning.id} data-severity={warning.severity.toLowerCase()}>
                 {/* The agency's own words, in the language it published them in. */}
-                <p className={styles.event} lang={warning.language}>{warning.event}</p>
+                <p className={styles.event} lang={warningName(warning).lang}>{warningName(warning).text}</p>
                 <p lang={warning.language}>{warning.headline}</p>
                 {warning.instruction ? <p className={styles.fine} lang={warning.language}>{warning.instruction}</p> : null}
                 {warning.area ? <p className={styles.fine} dir="auto">{warning.area}</p> : null}

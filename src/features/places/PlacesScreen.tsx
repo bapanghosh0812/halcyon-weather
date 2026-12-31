@@ -2,6 +2,7 @@ import { LocateFixed, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { gravestAhead, type AlertLevel } from '@/core/insights/alerts.ts';
+import { warningName } from '@/core/insights/warnings.ts';
 import type { Place, PlaceSnapshot } from '@/core/weather/model.ts';
 import { stopAlerts } from '@/hooks/useAlerts.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
@@ -48,7 +49,10 @@ export function PlacesScreen() {
   const warningOf = (place: Place): { level: AlertLevel; title: string; lang?: string } | null => {
     if (analysis?.place.id === place.id) {
       const official = analysis.officialWarnings[0];
-      if (official) return { level: 'warning', title: official.event, lang: official.language };
+      if (official) {
+        const { text, lang } = warningName(official);
+        return { level: 'warning', title: text, lang };
+      }
       return analysis.alerts.find((alert) => alert.level !== 'advisory') ?? null;
     }
     const ahead = snapshots.data?.[place.id]?.ahead;
