@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: 'Dự báo cho {place}',
     title: 'Dự báo',
-    subtitle: '{place}, 14 ngày tới',
+    subtitle: '{place}, {n} ngày tới',
     weekTitle: 'Tuần này',
     weekAsk: 'Thời tiết tuần này thế nào?',
-    fortnight: 'Dự báo 14 ngày',
+    fortnight: 'Dự báo {n} ngày',
     dayLabel: '{day}: cao {high}, thấp {low}, khả năng mưa {percent}%. Mở chi tiết',
     rangeNote: 'Các thanh trải từ {low} đến {high} trong hai tuần; dấu chấm là nhiệt độ hiện tại.',
     next48: '48 giờ tới',

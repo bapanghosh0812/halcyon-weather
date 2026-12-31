@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: '{place} 전망',
     title: '전망',
-    subtitle: '{place}, 앞으로 14일',
+    subtitle: '{place}, 앞으로 {n}일',
     weekTitle: '이번 주 날씨',
     weekAsk: '이번 주 날씨는 어때요?',
-    fortnight: '14일 예보',
+    fortnight: '{n}일 예보',
     dayLabel: '{day}: 최고 {high}, 최저 {low}, 비 올 확률 {percent}%. 자세히 보기',
     rangeNote: '막대는 14일 동안의 {low}~{high} 범위이고, 점은 현재 기온이에요.',
     next48: '앞으로 48시간',

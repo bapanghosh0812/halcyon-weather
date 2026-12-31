@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: 'Prakiraan untuk {place}',
     title: 'Prakiraan',
-    subtitle: '{place}, 14 hari ke depan',
+    subtitle: '{place}, {n} hari ke depan',
     weekTitle: 'Minggu ini',
     weekAsk: 'Bagaimana cuaca minggu ini?',
-    fortnight: 'Prakiraan 14 hari',
+    fortnight: 'Prakiraan {n} hari',
     dayLabel: '{day}: maks {high}, min {low}, peluang hujan {percent}%. Buka detail',
     rangeNote: 'Batang membentang dari {low} sampai {high} selama dua minggu; titik menunjukkan suhu saat ini.',
     next48: '48 jam ke depan',

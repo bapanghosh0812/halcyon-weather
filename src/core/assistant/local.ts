@@ -210,24 +210,26 @@ function travel(a: Analysis): string {
   if (heavy && !storm) hazards.push(fill(w.hazards.heavy, { time: a.fmt.hour(heavy.time) }));
   const snow = next.find((h) => isSnow(h.weatherCode));
   if (snow) hazards.push(fill(w.hazards.snow, { time: a.fmt.hour(snow.time) }));
-  const fog = next.find((h) => h.visibility < 1000);
+  const fog = next.find((h) => (h.visibility >= 0 && h.visibility < 1000));
   if (fog) hazards.push(fill(w.hazards.fog, { time: a.fmt.hour(fog.time) }));
   const gust = next.reduce((x, y) => (y.windGusts > x.windGusts ? y : x), next[0] ?? a.hours[0]!);
   if (gust && gust.windGusts >= 50) hazards.push(fill(w.hazards.gusts, { wind: a.fmt.wind(gust.windGusts) }));
   const ice = next.find((h) => h.temperature <= 0 && h.precipitation > 0);
   if (ice) hazards.push(fill(w.hazards.ice, { time: a.fmt.hour(ice.time) }));
 
-  if (hazards.length === 0) return fill(w.roadsClear, { visibility: inSentence(visibilityLevel(a.forecast.current.visibility).label) });
+  // Without a figure for the view, the sentence about it shows a dash rather than a judgement.
+  if (hazards.length === 0) return fill(w.roadsClear, { visibility: a.forecast.current.visibility < 0 ? '—' : inSentence(visibilityLevel(a.forecast.current.visibility).label) });
   return fill(w.roadsHazard, { hazards: listOf(hazards) });
 }
 
-const foggy = (h: HourPoint) => skyGroup(h.weatherCode) === 'fog' || h.visibility < 1000;
+const foggy = (h: HourPoint) => skyGroup(h.weatherCode) === 'fog' || (h.visibility >= 0 && h.visibility < 1000);
 
 function fog(a: Analysis, hours: HourPoint[]): string {
   const w = t().local;
-  const thickest = hours.filter(foggy).reduce<HourPoint | null>((x, y) => (!x || y.visibility < x.visibility ? y : x), null);
+  const thickest = hours.filter(foggy).reduce<HourPoint | null>((x, y) => (!x || y.visibility >= 0 && (x.visibility < 0 || y.visibility < x.visibility) ? y : x), null);
   if (thickest) return fill(w.fogAt, { time: a.fmt.hour(thickest.time), distance: a.fmt.distance(thickest.visibility) });
-  return fill(w.fogNone, { distance: a.fmt.distance(Math.min(...hours.map((h) => h.visibility))) });
+  const sights = hours.map((h) => h.visibility).filter((v) => v >= 0);
+  return fill(w.fogNone, { distance: a.fmt.distance(sights.length ? Math.min(...sights) : -1) });
 }
 
 function storm(a: Analysis, hours: HourPoint[]): string {

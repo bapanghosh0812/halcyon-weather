@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: '{place} ପୂର୍ବାନୁମାନ',
     title: 'ପୂର୍ବାନୁମାନ',
-    subtitle: '{place}, ଆଗାମୀ 14 ଦିନ',
+    subtitle: '{place}, ଆଗାମୀ {n} ଦିନ',
     weekTitle: 'ଆଗାମୀ ସପ୍ତାହ',
     weekAsk: 'ସପ୍ତାହଟି କିପରି ରହିବ?',
-    fortnight: '14 ଦିନର ପୂର୍ବାନୁମାନ',
+    fortnight: '{n} ଦିନର ପୂର୍ବାନୁମାନ',
     dayLabel: '{day}: ସର୍ବାଧିକ {high}, ସର୍ବନିମ୍ନ {low}, ବର୍ଷାର {percent}% ସମ୍ଭାବନା। ବିବରଣୀ ଖୋଲନ୍ତୁ',
     rangeNote: 'ବାରଗୁଡ଼ିକ ପକ୍ଷେ ମଧ୍ୟରେ {low} ରୁ {high} ପର୍ଯ୍ୟନ୍ତ ବିସ୍ତାରିତ; ବିନ୍ଦୁ ବର୍ତ୍ତମାନର ତାପମାତ୍ରା ଦର୍ଶାଏ।',
     next48: 'ଆଗାମୀ 48 ଘଣ୍ଟା',

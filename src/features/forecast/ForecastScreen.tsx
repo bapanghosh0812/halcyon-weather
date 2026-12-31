@@ -40,7 +40,7 @@ export function ForecastScreen() {
       <Columns
         first={
           <>
-            <PageHeader title={w.title} subtitle={fill(w.subtitle, { place: a.place.name })} />
+            <PageHeader title={w.title} subtitle={fill(w.subtitle, { place: a.place.name, n: a.days.length })} />
             <Card title={w.weekTitle}>
               <p className={styles.week}>{weekOutlook(a)}</p>
             </Card>
@@ -70,7 +70,7 @@ function Fortnight({ a }: { a: Analysis }) {
   // A dry fortnight keeps no empty column for rain.
   const wet = days.some((d) => d.precipProbMax >= WORTH_SAYING);
   return (
-    <Card title={w.fortnight}>
+    <Card title={fill(w.fortnight, { n: days.length })}>
       <ol className={styles.days}>
         {days.map((d, i) => (
           <Day key={d.time} a={a} d={d} position={i} low={low} span={Math.max(1, high - low)} wet={wet} />

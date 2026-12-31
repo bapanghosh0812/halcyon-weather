@@ -64,6 +64,9 @@ function hourCard(a: Analysis, topic: Topic, hours: readonly HourPoint[], title:
       return { label: label(h), value: text(v), level: Math.min(1, Math.max(0, v / ceiling)), color: color?.(v) };
     }),
   });
+  // Without chances from the source, the bars show the amounts.
+  if (topic === 'rain' && hours.every((h) => h.precipProbability < 0))
+    return bars((h) => h.precipitation, (v) => a.fmt.precip(v), Math.max(2, ...hours.map((h) => h.precipitation)), () => 'var(--rain)');
   if (topic === 'rain') return bars((h) => h.precipProbability, (v) => percent(v), 100, () => 'var(--rain)');
   if (topic === 'wind') return bars((h) => h.windGusts, (v) => a.fmt.wind(v), Math.max(40, ...hours.map((h) => h.windGusts)));
   if (topic === 'uv') return bars((h) => h.uvIndex, (v) => String(Math.round(v)), Math.max(8, ...hours.map((h) => h.uvIndex)), (v) => (v < 3 ? 'var(--good)' : v < 6 ? 'var(--fair)' : v < 8 ? 'var(--warn)' : 'var(--danger)'));

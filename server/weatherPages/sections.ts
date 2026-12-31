@@ -232,7 +232,7 @@ export function nowSection(ctx: Ctx): string {
   ${icon(c.code, c.isDay, 84)}
   <p class="cond">${esc(cond)}</p>
   <p>${esc(fill(t.feels, { feels: fmt.temp(c.feelsLike), humidity: fmt.percent(c.humidity), wind: fmt.wind(c.wind) }))}</p>
-  <p>${esc(fill(t.range, { high: fmt.temp(c.high), low: fmt.temp(c.low), chance: fmt.percent(c.rainToday) }))}</p>
+  <p>${esc(c.rainToday < 0 ? `${fmt.temp(c.high)} / ${fmt.temp(c.low)}` : fill(t.range, { high: fmt.temp(c.high), low: fmt.temp(c.low), chance: fmt.percent(c.rainToday) }))}</p>
   <p class="source">${esc(c.station ? fill(t.fromStation, { station: c.station.name, distance: fmt.distance(c.station.distanceKm) }) : t.fromModel)}</p>
 </section>`;
 }
@@ -242,7 +242,7 @@ function tomorrowSection({ t, fmt, c, name }: Ctx): string {
   const d = c.days[1];
   if (!d) return '';
   return `<section aria-labelledby="tomorrow"><h2 id="tomorrow">${esc(fill(t.tomorrowTitle, { city: name }))}</h2>
-<p class="lead">${esc(condition(t, d.code, true))} · <bdi dir="ltr">${esc(fmt.temp(d.max))} / ${esc(fmt.temp(d.min))}</bdi> · ${esc(t.thRain)} ${esc(fmt.percent(d.rain))}</p></section>`;
+<p class="lead">${esc(condition(t, d.code, true))} · <bdi dir="ltr">${esc(fmt.temp(d.max))} / ${esc(fmt.temp(d.min))}</bdi> ${d.rain < 0 ? '' : ` · ${esc(t.thRain)} ${esc(fmt.percent(d.rain))}`}</p></section>`;
 }
 
 /** Everything live on a town's weather page. */
@@ -266,14 +266,14 @@ ${tomorrowSection(ctx)}
 <ol class="hours" tabindex="0" aria-labelledby="hourly">${c.hours
     .map(
       (h) =>
-        `<li><span class="muted">${esc(fmt.hour(h.t))}</span>${icon(h.code, h.day)}<span class="hide">${esc(condition(t, h.code, h.day))}</span><strong>${esc(fmt.temp(h.temp))}</strong><span class="drop${h.rain >= 30 ? ' wet' : ''}"><span class="hide">${esc(t.thRain)}</span> ${esc(fmt.percent(h.rain))}</span></li>`,
+        `<li><span class="muted">${esc(fmt.hour(h.t))}</span>${icon(h.code, h.day)}<span class="hide">${esc(condition(t, h.code, h.day))}</span><strong>${esc(fmt.temp(h.temp))}</strong>${h.rain < 0 ? '' : `<span class="drop${h.rain >= 30 ? ' wet' : ''}"><span class="hide">${esc(t.thRain)}</span> ${esc(fmt.percent(h.rain))}</span>`}</li>`,
     )
     .join('')}</ol></section>
 <section aria-labelledby="daily"><h2 id="daily">${esc(fill(t.daily, { city: name }))}</h2>
 <ol class="days">${c.days
     .map(
       (d, i) =>
-        `<li><strong>${esc(i === 0 ? t.today : fmt.day(d.t))}</strong>${icon(d.code, true, 30)}<span class="what">${esc(condition(t, d.code, true))} · <span class="drop${d.rain >= 30 ? ' wet' : ''}">${esc(t.thRain)} ${esc(fmt.percent(d.rain))}${d.sum >= 0.5 ? `, ${esc(fmt.rain(d.sum))}` : ''}</span></span><span class="low">${esc(fmt.temp(d.min))}</span>${bar(d)}<span class="high">${esc(fmt.temp(d.max))}</span></li>`,
+        `<li><strong>${esc(i === 0 ? t.today : fmt.day(d.t))}</strong>${icon(d.code, true, 30)}<span class="what">${esc(condition(t, d.code, true))} · <span class="drop${d.rain >= 30 ? ' wet' : ''}">${d.rain < 0 ? (d.sum >= 0.5 ? esc(fmt.rain(d.sum)) : '') : `${esc(t.thRain)} ${esc(fmt.percent(d.rain))}${d.sum >= 0.5 ? `, ${esc(fmt.rain(d.sum))}` : ''}`}</span></span><span class="low">${esc(fmt.temp(d.min))}</span>${bar(d)}<span class="high">${esc(fmt.temp(d.max))}</span></li>`,
     )
     .join('')}</ol></section>
 ${airSection(ctx)}

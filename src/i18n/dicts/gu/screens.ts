@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: '{place} ની આગાહી',
     title: 'આગાહી',
-    subtitle: '{place}, આગામી 14 દિવસ',
+    subtitle: '{place}, આગામી {n} દિવસ',
     weekTitle: 'આગામી અઠવાડિયું',
     weekAsk: 'અઠવાડિયું કેવું રહેશે?',
-    fortnight: '14 દિવસની આગાહી',
+    fortnight: '{n} દિવસની આગાહી',
     dayLabel: '{day}: મહત્તમ {high}, લઘુતમ {low}, વરસાદની {percent}% શક્યતા. વિગતો ખોલો',
     rangeNote: 'પટ્ટીઓ પખવાડિયામાં {low} થી {high} સુધી ફેલાય છે; ટપકું અત્યારનું તાપમાન દર્શાવે છે.',
     next48: 'આગામી 48 કલાક',

@@ -146,7 +146,7 @@ export function deriveAlerts(forecast: Forecast, aqi: AqiReading | null, now: nu
     });
   }
 
-  const foggy = hours.slice(0, 12).find((h) => h.weatherCode === 45 || h.weatherCode === 48 || h.visibility < 1000);
+  const foggy = hours.slice(0, 12).find((h) => h.weatherCode === 45 || h.weatherCode === 48 || (h.visibility >= 0 && h.visibility < 1000));
   if (foggy) {
     alerts.push({
       id: 'fog',

@@ -473,6 +473,8 @@ const SOURCES: [name: string, href: string][] = [
   ['RainViewer', 'https://www.rainviewer.com/'],
   ['© EUMETSAT', 'https://www.eumetsat.int/'],
   ['NASA GIBS', 'https://www.earthdata.nasa.gov/gibs'],
+  ['Poly Haven', 'https://polyhaven.com/hdris/skies'],
+  ['NASA Scientific Visualization Studio', 'https://svs.gsfc.nasa.gov/'],
   ['OpenFreeMap', 'https://openfreemap.org/'],
   ['© OpenMapTiles', 'https://www.openmaptiles.org/'],
   ['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'],

@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: '{place} సూచన',
     title: 'సూచన',
-    subtitle: '{place}, రాబోయే 14 రోజులు',
+    subtitle: '{place}, రాబోయే {n} రోజులు',
     weekTitle: 'రాబోయే వారం',
     weekAsk: 'ఈ వారం ఎలా ఉంటుంది?',
-    fortnight: '14 రోజుల సూచన',
+    fortnight: '{n} రోజుల సూచన',
     dayLabel: '{day}: గరిష్ఠం {high}, కనిష్ఠం {low}, వర్షం అవకాశం {percent}%. వివరాలు తెరవండి',
     rangeNote: 'బార్లు రెండు వారాలపాటు {low} నుంచి {high} వరకు; చుక్క ప్రస్తుత ఉష్ణోగ్రతను సూచిస్తుంది.',
     next48: 'రాబోయే 48 గంటలు',

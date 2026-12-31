@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: 'Tahmin: {place}',
     title: 'Tahmin',
-    subtitle: '{place}, önümüzdeki 14 gün',
+    subtitle: '{place}, önümüzdeki {n} gün',
     weekTitle: 'Hafta',
     weekAsk: 'Bu hafta hava nasıl olacak?',
-    fortnight: '14 günlük tahmin',
+    fortnight: '{n} günlük tahmin',
     dayLabel: '{day}: en yüksek {high}, en düşük {low}, %{percent} yağmur olasılığı. Ayrıntıları aç',
     rangeNote: 'Çubuklar iki hafta boyunca {low} ile {high} arasını kapsar; nokta şu anki sıcaklığı gösterir.',
     next48: 'Önümüzdeki 48 saat',

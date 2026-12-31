@@ -121,7 +121,9 @@ export function applyObservation(forecast: Forecast, obs: StationWeather | null,
   const dewPoint = Math.min(temperature, obs.dewPoint === null ? c.dewPoint + bias * fade : carry(obs.dewPoint, forecast.hourly.dewPoint, c.dewPoint));
   const humidity = obs.dewPoint !== null ? humidityFrom(temperature, dewPoint) : c.humidity;
   const windSpeed = Math.max(0, carry(obs.windSpeed, forecast.hourly.windSpeed, c.windSpeed));
-  const windGusts = Math.max((fresh ? obs.windGusts : null) ?? c.windGusts, windSpeed);
+  const gust = (fresh ? obs.windGusts : null) ?? c.windGusts;
+  // No figure stays no figure: the steady wind is not a gust.
+  const windGusts = gust < 0 ? gust : Math.max(gust, windSpeed);
   // The forecast's own "feels like" counts the sunshine too; the measurement moves it by what changed.
   const feelsBias = apparentTemperature(temperature, humidity, windSpeed) - apparentTemperature(c.temperature, c.humidity, c.windSpeed);
 

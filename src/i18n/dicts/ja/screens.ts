@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: '{place}の見通し',
     title: '見通し',
-    subtitle: '{place}、この先14日間',
+    subtitle: '{place}、この先{n}日間',
     weekTitle: '今後1週間',
     weekAsk: '今週の天気はどう？',
-    fortnight: '14日間予報',
+    fortnight: '{n}日間予報',
     dayLabel: '{day}：最高{high}、最低{low}、降水確率{percent}%。詳細を開く',
     rangeNote: 'バーは14日間の{low}〜{high}の範囲を示し、点は現在の気温です。',
     next48: 'この先48時間',

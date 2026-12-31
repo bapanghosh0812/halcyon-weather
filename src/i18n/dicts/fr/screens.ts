@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: 'Prévisions pour {place}',
     title: 'Prévisions',
-    subtitle: '{place}, les 14 prochains jours',
+    subtitle: '{place}, les {n} prochains jours',
     weekTitle: 'La semaine',
     weekAsk: 'Quel temps fera-t-il cette semaine ?',
-    fortnight: 'Prévisions à 14 jours',
+    fortnight: 'Prévisions à {n} jours',
     dayLabel: '{day} : max. {high}, min. {low}, {percent} % de risque de pluie. Ouvrir le détail',
     rangeNote: 'Les barres vont de {low} à {high} sur la quinzaine ; le point indique la température actuelle.',
     next48: 'Prochaines 48 heures',

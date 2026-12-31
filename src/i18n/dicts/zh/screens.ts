@@ -255,10 +255,10 @@ export const screens: Pick<
   outlook: {
     label: '{place}的展望',
     title: '展望',
-    subtitle: '{place}，未来14天',
+    subtitle: '{place}，未来{n}天',
     weekTitle: '未来一周',
     weekAsk: '这一周天气怎么样？',
-    fortnight: '14天预报',
+    fortnight: '{n}天预报',
     dayLabel: '{day}：最高{high}，最低{low}，降雨概率{percent}%。打开详情',
     rangeNote: '色条表示14天内{low}至{high}的范围；圆点表示当前温度。',
     next48: '未来48小时',

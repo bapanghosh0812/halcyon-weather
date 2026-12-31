@@ -792,10 +792,10 @@ export const en = {
   outlook: {
     label: 'Outlook for {place}',
     title: 'Outlook',
-    subtitle: '{place}, the next 14 days',
+    subtitle: '{place}, the next {n} days',
     weekTitle: 'Week ahead',
     weekAsk: 'How does the week look?',
-    fortnight: '14-day forecast',
+    fortnight: '{n}-day forecast',
     dayLabel: '{day}: high {high}, low {low}, {percent}% chance of rain. Open details',
     rangeNote: 'Bars span {low} to {high} across the fortnight; the dot marks the temperature now.',
     next48: 'Next 48 hours',

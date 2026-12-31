@@ -201,6 +201,8 @@ export function VisibilityTile({ a }: { a: Analysis }) {
   const metres = a.forecast.current.visibility;
   const level = visibilityLevel(metres);
   const w = useT().tiles;
+  // No figure from the source: no card, rather than a card about nothing.
+  if (metres < 0) return null;
   return (
     <Instrument
       title={w.visibilityTitle}

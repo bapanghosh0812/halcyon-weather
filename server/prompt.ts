@@ -147,6 +147,9 @@ export function neededData(question: string): { days: number; allHours: boolean;
 }
 
 /** The data for one question; without a question, all of it. */
+/** -1 stands for a figure the forecast source did not give; the model is told so in words. */
+const given = (value: number) => (value < 0 ? 'n/a' : value);
+
 export function renderContext(context: WeatherContext, question = ''): string {
   const need = neededData(question);
   // Hour by hour for half a day, then every third hour.
@@ -159,8 +162,8 @@ export function renderContext(context: WeatherContext, question = ''): string {
     '',
     `Now: ${c.condition}, ${c.isDay ? 'daytime' : 'night'}. ${c.temperature}${u.temperature} (feels ${c.feelsLike}${u.temperature}).`,
     `Humidity ${c.humidity}%, dew point ${c.dewPoint}${u.temperature}, cloud cover ${c.cloudCover}%.`,
-    `Wind ${c.windSpeed} ${u.wind} from ${c.windFrom}, gusts ${c.windGusts} ${u.wind}.`,
-    `A value of -1 means no figure is available: say nothing about it.\nUV index ${c.uv}. Pressure ${c.pressure} ${u.pressure} (${c.pressureTrend}). Visibility ${c.visibility} ${u.distance}.`,
+    `Wind ${c.windSpeed} ${u.wind} from ${c.windFrom}, gusts ${given(c.windGusts)} ${u.wind}.`,
+    `UV index ${given(c.uv)}. Pressure ${c.pressure} ${u.pressure} (${c.pressureTrend}). Visibility ${given(c.visibility)} ${u.distance}.`,
     `Sunrise ${context.sun.sunrise}, sunset ${context.sun.sunset}${context.sun.goldenHour ? `, evening golden hour ${context.sun.goldenHour}` : ''}.`,
   ];
 
@@ -177,11 +180,11 @@ export function renderContext(context: WeatherContext, question = ''): string {
   }
   if (hours.length) {
     lines.push('', `Next hours (time|condition|temp ${u.temperature}|rain %|wind ${u.wind}|UV):`);
-    for (const h of hours) lines.push(`${h.time}|${h.condition}|${h.temperature}|${h.precipChance}|${h.wind}|${h.uv}`);
+    for (const h of hours) lines.push(`${h.time}|${h.condition}|${h.temperature}|${given(h.precipChance)}|${h.wind}|${given(h.uv)}`);
   }
   if (days.length) {
     lines.push('', `Daily (day|condition|high/low ${u.temperature}|rain %|rain total ${u.precipitation}|UV max|wind max ${u.wind}):`);
-    for (const d of days) lines.push(`${d.day}|${d.condition}|${d.high}/${d.low}|${d.precipChance}|${d.precipTotal}|${d.uvMax}|${d.windMax}`);
+    for (const d of days) lines.push(`${d.day}|${d.condition}|${d.high}/${d.low}|${given(d.precipChance)}|${d.precipTotal}|${given(d.uvMax)}|${d.windMax}`);
   }
 
   return `WEATHER DATA (reference only)\n${lines.join('\n')}`;

@@ -225,7 +225,7 @@ function dewPoint(h: Ctx, f: ActivityFormat, from: number, rate: number): Factor
 }
 
 function fog(h: Ctx, f: ActivityFormat, below: number, penalty: number): Factor | null {
-  if (h.visibility >= below) return null;
+  if (h.visibility < 0 || h.visibility >= below) return null;
   const w = t().activities.facts;
   return { limiter: 'fog', penalty, fact: h.visibility < 1000 ? w.fog : fill(w.visibility, { distance: f.distance(h.visibility) }) };
 }
@@ -235,7 +235,8 @@ const HAZE_AIR: Record<Level['tone'], number> = { calm: 0, fair: 0.4, notable: 1
 /** Smog or haze dulling the view: the worse of the air reading and the visibility. */
 function haze(h: Ctx, f: ActivityFormat, weight: number): Factor | null {
   const fromAir = h.air ? HAZE_AIR[h.air.tone] : 0;
-  const km = h.visibility / 1000;
+  // An unknown view counts as a clear one here: the air alone then speaks.
+  const km = h.visibility < 0 ? 100 : h.visibility / 1000;
   const fromView = km < 10 && !isWet(h.weatherCode) ? Math.min(3, (10 - km) * 0.3) : 0;
   const penalty = Math.max(fromAir, fromView) * weight;
   if (penalty < 0.3) return null;

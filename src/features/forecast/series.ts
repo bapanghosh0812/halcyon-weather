@@ -96,7 +96,7 @@ function comfort(h: HourPoint): number {
   const rain = h.precipProbability * 0.7 + Math.min(30, h.precipitation * 15);
   const wind = Math.max(0, h.windGusts - 30) * 1.2;
   const sun = Math.max(0, h.uvIndex - 5) * 6;
-  const fog = h.visibility < 1000 ? 15 : 0;
+  const fog = h.visibility >= 0 && h.visibility < 1000 ? 15 : 0;
   return Math.max(0, 100 - cold - hot - rain - wind - sun - fog);
 }
 
