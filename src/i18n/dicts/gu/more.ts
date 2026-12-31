@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'સેટિંગ્સ',
     subtitle: 'Halcyon ને તમારી રીતે ગોઠવો. ફેરફારો તરત લાગુ થાય છે અને આ જ ડિવાઇસ પર રહે છે.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'અમે તમારો ઈમેલ ફક્ત આ અહેવાલ વિશે જવાબ આપવા વાપરીએ છીએ.',
     offlineError: 'તમે ઑફલાઇન લાગો છો. ઇન્ટરનેટ સાથે જોડાઈ ફરી પ્રયાસ કરો.',
     failed: 'અત્યારે તમારો અહેવાલ મોકલી શકાયો નહીં. કૃપા કરી એક મિનિટ પછી ફરી પ્રયાસ કરો.',
+    dailyLimit: 'આજની અહેવાલોની મર્યાદા પૂરી થઈ ગઈ છે. કૃપા કરી આવતીકાલે ફરી પ્રયાસ કરો.',
     statusUnknown: 'અહેવાલની સ્થિતિ સમજાઈ નહીં.',
   },
 
+  near: {
+    title: 'શું આ તમારું શહેર છે?',
+    text: '{place} એ તમારા ઇન્ટરનેટ કનેક્શન પરથી લગાવેલો અંદાજ છે.',
+    keep: 'હા, {place} રાખો',
+  },
+  rainSoon: {
+    label: 'આગામી બે કલાકનો વરસાદ',
+    starts: 'લગભગ {minutes} મિનિટમાં {wet}',
+    stops: 'લગભગ {minutes} મિનિટમાં {wet} અટકવાની શક્યતા',
+    lasts: 'આગામી બે કલાક {wet}',
+    until: '{time} આસપાસ અટકી જવાની શક્યતા છે.',
+    goesOn: 'બે કલાકથી વધુ પણ ચાલી શકે છે.',
+    now: 'અત્યારે',
+    openMap: 'વરસાદનો નકશો',
+  },
   rainMap: {
     ask: 'આગામી થોડા કલાકમાં વરસાદ પડશે?',
     title: 'વરસાદનો નકશો',
-    subtitle: '{place} અને આસપાસ {distance}, આગામી 12 કલાક',
+    subtitle: '{place}: છેલ્લા 2 કલાક અને આગામી 12 કલાક',
     needsPlace: 'વરસાદના નકશાને સ્થળની જરૂર છે. સ્થળો ટૅબમાં એક પસંદ કરો.',
     reading: 'વરસાદની આગાહી વાંચી રહ્યું છે…',
     failed: 'વરસાદની આગાહી લોડ ન થઈ',
     retry: 'ફરી પ્રયાસ કરો',
     pause: 'થોભો',
-    play: 'આગામી 12 કલાક ચલાવો',
-    hourShown: 'નકશા પર બતાવેલો કલાક',
+    play: 'ચલાવો',
+    hourShown: 'નકશા પર બતાવેલો સમય',
     inHours: '{time}, {when}',
     airportsNow: 'અત્યારે અહેવાલ આપતાં એરપોર્ટ',
     reportWhere: '{airport}, {direction} તરફ {distance}, {ago}',
-    note: 'રંગીન વિસ્તારો હવામાન મોડેલો (Open-Meteo) ની કલાકવાર વરસાદની આગાહી છે; તે રડાર નથી. ટપકાં એરપોર્ટના છેલ્લી 100 મિનિટના પોતાના હવામાન અહેવાલ (METAR) છે, જે “અત્યારે” કલાક પર દેખાય છે. કોઈ સરહદો દોરેલી નથી.',
+    note: 'અત્યાર સુધીના સમય માટે નકશો માપેલો વરસાદ બતાવે છે: હવામાન રડારથી, અને જ્યાં રડાર નથી ત્યાં સેટેલાઇટથી. તે પછીના સમય માટે હવામાન મોડેલોની આગાહી બતાવે છે. ટપકાં એરપોર્ટના પોતાના અહેવાલ છે. કોઈ સરહદો દોરેલી નથી.',
     checking: 'એરપોર્ટના હવામાન અહેવાલ તપાસી રહ્યું છે…',
     liveUnavailable: 'અત્યારે એરપોર્ટના લાઇવ અહેવાલ ઉપલબ્ધ નથી; નકશો ફક્ત આગાહી બતાવે છે.',
     noAirport: '{distance} ની અંદરના કોઈ એરપોર્ટે છેલ્લી 100 મિનિટમાં અહેવાલ આપ્યો નથી.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'ગાજવીજ',
     airportWet: 'એરપોર્ટ, વરસાદ',
     airportDry: 'એરપોર્ટ, સૂકું',
+    radarAt: 'રડાર, {time}',
+    satelliteAt: 'સેટેલાઇટ, {time}',
+    forecastAt: 'આગાહી, {time}',
+    zoomIn: 'મોટું કરો',
+    zoomOut: 'નાનું કરો',
+    recentre: '{place} પર પાછા જાઓ',
+    radarDry: 'રડાર પર અત્યારે આ સ્થળે વરસાદ દેખાતો નથી.',
+    radarWet: 'રડાર પર અત્યારે આ સ્થળે વરસાદ દેખાય છે.',
   },
 };

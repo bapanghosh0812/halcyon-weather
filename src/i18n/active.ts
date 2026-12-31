@@ -122,9 +122,9 @@ export function listOf(items: string[]): string {
   }
 }
 
-/** "a, b, c" for short readings. */
-export function shortList(items: string[]): string {
-  return items.join(dict.meta.listSeparator);
+/** "a, b, c" for short readings and place names; empty items are left out. */
+export function shortList(items: readonly (string | null | undefined)[]): string {
+  return items.filter(Boolean).join(dict.meta.listSeparator);
 }
 
 /** "tomorrow", "in 3 days", in the active language. */
@@ -135,6 +135,28 @@ export function inDays(days: number): string {
     return `+${days}`;
   }
 }
+
+let percentFormat: { locale: string; format: Intl.NumberFormat } | null = null;
+
+/** 0–100 as a percentage, in pieces, for a sign drawn smaller than the number. */
+export function percentParts(value: number): { text: string; sign: boolean }[] {
+  const locale = appLocale();
+  try {
+    if (percentFormat?.locale !== locale) percentFormat = { locale, format: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }) };
+    return percentFormat.format.formatToParts(value / 100).map((part) => ({ text: part.value, sign: part.type !== 'integer' }));
+  } catch {
+    return [
+      { text: String(Math.round(value)), sign: false },
+      { text: '%', sign: true },
+    ];
+  }
+}
+
+/** 0–100 as the active language writes it: "40%", "40 %" in German, "%40" in Turkish. */
+export const percent = (value: number): string => percentParts(value).map((part) => part.text).join('');
+
+/** Keeps a reading such as "-3°" in one piece in Arabic, Persian and Urdu, where its sign and degree would change sides. */
+export const leftToRight = (text: string): string => (LANG_INFO[lang].rtl ? `\u2066${text}\u2069` : text);
 
 /** A whole number or decimal in the active language's style (2.5 → "2,5" in German). */
 export function num(value: number, decimals = 0): string {

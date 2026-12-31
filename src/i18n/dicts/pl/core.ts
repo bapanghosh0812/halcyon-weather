@@ -62,7 +62,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
       heavyRain: 'ulewa',
       storm: 'burze',
       snow: 'śnieg',
-      sleet: 'deszcz ze śniegiem',
+      sleet: 'marznący deszcz',
       showers: 'przelotne opady',
     },
     wetContinuing: '{wet} jeszcze przez kilka godzin.',

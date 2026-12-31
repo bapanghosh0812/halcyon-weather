@@ -82,9 +82,9 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
     coolingTo: 'Vers {time}, {temp}.',
     rainPeak: 'Le risque de pluie culmine à {percent} % vers {time}.',
     noRain: 'Pas de pluie notable prévue dans les 12 prochaines heures.',
-    tomorrowWarmer: 'Demain, plus chaud, {delta} de plus qu’aujourd’hui, et {cond}.',
-    tomorrowCooler: 'Demain, plus frais, {delta} de moins qu’aujourd’hui, et {cond}.',
-    tomorrowRain: 'Demain, {cond}, avec {percent} % de risque de pluie.',
+    tomorrowWarmer: 'Demain, il fera {delta} de plus qu’aujourd’hui : {cond}.',
+    tomorrowCooler: 'Demain, il fera {delta} de moins qu’aujourd’hui : {cond}.',
+    tomorrowRain: 'Demain : {cond}, avec {percent} % de risque de pluie.',
     tomorrowSame: 'Demain, temps comparable : {cond}, jusqu’à {temp}.',
     todayWarmer: 'Il fait {delta} de plus qu’hier.',
     todayCooler: 'Il fait {delta} de moins qu’hier.',
@@ -270,7 +270,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
     layers: {
       veryHot: ['Très chaud', 'des vêtements amples et clairs, et de l’eau'],
       hot: ['Chaud', 'des manches courtes et de l’eau'],
-      warm: ['Doux et chaud', 'des manches courtes'],
+      warm: ['Assez chaud', 'des manches courtes'],
       mild: ['Doux', 'une couche légère sur un t-shirt'],
       cool: ['Frais', 'une veste légère'],
       chilly: ['Froid', 'un manteau chaud'],
@@ -431,8 +431,8 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
     best: 'Meilleur créneau : {timing}.',
     bestWith: 'Meilleur créneau : {timing} ({facts}).',
     held: '{limiter} pendant les prochaines 36 heures',
-    leastBad: '{held}. Le moins pire : {timing}.',
-    leastBadWith: '{held}. Le moins pire : {timing}, {facts}.',
+    leastBad: '{held}. Le moins mauvais : {timing}.',
+    leastBadWith: '{held}. Le moins mauvais : {timing}, {facts}.',
   },
 
   rain: {

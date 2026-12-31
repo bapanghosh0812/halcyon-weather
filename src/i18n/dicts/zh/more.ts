@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: '设置',
     subtitle: '让 Halcyon 更合你心意。更改即时生效，并保存在本设备上。',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: '体感{feels}；温度计读数为{temp}。',
     uv: '目前紫外线指数{uv}（{label}）。{advice}',
-    uvWindow: '{from}至{to}需要防护，{peak}最强。',
+    uvWindow: '{from}至{to}需要防护，指数最高达{peak}。',
     uvLow: '全天紫外线都很低。',
     wind: '{direction}风{speed}，阵风{gusts}。',
     beaufort: '按蒲福风级为{force}级：{label}。',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: '我们只会用你的邮箱回复这份报告。',
     offlineError: '你似乎已离线。请连接网络后重试。',
     failed: '目前无法发送你的报告。请一分钟后再试。',
+    dailyLimit: '你今天的报告次数已达上限，请明天再试。',
     statusUnknown: '无法识别报告状态。',
   },
 
+  near: {
+    title: '这是你所在的城市吗？',
+    text: '{place}是根据你的网络连接推测的。',
+    keep: '是的，保留{place}',
+  },
+  rainSoon: {
+    label: '未来两小时的降雨',
+    starts: '约{minutes}分钟后有{wet}',
+    stops: '{wet}约{minutes}分钟后停止',
+    lasts: '未来两小时持续{wet}',
+    until: '预计约{time}结束。',
+    goesOn: '可能持续两小时以上。',
+    now: '现在',
+    openMap: '降雨地图',
+  },
   rainMap: {
     ask: '接下来几小时会下雨吗？',
     title: '降雨地图',
-    subtitle: '{place}及周边{distance}，未来12小时',
+    subtitle: '{place}：过去2小时和未来12小时',
     needsPlace: '降雨地图需要一个地点。请在“地点”标签页中选择。',
     reading: '正在读取降雨预报…',
     failed: '降雨预报加载失败',
     retry: '重试',
     pause: '暂停',
-    play: '播放未来12小时',
+    play: '播放',
     hourShown: '地图显示的时间',
     inHours: '{time}，{when}',
     airportsNow: '正在报告的机场',
     reportWhere: '{airport}，{direction}{distance}，{ago}',
-    note: '彩色区域是天气模型（Open-Meteo）逐小时的降雨预报，不是雷达。圆点是机场自己在过去100分钟内的天气报告（METAR），显示在“现在”这一小时。地图不绘制边界。',
+    note: '截至目前，地图显示实测降雨：来自天气雷达，没有雷达的地方则来自卫星。此后显示天气模型的预报。圆点是机场自己的报告。地图不绘制边界。',
     checking: '正在查看机场天气报告…',
     liveUnavailable: '目前没有机场实时报告；地图只显示预报。',
     noAirport: '{distance}范围内没有机场在过去100分钟内报告。',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: '雷暴',
     airportWet: '机场，有雨',
     airportDry: '机场，无雨',
+    radarAt: '雷达，{time}',
+    satelliteAt: '卫星，{time}',
+    forecastAt: '预报，{time}',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    recentre: '回到{place}',
+    radarDry: '雷达显示此地目前没有降雨。',
+    radarWet: '雷达显示此地目前正在降雨。',
   },
 };

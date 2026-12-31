@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         'Un 40% significa que llueve en unas 4 de cada 10 situaciones parecidas, no que llueva el 40% de la hora.',
         'Cantidades: menos de 1 mm es débil, 1–4 mm moderada y más de 7,6 mm por hora fuerte.',
-        'Mapa de lluvia, en la tarjeta Lluvia: dónde prevén lluvia los modelos en 120 km a la redonda en las próximas 12 horas, hora a hora, junto con lo que informan ahora los aeropuertos cercanos.',
+        'Mapa de lluvia, en la tarjeta Lluvia: la lluvia que midieron el radar o los satélites en las dos últimas horas y, después, dónde se espera en las próximas 12 horas. Puedes mover y ampliar el mapa.',
       ],
       why: 'Combinar probabilidad y cantidad te dice si llevar paraguas o cambiar de planes.',
       ask: '¿Necesito paraguas hoy?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       '¿Cómo funcionan las alertas? ¿Me molestarán?',
-      'Halcyon pide permiso para las notificaciones al abrirse y te lo recuerda como mucho una vez por hora hasta que las actives. Si lo permites, todas las alertas quedan activadas (en Ajustes → Alertas puedes elegirlas o desactivarlas para siempre). Recibes como mucho dos resúmenes al día (a las 7:00 y a las 18:00), y alertas de lluvia, tormenta o aire contaminado solo cuando algo está a punto de pasar, nunca más de cuatro al día. Entre las 22:00 y las 7:00 solo pasan las tormentas. En iPhone, añade primero Halcyon a la pantalla de inicio.',
+      'A partir de tu segunda visita, una tarjeta en Hoy te ofrece activar las alertas: como mucho una vez cada dos semanas, y nunca más si la cierras dos veces. Si lo permites, todas las alertas quedan activadas (en Ajustes → Alertas puedes elegirlas o desactivarlas para siempre). Recibes como mucho dos resúmenes al día (a las 7:00 y a las 18:00), y alertas de lluvia, tormenta o aire contaminado solo cuando algo está a punto de pasar, nunca más de cuatro al día. Entre las 22:00 y las 7:00 solo pasan las tormentas. En iPhone, añade primero Halcyon a la pantalla de inicio.',
     ],
     [
       '¿Cómo se actualiza?',

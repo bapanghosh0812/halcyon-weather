@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'Cài đặt',
     subtitle: 'Tùy chỉnh Halcyon theo ý bạn. Thay đổi có hiệu lực ngay và lưu trên thiết bị này.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'Cảm giác {feels}; nhiệt kế chỉ {temp}.',
     uv: 'UV hiện {uv} ({label}). {advice}',
-    uvWindow: 'Cần bảo vệ từ {from} đến {to}, cao điểm lúc {peak}.',
+    uvWindow: 'Cần bảo vệ từ {from} đến {to}, chỉ số cao nhất là {peak}.',
     uvLow: 'UV thấp suốt cả ngày.',
     wind: '{speed} hướng {direction}, giật tới {gusts}.',
     beaufort: 'Theo thang Beaufort, đây là cấp {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'Chúng tôi chỉ dùng email của bạn để trả lời về báo cáo này.',
     offlineError: 'Có vẻ bạn đang ngoại tuyến. Kết nối internet và thử lại.',
     failed: 'Hiện không gửi được báo cáo. Thử lại sau một phút.',
+    dailyLimit: 'Bạn đã đạt giới hạn báo cáo của hôm nay. Vui lòng thử lại vào ngày mai.',
     statusUnknown: 'Không hiểu được trạng thái báo cáo.',
   },
 
+  near: {
+    title: 'Đây có phải thành phố của bạn?',
+    text: '{place} là phỏng đoán từ kết nối internet của bạn.',
+    keep: 'Đúng, giữ {place}',
+  },
+  rainSoon: {
+    label: 'Mưa trong hai giờ tới',
+    starts: '{wet} sau khoảng {minutes} phút nữa',
+    stops: '{wet} sẽ ngừng sau khoảng {minutes} phút',
+    lasts: '{wet} trong suốt hai giờ tới',
+    until: 'Dự kiến kết thúc vào khoảng {time}.',
+    goesOn: 'Có thể kéo dài hơn hai giờ.',
+    now: 'Bây giờ',
+    openMap: 'Bản đồ mưa',
+  },
   rainMap: {
     ask: 'Vài giờ tới có mưa không?',
     title: 'Bản đồ mưa',
-    subtitle: '{place} và {distance} xung quanh, 12 giờ tới',
+    subtitle: '{place}: 2 giờ qua và 12 giờ tới',
     needsPlace: 'Bản đồ mưa cần một địa điểm. Chọn trong tab Địa điểm.',
     reading: 'Đang đọc dự báo mưa…',
     failed: 'Không tải được dự báo mưa',
     retry: 'Thử lại',
     pause: 'Tạm dừng',
-    play: 'Phát 12 giờ tới',
-    hourShown: 'Giờ hiển thị trên bản đồ',
+    play: 'Phát',
+    hourShown: 'Thời điểm hiển thị trên bản đồ',
     inHours: '{time}, {when}',
     airportsNow: 'Sân bay đang báo cáo',
     reportWhere: '{airport}, cách {distance} về phía {direction}, {ago}',
-    note: 'Vùng màu là lượng mưa do các mô hình thời tiết (Open-Meteo) dự báo theo từng giờ; đây không phải radar. Các chấm là báo cáo của chính các sân bay (METAR) trong 100 phút qua, hiển thị ở giờ “Bây giờ”. Không vẽ đường biên giới.',
+    note: 'Đến lúc này, bản đồ cho thấy mưa đo được: từ radar thời tiết, hoặc từ vệ tinh ở nơi không có radar. Sau đó, bản đồ cho thấy dự báo của các mô hình thời tiết. Các chấm là báo cáo của chính các sân bay. Không vẽ đường biên giới.',
     checking: 'Đang kiểm tra báo cáo sân bay…',
     liveUnavailable: 'Hiện chưa có báo cáo trực tiếp từ sân bay; bản đồ chỉ hiển thị dự báo.',
     noAirport: 'Không có sân bay nào trong bán kính {distance} báo cáo trong 100 phút qua.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'Dông',
     airportWet: 'Sân bay, có mưa',
     airportDry: 'Sân bay, khô ráo',
+    radarAt: 'Radar, {time}',
+    satelliteAt: 'Vệ tinh, {time}',
+    forecastAt: 'Dự báo, {time}',
+    zoomIn: 'Phóng to',
+    zoomOut: 'Thu nhỏ',
+    recentre: 'Về lại {place}',
+    radarDry: 'Radar hiện không thấy mưa ở đây.',
+    radarWet: 'Radar hiện thấy mưa ở đây.',
   },
 };

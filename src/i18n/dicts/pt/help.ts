@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         '40% de chance significa que chove em cerca de 4 de cada 10 situações parecidas, não que chova 40% da hora.',
         'Quantidades: menos de 1 mm é fraca, 1–4 mm moderada e acima de 7,6 mm por hora forte.',
-        'Mapa de chuva, no cartão Chuva: onde os modelos preveem chuva num raio de 120 km nas próximas 12 horas, hora a hora, com o que os aeroportos próximos informam agora.',
+        'Mapa de chuva, no cartão Chuva: a chuva medida por radar ou satélite nas últimas duas horas e, depois, onde ela é esperada nas próximas 12 horas. Você pode mover e ampliar o mapa.',
       ],
       why: 'Juntar chance e quantidade diz se vale levar guarda-chuva ou mudar os planos.',
       ask: 'Preciso de guarda-chuva hoje?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Como funcionam os alertas? Eles vão me incomodar?',
-      'O Halcyon pede permissão de notificação ao abrir e lembra você no máximo uma vez por hora até os alertas estarem ativados. Ao permitir, todos os alertas ficam ativados (em Configurações → Alertas você escolhe ou desativa de vez). Você recebe no máximo dois resumos por dia (às 7h e às 18h), e alertas de chuva, tempestade ou ar ruim só quando algo está para acontecer, nunca mais de quatro por dia. Entre 22h e 7h só passam tempestades. No iPhone, adicione primeiro o Halcyon à Tela de Início.',
+      'A partir da segunda visita, um cartão em Hoje oferece ativar os alertas: no máximo uma vez a cada duas semanas, e nunca mais depois de você fechá-lo duas vezes. Ao permitir, todos os alertas ficam ativados (em Configurações → Alertas você escolhe ou desativa de vez). Você recebe no máximo dois resumos por dia (às 7h e às 18h), e alertas de chuva, tempestade ou ar ruim só quando algo está para acontecer, nunca mais de quatro por dia. Entre 22h e 7h só passam tempestades. No iPhone, adicione primeiro o Halcyon à Tela de Início.',
     ],
     [
       'Como funcionam as atualizações?',

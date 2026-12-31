@@ -82,8 +82,8 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
     coolingTo: 'ลดลงเหลือ {temp} ภายในเวลา {time}',
     rainPeak: 'โอกาสฝนสูงสุด {percent}% ราว {time}',
     noRain: 'ไม่คาดว่าจะมีฝนมากนักใน 12 ชั่วโมงข้างหน้า',
-    tomorrowWarmer: 'พรุ่งนี้อุ่นกว่าวันนี้ {delta} และ{cond}',
-    tomorrowCooler: 'พรุ่งนี้เย็นกว่าวันนี้ {delta} และ{cond}',
+    tomorrowWarmer: 'พรุ่งนี้อุ่นกว่าวันนี้ {delta} {cond}',
+    tomorrowCooler: 'พรุ่งนี้เย็นกว่าวันนี้ {delta} {cond}',
     tomorrowRain: 'พรุ่งนี้{cond} โอกาสฝน {percent}%',
     tomorrowSame: 'พรุ่งนี้ใกล้เคียงกัน: {cond} สูงสุด {temp}',
     todayWarmer: 'วันนี้อุ่นกว่าเมื่อวาน {delta}',
@@ -491,7 +491,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
   },
 
   time: {
-    justNow: 'เมื่อสักครู่',
+    justNow: 'สักครู่นี้',
     minutes: '{n} นาที',
     hours: '{n} ชม.',
     hoursMinutes: '{h} ชม. {m} นาที',

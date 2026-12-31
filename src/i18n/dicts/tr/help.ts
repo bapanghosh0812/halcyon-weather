@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         '%40 olasılık, benzer 10 durumun yaklaşık 4’ünde yağmur yağdığı anlamına gelir; saatin %40’ında yağacağı değil.',
         'Miktarlar: 1 mm’nin altı hafif, 1–4 mm orta, saatte 7,6 mm’nin üstü kuvvetli.',
-        'Yağmur kartındaki Yağmur haritası: modellerin önümüzdeki 12 saatte 120 km içinde nerede yağmur beklediğini saat saat ve yakındaki havalimanlarının şu an ne bildirdiğini gösterir.',
+        'Yağmur kartındaki Yağmur haritası: son iki saatte radarın veya uyduların ölçtüğü yağmuru, ardından önümüzdeki 12 saatte nerede beklendiğini gösterir. Haritayı kaydırabilir ve yakınlaştırabilirsiniz.',
       ],
       why: 'Olasılık ve miktar birlikte şemsiye almaya ya da planları değiştirmeye değip değmeyeceğini söyler.',
       ask: 'Bugün şemsiyeye ihtiyacım var mı?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Uyarılar nasıl çalışır? Beni rahatsız eder mi?',
-      'Halcyon açılışta bildirim izni ister ve uyarılar açılana kadar size en fazla saatte bir hatırlatır. İzin verdiğinizde tüm uyarılar açılır (Ayarlar → Uyarılar’dan seçebilir veya tamamen kapatabilirsiniz). Günde en fazla iki özet (07.00 ve 18.00) alırsınız; yağmur, fırtına veya kirli hava uyarıları yalnızca bir şey yaklaşırken gelir ve günde dörtten fazla olmaz. 22.00 ile 07.00 arasında yalnızca fırtınalar geçer. iPhone’da önce Halcyon’u Ana Ekran’a ekleyin.',
+      'İkinci ziyaretinizden itibaren Bugün ekranındaki bir kart uyarıları açmayı önerir: en fazla iki haftada bir; iki kez kapatırsanız bir daha hiç sormaz. İzin verdiğinizde tüm uyarılar açılır (Ayarlar → Uyarılar’dan seçebilir veya tamamen kapatabilirsiniz). Günde en fazla iki özet (07.00 ve 18.00) alırsınız; yağmur, fırtına veya kirli hava uyarıları yalnızca bir şey yaklaşırken gelir ve günde dörtten fazla olmaz. 22.00 ile 07.00 arasında yalnızca fırtınalar geçer. iPhone’da önce Halcyon’u Ana Ekran’a ekleyin.',
     ],
     [
       'Güncellemeler nasıl çalışır?',

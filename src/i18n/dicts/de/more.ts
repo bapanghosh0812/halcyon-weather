@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'Einstellungen',
     subtitle: 'Richte Halcyon nach deinem Geschmack ein. Änderungen gelten sofort und bleiben auf diesem Gerät.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'Gefühlt {feels}; das Thermometer zeigt {temp}.',
     uv: 'UV {uv} jetzt ({label}). {advice}',
-    uvWindow: 'Schutz ist von {from} bis {to} wichtig, mit dem Höchstwert um {peak}.',
+    uvWindow: 'Schutz ist von {from} bis {to} wichtig, mit einem Höchstwert von {peak}.',
     uvLow: 'Die UV-Strahlung bleibt den ganzen Tag niedrig.',
     wind: '{speed} aus {direction}, Böen bis {gusts}.',
     beaufort: 'Auf der Beaufort-Skala ist das Stärke {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'Wir verwenden deine E-Mail-Adresse nur, um dir zu dieser Meldung zu antworten.',
     offlineError: 'Du scheinst offline zu sein. Verbinde dich mit dem Internet und versuche es erneut.',
     failed: 'Deine Meldung konnte gerade nicht gesendet werden. Versuche es in einer Minute erneut.',
+    dailyLimit: 'Du hast das Limit für Meldungen heute erreicht. Versuche es morgen erneut.',
     statusUnknown: 'Der Status der Meldung wurde nicht verstanden.',
   },
 
+  near: {
+    title: 'Ist das deine Stadt?',
+    text: '{place} ist eine Schätzung anhand deiner Internetverbindung.',
+    keep: 'Ja, {place} behalten',
+  },
+  rainSoon: {
+    label: 'Regen in den nächsten zwei Stunden',
+    starts: '{wet} in etwa {minutes} Min.',
+    stops: 'Noch etwa {minutes} Min. {wet}',
+    lasts: '{wet} in den nächsten zwei Stunden',
+    until: 'Gegen {time} dürfte es vorbei sein.',
+    goesOn: 'Es kann auch länger als zwei Stunden dauern.',
+    now: 'Jetzt',
+    openMap: 'Regenkarte',
+  },
   rainMap: {
     ask: 'Regnet es in den nächsten Stunden?',
     title: 'Regenkarte',
-    subtitle: '{place} und {distance} Umkreis, die nächsten 12 Stunden',
+    subtitle: '{place}: die letzten 2 und die nächsten 12 Stunden',
     needsPlace: 'Die Regenkarte braucht einen Ort. Wähle einen im Tab Orte.',
     reading: 'Regenvorhersage wird gelesen…',
     failed: 'Die Regenvorhersage konnte nicht geladen werden',
     retry: 'Erneut versuchen',
     pause: 'Pause',
-    play: 'Die nächsten 12 Stunden abspielen',
-    hourShown: 'Auf der Karte gezeigte Stunde',
+    play: 'Abspielen',
+    hourShown: 'Auf der Karte gezeigte Zeit',
     inHours: '{time}, {when}',
     airportsNow: 'Flughäfen, die gerade melden',
     reportWhere: '{airport}, {distance} {direction}, {ago}',
-    note: 'Die farbigen Flächen sind der von Wettermodellen (Open-Meteo) vorhergesagte Regen, Stunde für Stunde; kein Radar. Die Punkte sind eigene Meldungen der Flughäfen (METAR) aus den letzten 100 Minuten, angezeigt in der Stunde „Jetzt“. Es werden keine Grenzen eingezeichnet.',
+    note: 'Bis jetzt zeigt die Karte gemessenen Regen: vom Wetterradar oder, wo es keines gibt, von Satelliten. Danach zeigt sie die Vorhersage der Wettermodelle. Die Punkte sind eigene Meldungen der Flughäfen. Es werden keine Grenzen eingezeichnet.',
     checking: 'Flughafenmeldungen werden abgefragt…',
     liveUnavailable: 'Live-Meldungen der Flughäfen sind gerade nicht verfügbar; die Karte zeigt nur die Vorhersage.',
     noAirport: 'Kein Flughafen im Umkreis von {distance} hat in den letzten 100 Minuten gemeldet.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'Gewitter',
     airportWet: 'Flughafen, Regen',
     airportDry: 'Flughafen, trocken',
+    radarAt: 'Radar, {time}',
+    satelliteAt: 'Satellit, {time}',
+    forecastAt: 'Vorhersage, {time}',
+    zoomIn: 'Vergrößern',
+    zoomOut: 'Verkleinern',
+    recentre: 'Zurück zu {place}',
+    radarDry: 'Das Radar zeigt hier gerade keinen Regen.',
+    radarWet: 'Das Radar zeigt hier gerade Regen.',
   },
 };

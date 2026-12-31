@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'Настройки',
     subtitle: 'Настройте Halcyon под себя. Изменения применяются сразу и хранятся на этом устройстве.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'Ощущается как {feels}; термометр показывает {temp}.',
     uv: 'УФ {uv} сейчас ({label}). {advice}',
-    uvWindow: 'Защита нужна с {from} до {to}, пик в {peak}.',
+    uvWindow: 'Защита нужна с {from} до {to}, максимальный индекс — {peak}.',
     uvLow: 'УФ весь день остаётся низким.',
     wind: '{speed}, ветер {direction}, порывы до {gusts}.',
     beaufort: 'По шкале Бофорта это {force} баллов: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'Мы используем вашу почту только для ответа на это сообщение.',
     offlineError: 'Похоже, вы не в сети. Подключитесь к интернету и попробуйте снова.',
     failed: 'Сейчас не удалось отправить сообщение. Попробуйте через минуту.',
+    dailyLimit: 'Лимит сообщений на сегодня исчерпан. Попробуйте завтра.',
     statusUnknown: 'Не удалось распознать состояние сообщения.',
   },
 
+  near: {
+    title: 'Это ваш город?',
+    text: '{place} — предположение по вашему интернет-соединению.',
+    keep: 'Да, оставить: {place}',
+  },
+  rainSoon: {
+    label: 'Дождь в ближайшие два часа',
+    starts: '{wet} примерно через {minutes} мин',
+    stops: '{wet} ещё примерно {minutes} мин',
+    lasts: '{wet} в ближайшие два часа',
+    until: 'Должно закончиться около {time}.',
+    goesOn: 'Может продлиться больше двух часов.',
+    now: 'Сейчас',
+    openMap: 'Карта осадков',
+  },
   rainMap: {
     ask: 'Будет ли дождь в ближайшие часы?',
     title: 'Карта осадков',
-    subtitle: '{place} и {distance} вокруг, ближайшие 12 часов',
+    subtitle: '{place}: последние 2 часа и ближайшие 12',
     needsPlace: 'Карте осадков нужно место. Выберите его на вкладке Места.',
     reading: 'Читаем прогноз осадков…',
     failed: 'Не удалось загрузить прогноз осадков',
     retry: 'Повторить',
     pause: 'Пауза',
-    play: 'Показать ближайшие 12 часов',
-    hourShown: 'Час на карте',
+    play: 'Воспроизвести',
+    hourShown: 'Время на карте',
     inHours: '{time}, {when}',
     airportsNow: 'Аэропорты, передающие сейчас',
     reportWhere: '{airport}, {distance} {direction}, {ago}',
-    note: 'Цветные области — дождь, который по часам прогнозируют погодные модели (Open-Meteo); это не радар. Точки — сводки самих аэропортов (METAR) за последние 100 минут, показанные на часе «Сейчас». Границы не отображаются.',
+    note: 'До текущего момента карта показывает измеренные осадки: по данным метеорадаров, а где их нет — спутников. Дальше она показывает прогноз погодных моделей. Точки — сводки самих аэропортов. Границы не отображаются.',
     checking: 'Проверяем сводки аэропортов…',
     liveUnavailable: 'Сводки аэропортов сейчас недоступны; карта показывает только прогноз.',
     noAirport: 'Ни один аэропорт в радиусе {distance} не передавал данные за последние 100 минут.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'Гроза',
     airportWet: 'Аэропорт, дождь',
     airportDry: 'Аэропорт, сухо',
+    radarAt: 'Радар, {time}',
+    satelliteAt: 'Спутник, {time}',
+    forecastAt: 'Прогноз, {time}',
+    zoomIn: 'Приблизить',
+    zoomOut: 'Отдалить',
+    recentre: 'Вернуться к месту: {place}',
+    radarDry: 'Радар сейчас не показывает здесь дождя.',
+    radarWet: 'Радар сейчас показывает здесь дождь.',
   },
 };

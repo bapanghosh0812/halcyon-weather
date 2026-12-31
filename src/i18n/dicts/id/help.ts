@@ -32,7 +32,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         'Arah menunjukkan dari mana angin datang: angin utara bertiup dari utara.',
         'Embusan adalah hentakan singkat yang bisa jauh lebih kuat dari rata-rata.',
-        'Nama pada skala Beaufort (misalnya “angin segar”) menggambarkan rasanya di luar.',
+        'Nama pada skala Beaufort (misalnya “angin agak kencang”) menggambarkan rasanya di luar.',
       ],
       why: 'Embusan penting untuk bersepeda, kendaraan tinggi, payung, dan apa pun yang tidak terikat di luar.',
       ask: 'Seberapa kencang angin hari ini?',
@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         'Peluang 40% berarti hujan turun di sekitar 4 dari 10 situasi serupa, bukan hujan selama 40% dari jam itu.',
         'Jumlah: kurang dari 1 mm ringan, 1–4 mm sedang, dan lebih dari 7,6 mm per jam lebat.',
-        'Peta hujan, dari kartu Hujan: di mana model memperkirakan hujan dalam radius 120 km selama 12 jam ke depan, per jam, dengan laporan bandara terdekat saat ini.',
+        'Peta hujan, dari kartu Hujan: hujan yang diukur radar atau satelit selama dua jam terakhir, lalu di mana hujan diperkirakan turun dalam 12 jam ke depan. Peta bisa digeser dan diperbesar.',
       ],
       why: 'Peluang dan jumlah bersama-sama memberi tahu apakah perlu membawa payung atau mengubah rencana.',
       ask: 'Apakah aku perlu payung hari ini?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Bagaimana peringatan bekerja? Apakah akan mengganggu?',
-      'Halcyon meminta izin notifikasi saat dibuka dan mengingatkan paling sering sekali sejam sampai peringatan aktif. Setelah diizinkan, semua peringatan aktif (di Pengaturan → Peringatan kamu bisa memilih atau mematikannya sama sekali). Kamu mendapat paling banyak dua ringkasan sehari (pukul 07.00 dan 18.00), dan peringatan hujan, petir, atau udara buruk hanya saat sesuatu akan datang, tidak pernah lebih dari empat sehari. Antara pukul 22.00 dan 07.00 hanya hujan petir yang dikirim. Di iPhone, tambahkan Halcyon ke Layar Utama dulu.',
+      'Mulai kunjungan kedua, sebuah kartu di Hari ini menawarkan untuk mengaktifkan peringatan: paling sering dua minggu sekali, dan tidak pernah lagi setelah kamu menutupnya dua kali. Setelah diizinkan, semua peringatan aktif (di Pengaturan → Peringatan kamu bisa memilih atau mematikannya sama sekali). Kamu mendapat paling banyak dua ringkasan sehari (pukul 07.00 dan 18.00), dan peringatan hujan, petir, atau udara buruk hanya saat sesuatu akan datang, tidak pernah lebih dari empat sehari. Antara pukul 22.00 dan 07.00 hanya hujan petir yang dikirim. Di iPhone, tambahkan Halcyon ke Layar Utama dulu.',
     ],
     [
       'Bagaimana pembaruan bekerja?',

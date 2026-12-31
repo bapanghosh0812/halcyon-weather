@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         'Szansa 40% oznacza, że pada w około 4 na 10 podobnych sytuacji, a nie że pada przez 40% godziny.',
         'Ilości: poniżej 1 mm to słaby deszcz, 1–4 mm umiarkowany, a powyżej 7,6 mm na godzinę silny.',
-        'Mapa opadów, z kafelka Deszcz: gdzie modele przewidują deszcz w promieniu 120 km przez najbliższe 12 godzin, godzina po godzinie, oraz co teraz zgłaszają pobliskie lotniska.',
+        'Mapa opadów, z kafelka Deszcz: deszcz zmierzony przez radar lub satelitę w ostatnich dwóch godzinach, a potem miejsca, gdzie jest spodziewany przez najbliższe 12 godzin. Mapę można przesuwać i powiększać.',
       ],
       why: 'Szansa i ilość razem mówią, czy warto brać parasol lub zmieniać plany.',
       ask: 'Czy dziś potrzebuję parasola?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Jak działają alerty? Czy będą mi przeszkadzać?',
-      'Halcyon prosi o zgodę na powiadomienia przy otwarciu i przypomina o tym najwyżej raz na godzinę, dopóki alerty nie są włączone. Po zgodzie wszystkie alerty są włączone (w Ustawienia → Alerty możesz je wybrać albo wyłączyć całkiem). Dostajesz najwyżej dwa podsumowania dziennie (o 7:00 i 18:00), a alerty o deszczu, burzach lub złym powietrzu tylko wtedy, gdy coś nadciąga, nigdy więcej niż cztery dziennie. Między 22:00 a 7:00 przechodzą tylko burze. Na iPhonie najpierw dodaj Halcyon do ekranu początkowego.',
+      'Od drugiej wizyty karta w zakładce Dziś proponuje włączenie alertów: najwyżej raz na dwa tygodnie, a po dwukrotnym zamknięciu już nigdy. Po zgodzie wszystkie alerty są włączone (w Ustawienia → Alerty możesz je wybrać albo wyłączyć całkiem). Dostajesz najwyżej dwa podsumowania dziennie (o 7:00 i 18:00), a alerty o deszczu, burzach lub złym powietrzu tylko wtedy, gdy coś nadciąga, nigdy więcej niż cztery dziennie. Między 22:00 a 7:00 przechodzą tylko burze. Na iPhonie najpierw dodaj Halcyon do ekranu początkowego.',
     ],
     [
       'Jak działają aktualizacje?',

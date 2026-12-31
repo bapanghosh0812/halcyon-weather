@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'การตั้งค่า',
     subtitle: 'ปรับ Halcyon ให้เป็นแบบของคุณ การเปลี่ยนแปลงมีผลทันทีและเก็บไว้ในอุปกรณ์นี้',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'รู้สึกเหมือน {feels} เทอร์โมมิเตอร์วัดได้ {temp}',
     uv: 'ตอนนี้ UV {uv} ({label}) {advice}',
-    uvWindow: 'ควรป้องกันตั้งแต่ {from} ถึง {to} สูงสุดเวลา {peak}',
+    uvWindow: 'ควรป้องกันตั้งแต่ {from} ถึง {to} ดัชนีสูงสุด {peak}',
     uvLow: 'UV ต่ำตลอดทั้งวัน',
     wind: '{speed} จากทิศ{direction} กระโชก {gusts}',
     beaufort: 'ตามมาตราโบฟอร์ตคือระดับ {force}: {label}',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'เราใช้อีเมลของคุณเพื่อตอบกลับเรื่องรายงานนี้เท่านั้น',
     offlineError: 'ดูเหมือนคุณออฟไลน์อยู่ เชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง',
     failed: 'ตอนนี้ส่งรายงานไม่ได้ โปรดลองอีกครั้งในอีกสักครู่',
+    dailyLimit: 'วันนี้ส่งรายงานครบจำนวนที่กำหนดแล้ว โปรดลองใหม่พรุ่งนี้',
     statusUnknown: 'ไม่เข้าใจสถานะของรายงาน',
   },
 
+  near: {
+    title: 'นี่คือเมืองของคุณใช่ไหม',
+    text: '{place} เป็นการคาดเดาจากการเชื่อมต่ออินเทอร์เน็ตของคุณ',
+    keep: 'ใช่ ใช้ {place} ต่อไป',
+  },
+  rainSoon: {
+    label: 'ฝนใน 2 ชั่วโมงข้างหน้า',
+    starts: '{wet}ในอีกราว {minutes} นาที',
+    stops: '{wet}จะหยุดในอีกราว {minutes} นาที',
+    lasts: '{wet}ตลอด 2 ชั่วโมงข้างหน้า',
+    until: 'น่าจะหยุดราว {time}',
+    goesOn: 'อาจต่อเนื่องนานกว่า 2 ชั่วโมง',
+    now: 'ตอนนี้',
+    openMap: 'แผนที่ฝน',
+  },
   rainMap: {
     ask: 'อีกไม่กี่ชั่วโมงฝนจะตกไหม',
     title: 'แผนที่ฝน',
-    subtitle: '{place} และรัศมี {distance} รอบๆ ใน 12 ชั่วโมงข้างหน้า',
+    subtitle: '{place}: 2 ชั่วโมงที่ผ่านมาและ 12 ชั่วโมงข้างหน้า',
     needsPlace: 'แผนที่ฝนต้องมีสถานที่ เลือกได้ในแท็บสถานที่',
     reading: 'กำลังอ่านพยากรณ์ฝน…',
     failed: 'โหลดพยากรณ์ฝนไม่สำเร็จ',
     retry: 'ลองอีกครั้ง',
     pause: 'หยุดชั่วคราว',
-    play: 'เล่น 12 ชั่วโมงข้างหน้า',
-    hourShown: 'ชั่วโมงที่แสดงบนแผนที่',
+    play: 'เล่น',
+    hourShown: 'เวลาที่แสดงบนแผนที่',
     inHours: '{time} ({when})',
     airportsNow: 'สนามบินที่รายงานตอนนี้',
     reportWhere: '{airport} ห่าง {distance} ทาง{direction} ({ago})',
-    note: 'พื้นที่ที่มีสีคือพยากรณ์ฝนรายชั่วโมงจากแบบจำลองสภาพอากาศ (Open-Meteo) ไม่ใช่เรดาร์ จุดคือรายงานสภาพอากาศของสนามบินเอง (METAR) ใน 100 นาทีล่าสุด แสดงที่ชั่วโมง “ตอนนี้” และแผนที่ไม่แสดงเส้นพรมแดน',
+    note: 'จนถึงตอนนี้ แผนที่แสดงฝนที่วัดได้จริงจากเรดาร์ตรวจอากาศ หรือจากดาวเทียมในที่ที่ไม่มีเรดาร์ หลังจากนี้จะแสดงพยากรณ์จากแบบจำลองสภาพอากาศ จุดคือรายงานของสนามบินเอง และแผนที่ไม่แสดงเส้นพรมแดน',
     checking: 'กำลังตรวจรายงานสภาพอากาศของสนามบิน…',
     liveUnavailable: 'ตอนนี้ไม่มีรายงานสดจากสนามบิน แผนที่แสดงเฉพาะพยากรณ์',
     noAirport: 'ไม่มีสนามบินในรัศมี {distance} ที่รายงานใน 100 นาทีล่าสุด',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'พายุฝนฟ้าคะนอง',
     airportWet: 'สนามบิน มีฝน',
     airportDry: 'สนามบิน ไม่มีฝน',
+    radarAt: 'เรดาร์ {time}',
+    satelliteAt: 'ดาวเทียม {time}',
+    forecastAt: 'พยากรณ์ {time}',
+    zoomIn: 'ซูมเข้า',
+    zoomOut: 'ซูมออก',
+    recentre: 'กลับไปที่ {place}',
+    radarDry: 'ตอนนี้เรดาร์ไม่พบฝนที่นี่',
+    radarWet: 'ตอนนี้เรดาร์พบฝนที่นี่',
   },
 };

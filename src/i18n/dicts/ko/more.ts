@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: '설정',
     subtitle: 'Halcyon을 내 취향대로. 변경 사항은 바로 적용되고 이 기기에 저장돼요.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: '체감 온도는 {feels}, 온도계로는 {temp}예요.',
     uv: '지금 자외선은 {uv}({label}). {advice}',
-    uvWindow: '{from}~{to}에는 차단이 필요하고, {peak}에 가장 강해요.',
+    uvWindow: '{from}~{to}에는 차단이 필요하고, 지수는 최고 {peak}까지 올라가요.',
     uvLow: '자외선은 종일 낮게 유지돼요.',
     wind: '{direction}풍 {speed}, 돌풍 {gusts}.',
     beaufort: '보퍼트 풍력 계급으로 {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: '이메일은 이 신고에 답장할 때만 사용해요.',
     offlineError: '오프라인 상태인 것 같아요. 인터넷에 연결하고 다시 시도하세요.',
     failed: '지금은 신고를 보낼 수 없어요. 1분 뒤에 다시 시도하세요.',
+    dailyLimit: '오늘 보낼 수 있는 신고 횟수를 모두 사용했어요. 내일 다시 시도하세요.',
     statusUnknown: '신고 상태를 이해할 수 없어요.',
   },
 
+  near: {
+    title: '이 도시가 맞나요?',
+    text: '인터넷 연결로 추정한 위치예요: {place}.',
+    keep: '네, {place} 그대로 두기',
+  },
+  rainSoon: {
+    label: '앞으로 2시간 동안의 비',
+    starts: '약 {minutes}분 뒤 {wet}',
+    stops: '약 {minutes}분 뒤 {wet} 그침',
+    lasts: '앞으로 2시간 동안 {wet}',
+    until: '{time}쯤 그칠 것으로 보여요.',
+    goesOn: '2시간 넘게 이어질 수 있어요.',
+    now: '지금',
+    openMap: '강수 지도',
+  },
   rainMap: {
     ask: '앞으로 몇 시간 안에 비가 올까요?',
     title: '강수 지도',
-    subtitle: '{place} 주변 {distance}, 앞으로 12시간',
+    subtitle: '{place}: 지난 2시간과 앞으로 12시간',
     needsPlace: '강수 지도에는 장소가 필요해요. 장소 탭에서 고르세요.',
     reading: '강수 예보를 읽는 중…',
     failed: '강수 예보를 불러오지 못했어요',
     retry: '다시 시도',
     pause: '일시 정지',
-    play: '앞으로 12시간 재생',
+    play: '재생',
     hourShown: '지도에 표시된 시각',
     inHours: '{time}, {when}',
     airportsNow: '지금 보고 중인 공항',
     reportWhere: '{airport}, {direction}쪽 {distance}, {ago}',
-    note: '색칠된 부분은 기상 모델(Open-Meteo)의 시간별 강수 예보이며, 레이더가 아니에요. 점은 공항이 최근 100분 안에 직접 낸 기상 보고(METAR)로, ‘지금’ 시각에 표시돼요. 경계선은 그리지 않아요.',
+    note: '지금까지는 실제로 관측된 비를 보여 줘요. 기상 레이더를 쓰고, 레이더가 없는 곳은 위성을 써요. 그 뒤는 기상 모델의 예보예요. 점은 공항이 직접 낸 보고예요. 경계선은 그리지 않아요.',
     checking: '공항 기상 보고 확인 중…',
     liveUnavailable: '지금은 공항 실시간 보고를 받을 수 없어요. 지도에는 예보만 표시돼요.',
     noAirport: '반경 {distance} 안에 최근 100분 동안 보고한 공항이 없어요.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: '뇌우',
     airportWet: '공항, 비',
     airportDry: '공항, 비 없음',
+    radarAt: '레이더, {time}',
+    satelliteAt: '위성, {time}',
+    forecastAt: '예보, {time}',
+    zoomIn: '확대',
+    zoomOut: '축소',
+    recentre: '{place} 위치로 돌아가기',
+    radarDry: '레이더에 지금 이곳의 비가 보이지 않아요.',
+    radarWet: '레이더에 지금 이곳의 비가 보여요.',
   },
 };

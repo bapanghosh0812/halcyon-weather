@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'Pengaturan',
     subtitle: 'Sesuaikan Halcyon dengan seleramu. Perubahan langsung berlaku dan tersimpan di perangkat ini.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'Terasa {feels}; termometer menunjukkan {temp}.',
     uv: 'UV {uv} sekarang ({label}). {advice}',
-    uvWindow: 'Perlindungan penting dari {from} sampai {to}, puncaknya pukul {peak}.',
+    uvWindow: 'Perlindungan penting dari {from} sampai {to}, dengan indeks puncak {peak}.',
     uvLow: 'UV tetap rendah sepanjang hari.',
     wind: '{speed} dari {direction}, embusan hingga {gusts}.',
     beaufort: 'Pada skala Beaufort, ini kekuatan {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'Kami hanya memakai emailmu untuk membalas laporan ini.',
     offlineError: 'Sepertinya kamu offline. Sambungkan ke internet dan coba lagi.',
     failed: 'Laporanmu gagal dikirim saat ini. Coba lagi semenit lagi.',
+    dailyLimit: 'Kamu sudah mencapai batas laporan hari ini. Coba lagi besok.',
     statusUnknown: 'Status laporan tidak dipahami.',
   },
 
+  near: {
+    title: 'Apakah ini kotamu?',
+    text: '{place} adalah perkiraan dari koneksi internetmu.',
+    keep: 'Ya, tetap {place}',
+  },
+  rainSoon: {
+    label: 'Hujan dalam dua jam ke depan',
+    starts: '{wet} dalam sekitar {minutes} mnt',
+    stops: '{wet} reda dalam sekitar {minutes} mnt',
+    lasts: '{wet} selama dua jam ke depan',
+    until: 'Diperkirakan reda sekitar pukul {time}.',
+    goesOn: 'Bisa berlangsung lebih dari dua jam.',
+    now: 'Sekarang',
+    openMap: 'Peta hujan',
+  },
   rainMap: {
     ask: 'Apakah akan hujan dalam beberapa jam ke depan?',
     title: 'Peta hujan',
-    subtitle: '{place} dan {distance} di sekitarnya, 12 jam ke depan',
+    subtitle: '{place}: 2 jam terakhir dan 12 jam ke depan',
     needsPlace: 'Peta hujan butuh tempat. Pilih satu di tab Tempat.',
     reading: 'Membaca prakiraan hujan…',
     failed: 'Prakiraan hujan gagal dimuat',
     retry: 'Coba lagi',
     pause: 'Jeda',
-    play: 'Putar 12 jam ke depan',
-    hourShown: 'Jam yang ditampilkan di peta',
+    play: 'Putar',
+    hourShown: 'Waktu yang ditampilkan di peta',
     inHours: '{time}, {when}',
     airportsNow: 'Bandara yang melapor sekarang',
     reportWhere: '{airport}, {distance} ke arah {direction}, {ago}',
-    note: 'Area berwarna adalah hujan yang diprakirakan model cuaca (Open-Meteo) per jam; bukan radar. Titik adalah laporan bandara sendiri (METAR) dalam 100 menit terakhir, ditampilkan pada jam “Sekarang”. Tidak ada batas wilayah yang digambar.',
+    note: 'Hingga saat ini, peta menampilkan hujan yang terukur: dari radar cuaca, atau dari satelit di tempat tanpa radar. Setelah itu, peta menampilkan prakiraan model cuaca. Titik adalah laporan bandara sendiri. Tidak ada batas wilayah yang digambar.',
     checking: 'Memeriksa laporan bandara…',
     liveUnavailable: 'Laporan langsung bandara belum tersedia; peta hanya menampilkan prakiraan.',
     noAirport: 'Tidak ada bandara dalam {distance} yang melapor dalam 100 menit terakhir.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'Hujan petir',
     airportWet: 'Bandara, hujan',
     airportDry: 'Bandara, kering',
+    radarAt: 'Radar, {time}',
+    satelliteAt: 'Satelit, {time}',
+    forecastAt: 'Prakiraan, {time}',
+    zoomIn: 'Perbesar',
+    zoomOut: 'Perkecil',
+    recentre: 'Kembali ke {place}',
+    radarDry: 'Radar tidak menunjukkan hujan di sini saat ini.',
+    radarWet: 'Radar menunjukkan hujan di sini saat ini.',
   },
 };

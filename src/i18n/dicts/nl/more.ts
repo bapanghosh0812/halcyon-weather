@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'Instellingen',
     subtitle: 'Stel Halcyon in zoals jij wilt. Wijzigingen gelden meteen en blijven op dit apparaat.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'Voelt als {feels}; de thermometer geeft {temp} aan.',
     uv: 'Uv {uv} nu ({label}). {advice}',
-    uvWindow: 'Bescherming is belangrijk van {from} tot {to}, met de piek om {peak}.',
+    uvWindow: 'Bescherming is belangrijk van {from} tot {to}, met een piek van {peak}.',
     uvLow: 'De uv blijft de hele dag laag.',
     wind: '{speed} uit {direction}, windstoten tot {gusts}.',
     beaufort: 'Op de schaal van Beaufort is dat kracht {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'We gebruiken je e-mailadres alleen om je over deze melding te antwoorden.',
     offlineError: 'Je lijkt offline te zijn. Maak verbinding met internet en probeer het opnieuw.',
     failed: 'Je melding kon nu niet worden verstuurd. Probeer het over een minuut opnieuw.',
+    dailyLimit: 'Je hebt de limiet voor meldingen van vandaag bereikt. Probeer het morgen opnieuw.',
     statusUnknown: 'De status van de melding werd niet begrepen.',
   },
 
+  near: {
+    title: 'Is dit jouw stad?',
+    text: '{place} is een schatting op basis van je internetverbinding.',
+    keep: 'Ja, {place} houden',
+  },
+  rainSoon: {
+    label: 'Regen in de komende twee uur',
+    starts: '{wet} over ongeveer {minutes} min',
+    stops: 'Nog ongeveer {minutes} min {wet}',
+    lasts: '{wet} in de komende twee uur',
+    until: 'Rond {time} zou het voorbij moeten zijn.',
+    goesOn: 'Het kan langer dan twee uur duren.',
+    now: 'Nu',
+    openMap: 'Regenkaart',
+  },
   rainMap: {
     ask: 'Gaat het de komende uren regenen?',
     title: 'Regenkaart',
-    subtitle: '{place} en {distance} in de omtrek, de komende 12 uur',
+    subtitle: '{place}: de afgelopen 2 uur en de komende 12',
     needsPlace: 'De regenkaart heeft een plaats nodig. Kies er een op het tabblad Plaatsen.',
     reading: 'Regenverwachting lezen…',
     failed: 'De regenverwachting kon niet worden geladen',
     retry: 'Opnieuw proberen',
     pause: 'Pauzeren',
-    play: 'De komende 12 uur afspelen',
-    hourShown: 'Uur op de kaart',
+    play: 'Afspelen',
+    hourShown: 'Tijd op de kaart',
     inHours: '{time}, {when}',
     airportsNow: 'Vliegvelden die nu melden',
     reportWhere: '{airport}, {distance} {direction}, {ago}',
-    note: 'De gekleurde vlakken zijn de regen die weermodellen (Open-Meteo) per uur verwachten; het is geen radar. De stippen zijn de eigen berichten van vliegvelden (METAR) uit de laatste 100 minuten, getoond bij het uur ‘Nu’. Er worden geen grenzen getekend.',
+    note: 'Tot nu toont de kaart gemeten regen: van de weerradar of, waar geen radar is, van satellieten. Daarna toont ze de verwachting van weermodellen. De stippen zijn de eigen berichten van vliegvelden. Er worden geen grenzen getekend.',
     checking: 'Berichten van vliegvelden opvragen…',
     liveUnavailable: 'Live berichten van vliegvelden zijn nu niet beschikbaar; de kaart toont alleen de verwachting.',
     noAirport: 'Geen vliegveld binnen {distance} heeft in de laatste 100 minuten gemeld.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'Onweer',
     airportWet: 'Vliegveld, regen',
     airportDry: 'Vliegveld, droog',
+    radarAt: 'Radar, {time}',
+    satelliteAt: 'Satelliet, {time}',
+    forecastAt: 'Verwachting, {time}',
+    zoomIn: 'Inzoomen',
+    zoomOut: 'Uitzoomen',
+    recentre: 'Terug naar {place}',
+    radarDry: 'De radar toont hier nu geen regen.',
+    radarWet: 'De radar toont hier nu regen.',
   },
 };

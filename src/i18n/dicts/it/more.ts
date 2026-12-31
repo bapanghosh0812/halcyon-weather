@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'Impostazioni',
     subtitle: 'Personalizza Halcyon. Le modifiche valgono subito e restano su questo dispositivo.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'Percepiti {feels}; il termometro segna {temp}.',
     uv: 'UV {uv} adesso ({label}). {advice}',
-    uvWindow: 'La protezione conta dalle {from} alle {to}, con il picco alle {peak}.',
+    uvWindow: 'La protezione conta dalle {from} alle {to}, con un indice massimo di {peak}.',
     uvLow: 'Gli UV restano bassi tutto il giorno.',
     wind: '{speed} da {direction}, raffiche fino a {gusts}.',
     beaufort: 'Sulla scala Beaufort è forza {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'Usiamo la tua e-mail solo per risponderti su questa segnalazione.',
     offlineError: 'Sembra che tu sia offline. Connettiti a internet e riprova.',
     failed: 'Impossibile inviare la segnalazione al momento. Riprova tra un minuto.',
+    dailyLimit: 'Hai raggiunto il limite di segnalazioni per oggi. Riprova domani.',
     statusUnknown: 'Lo stato della segnalazione non è stato compreso.',
   },
 
+  near: {
+    title: 'È la tua città?',
+    text: '{place} è una stima basata sulla tua connessione a internet.',
+    keep: 'Sì, mantieni {place}',
+  },
+  rainSoon: {
+    label: 'Pioggia nelle prossime due ore',
+    starts: '{wet} tra circa {minutes} min',
+    stops: '{wet} ancora per circa {minutes} min',
+    lasts: '{wet} per le prossime due ore',
+    until: 'Dovrebbe finire verso le {time}.',
+    goesOn: 'Può durare più di due ore.',
+    now: 'Adesso',
+    openMap: 'Mappa della pioggia',
+  },
   rainMap: {
     ask: 'Pioverà nelle prossime ore?',
     title: 'Mappa della pioggia',
-    subtitle: '{place} e {distance} intorno, nelle prossime 12 ore',
+    subtitle: '{place}: le ultime 2 ore e le prossime 12',
     needsPlace: 'La mappa della pioggia ha bisogno di un luogo. Scegline uno nella scheda Luoghi.',
     reading: 'Lettura delle previsioni di pioggia…',
     failed: 'Le previsioni di pioggia non si sono caricate',
     retry: 'Riprova',
     pause: 'Pausa',
-    play: 'Riproduci le prossime 12 ore',
+    play: 'Riproduci',
     hourShown: 'Ora mostrata sulla mappa',
     inHours: '{time}, {when}',
     airportsNow: 'Aeroporti che trasmettono adesso',
     reportWhere: '{airport}, a {distance} {direction}, {ago}',
-    note: 'Le aree colorate sono la pioggia prevista dai modelli meteo (Open-Meteo), ora per ora; non è un radar. I punti sono i bollettini degli aeroporti stessi (METAR) degli ultimi 100 minuti, mostrati sull’ora «Adesso». Non sono tracciati confini.',
+    note: 'Fino a questo momento la mappa mostra la pioggia misurata: dal radar meteo o, dove non c’è radar, dai satelliti. Da qui in poi mostra le previsioni dei modelli meteo. I punti sono i bollettini degli aeroporti stessi. Non sono tracciati confini.',
     checking: 'Controllo dei bollettini degli aeroporti…',
     liveUnavailable: 'I bollettini in tempo reale degli aeroporti non sono disponibili al momento; la mappa mostra solo le previsioni.',
     noAirport: 'Nessun aeroporto entro {distance} ha trasmesso negli ultimi 100 minuti.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'Temporale',
     airportWet: 'Aeroporto, pioggia',
     airportDry: 'Aeroporto, asciutto',
+    radarAt: 'Radar, {time}',
+    satelliteAt: 'Satellite, {time}',
+    forecastAt: 'Previsione, {time}',
+    zoomIn: 'Ingrandisci',
+    zoomOut: 'Riduci',
+    recentre: 'Torna a {place}',
+    radarDry: 'Il radar non mostra pioggia qui in questo momento.',
+    radarWet: 'Il radar mostra pioggia qui in questo momento.',
   },
 };

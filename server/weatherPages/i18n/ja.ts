@@ -30,9 +30,9 @@ export const ja: PageDict = {
   openApp: 'ブラウザで開く',
 
   airTitle: '{city}の大気質',
-  aqiTitle: '{city}の今日の AQI：{value}、{label} | 空気の質の予報',
-  aqiDescription: '{city}（{place}）の空気の質（リアルタイム）：AQI {value}（{label}）。この先24時間の1時間ごとの AQI、今後数日、主な汚染物質と対策。',
-  aqiH1: '{city}の空気の質（AQI）',
+  aqiTitle: '{city}の今日の AQI：{value}、{label} | 大気質の予報',
+  aqiDescription: '{city}（{place}）の大気質（リアルタイム）：AQI {value}（{label}）。この先24時間の1時間ごとの AQI、今後数日、主な汚染物質と対策。',
+  aqiH1: '{city}の大気質（AQI）',
   aqiHourly: '1時間ごとの AQI',
   pollutantsTitle: '現在の汚染物質',
   thPollutant: '汚染物質',
@@ -157,7 +157,7 @@ export const ja: PageDict = {
   thUv: 'UV',
   today: '今日',
   sunTitle: '日の出と日の入り',
-  sun: '{city}の日の出は {sunrise}、日の入りは {sunset}、日照時間は {daylight}です。',
+  sun: '{city}の日の出は {sunrise}、日の入りは {sunset}、昼の長さは {daylight}です。',
 
   faqTitle: '{city}の天気に関する質問',
   qRain: '{city}は今日雨が降りますか？',

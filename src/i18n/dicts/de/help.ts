@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         '40 % Wahrscheinlichkeit heißt, dass es in etwa 4 von 10 ähnlichen Lagen regnet, nicht, dass es 40 % der Stunde regnet.',
         'Mengen: unter 1 mm ist leicht, 1–4 mm mäßig und über 7,6 mm pro Stunde stark.',
-        'Regenkarte, über die Kachel Regen: wo die Modelle in einem Umkreis von 120 km in den nächsten 12 Stunden Regen erwarten, Stunde für Stunde, dazu was Flughäfen in der Nähe gerade melden.',
+        'Regenkarte, über die Kachel Regen: der Regen, den Radar oder Satelliten in den letzten zwei Stunden gemessen haben, und danach, wo er in den nächsten 12 Stunden erwartet wird. Die Karte lässt sich verschieben und zoomen.',
       ],
       why: 'Wahrscheinlichkeit und Menge zusammen zeigen, ob sich ein Schirm oder eine Planänderung lohnt.',
       ask: 'Brauche ich heute einen Regenschirm?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Wie funktionieren Benachrichtigungen? Nerven sie?',
-      'Halcyon fragt beim Öffnen nach der Erlaubnis für Benachrichtigungen und erinnert dich höchstens einmal pro Stunde daran, bis sie eingeschaltet sind. Sobald du sie erlaubst, sind alle Benachrichtigungen aktiv (unter Einstellungen → Benachrichtigungen kannst du sie auswählen oder ganz abschalten). Du bekommst höchstens zwei Berichte am Tag (um 7 und um 18 Uhr) und Regen-, Gewitter- oder Luftwarnungen nur, wenn etwas bevorsteht, nie mehr als vier am Tag. Zwischen 22 und 7 Uhr kommen nur Gewitter durch. Füge Halcyon auf dem iPhone zuerst zum Home-Bildschirm hinzu.',
+      'Ab deinem zweiten Besuch bietet dir eine Karte unter Heute an, Benachrichtigungen einzuschalten: höchstens alle zwei Wochen, und nie wieder, wenn du sie zweimal schließt. Sobald du sie erlaubst, sind alle Benachrichtigungen aktiv (unter Einstellungen → Benachrichtigungen kannst du sie auswählen oder ganz abschalten). Du bekommst höchstens zwei Berichte am Tag (um 7 und um 18 Uhr) und Regen-, Gewitter- oder Luftwarnungen nur, wenn etwas bevorsteht, nie mehr als vier am Tag. Zwischen 22 und 7 Uhr kommen nur Gewitter durch. Füge Halcyon auf dem iPhone zuerst zum Home-Bildschirm hinzu.',
     ],
     [
       'Wie funktionieren Updates?',

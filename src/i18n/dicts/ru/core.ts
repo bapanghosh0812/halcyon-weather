@@ -62,7 +62,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
       heavyRain: 'сильный дождь',
       storm: 'грозы',
       snow: 'снег',
-      sleet: 'мокрый снег',
+      sleet: 'ледяной дождь',
       showers: 'ливни',
     },
     wetContinuing: '{wet} ещё несколько часов.',

@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         'Khả năng 40% nghĩa là trời mưa trong khoảng 4 trên 10 tình huống tương tự, không phải mưa 40% thời gian trong giờ.',
         'Lượng mưa: dưới 1 mm là nhẹ, 1–4 mm vừa, trên 7,6 mm mỗi giờ là to.',
-        'Bản đồ mưa, từ thẻ Mưa: nơi các mô hình dự báo mưa trong bán kính 120 km trong 12 giờ tới, theo từng giờ, cùng những gì các sân bay gần đó đang báo cáo.',
+        'Bản đồ mưa, từ thẻ Mưa: mưa do radar hoặc vệ tinh đo được trong hai giờ qua, rồi những nơi dự báo có mưa trong 12 giờ tới. Bạn có thể kéo và phóng to bản đồ.',
       ],
       why: 'Kết hợp khả năng và lượng mưa cho biết có đáng mang ô hay đổi kế hoạch không.',
       ask: 'Hôm nay tôi có cần mang ô không?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Cảnh báo hoạt động thế nào? Có làm phiền tôi không?',
-      'Halcyon xin quyền thông báo khi mở và nhắc lại tối đa mỗi giờ một lần cho đến khi cảnh báo được bật. Khi bạn cho phép, mọi cảnh báo đều bật (trong Cài đặt → Cảnh báo bạn có thể chọn hoặc tắt hẳn). Bạn nhận tối đa hai bản tóm tắt mỗi ngày (7 giờ và 18 giờ), và cảnh báo mưa, dông hay không khí ô nhiễm chỉ khi có điều sắp xảy ra, không bao giờ quá bốn lần mỗi ngày. Từ 22 giờ đến 7 giờ chỉ có cảnh báo dông. Trên iPhone, hãy thêm Halcyon vào Màn hình chính trước.',
+      'Từ lần mở thứ hai, một thẻ ở Hôm nay sẽ mời bạn bật cảnh báo: tối đa hai tuần một lần, và không bao giờ nữa nếu bạn đóng thẻ hai lần. Khi bạn cho phép, mọi cảnh báo đều bật (trong Cài đặt → Cảnh báo bạn có thể chọn hoặc tắt hẳn). Bạn nhận tối đa hai bản tóm tắt mỗi ngày (7 giờ và 18 giờ), và cảnh báo mưa, dông hay không khí ô nhiễm chỉ khi có điều sắp xảy ra, không bao giờ quá bốn lần mỗi ngày. Từ 22 giờ đến 7 giờ chỉ có cảnh báo dông. Trên iPhone, hãy thêm Halcyon vào Màn hình chính trước.',
     ],
     [
       'Cập nhật hoạt động thế nào?',

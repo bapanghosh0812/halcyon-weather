@@ -203,7 +203,7 @@ export const ko: PageDict = {
   seasonSub: '가장 큰 {n}개 지역, 앞으로 7일 예보에 따라 정렬.',
   thPlace: '지역',
   thToday: '오늘',
-  thWeek: '이번 주 최고치',
+  thWeek: '이번 주 극값',
   heatCount: '{n}개 지역 중 {count}곳이 이번 주 {temp} 이상에 이릅니다.',
   coldCount: '{n}개 지역 중 {count}곳이 이번 주 {temp} 이하로 내려갑니다.',
   rainCount: '{n}개 지역 중 {count}곳에 이번 주 하루 {amount} 이상의 비가 옵니다.',

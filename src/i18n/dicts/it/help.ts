@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         'Una probabilità del 40% significa che piove in circa 4 situazioni simili su 10, non che piove per il 40% dell’ora.',
         'Quantità: meno di 1 mm è debole, 1–4 mm moderata e oltre 7,6 mm all’ora forte.',
-        'Mappa della pioggia, dal riquadro Pioggia: dove i modelli prevedono pioggia entro 120 km nelle prossime 12 ore, ora per ora, con ciò che segnalano adesso gli aeroporti vicini.',
+        'Mappa della pioggia, dal riquadro Pioggia: la pioggia misurata da radar o satellite nelle ultime due ore e poi dove è attesa nelle prossime 12 ore. Puoi spostare e ingrandire la mappa.',
       ],
       why: 'Probabilità e quantità insieme ti dicono se vale la pena prendere l’ombrello o cambiare programmi.',
       ask: 'Mi serve l’ombrello oggi?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Come funzionano gli avvisi? Mi disturberanno?',
-      'Halcyon chiede il permesso per le notifiche all’apertura e te lo ricorda al massimo una volta all’ora finché gli avvisi non sono attivi. Una volta consentiti, tutti gli avvisi sono attivi (in Impostazioni → Avvisi puoi sceglierli o spegnerli del tutto). Ricevi al massimo due bollettini al giorno (alle 7 e alle 18) e avvisi di pioggia, temporali o aria inquinata solo quando qualcosa sta per arrivare, mai più di quattro al giorno. Tra le 22 e le 7 passano solo i temporali. Su iPhone, aggiungi prima Halcyon alla schermata Home.',
+      'Dalla seconda visita, una scheda in Oggi ti propone di attivare gli avvisi: al massimo una volta ogni due settimane, e mai più se la chiudi due volte. Una volta consentiti, tutti gli avvisi sono attivi (in Impostazioni → Avvisi puoi sceglierli o spegnerli del tutto). Ricevi al massimo due bollettini al giorno (alle 7 e alle 18) e avvisi di pioggia, temporali o aria inquinata solo quando qualcosa sta per arrivare, mai più di quattro al giorno. Tra le 22 e le 7 passano solo i temporali. Su iPhone, aggiungi prima Halcyon alla schermata Home.',
     ],
     [
       'Come funzionano gli aggiornamenti?',

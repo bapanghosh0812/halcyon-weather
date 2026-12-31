@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'Configurações',
     subtitle: 'Deixe o Halcyon do seu jeito. As mudanças valem na hora e ficam neste aparelho.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'Sensação de {feels}; o termômetro marca {temp}.',
     uv: 'UV {uv} agora ({label}). {advice}',
-    uvWindow: 'A proteção importa de {from} a {to}, com pico às {peak}.',
+    uvWindow: 'A proteção importa de {from} a {to}, com índice máximo de {peak}.',
     uvLow: 'O UV fica baixo o dia todo.',
     wind: '{speed} vindo de {direction}, com rajadas de {gusts}.',
     beaufort: 'Na escala Beaufort, é força {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'Usamos seu e-mail só para responder sobre este relato.',
     offlineError: 'Parece que você está sem conexão. Conecte-se à internet e tente de novo.',
     failed: 'Não foi possível enviar seu relato agora. Tente de novo em um minuto.',
+    dailyLimit: 'Você atingiu o limite de relatos de hoje. Tente de novo amanhã.',
     statusUnknown: 'O status do relato não foi entendido.',
   },
 
+  near: {
+    title: 'Esta é a sua cidade?',
+    text: '{place} é uma estimativa pela sua conexão com a internet.',
+    keep: 'Sim, manter {place}',
+  },
+  rainSoon: {
+    label: 'Chuva nas próximas duas horas',
+    starts: '{wet} em cerca de {minutes} min',
+    stops: '{wet} por mais uns {minutes} min',
+    lasts: '{wet} durante as próximas duas horas',
+    until: 'Deve terminar por volta das {time}.',
+    goesOn: 'Pode durar mais de duas horas.',
+    now: 'Agora',
+    openMap: 'Mapa de chuva',
+  },
   rainMap: {
     ask: 'Vai chover nas próximas horas?',
     title: 'Mapa de chuva',
-    subtitle: '{place} e {distance} ao redor, nas próximas 12 horas',
+    subtitle: '{place}: as últimas 2 horas e as próximas 12',
     needsPlace: 'O mapa de chuva precisa de um local. Escolha um na aba Locais.',
     reading: 'Lendo a previsão de chuva…',
     failed: 'A previsão de chuva não carregou',
     retry: 'Tentar de novo',
     pause: 'Pausar',
-    play: 'Reproduzir as próximas 12 horas',
+    play: 'Reproduzir',
     hourShown: 'Hora mostrada no mapa',
     inHours: '{time}, {when}',
     airportsNow: 'Aeroportos informando agora',
     reportWhere: '{airport}, a {distance} a {direction}, {ago}',
-    note: 'As áreas coloridas são a previsão de chuva dos modelos meteorológicos (Open-Meteo), hora a hora; não são radar. Os pontos são os boletins dos próprios aeroportos (METAR) dos últimos 100 minutos, mostrados na hora “Agora”. Nenhuma fronteira é desenhada.',
+    note: 'Até este momento, o mapa mostra a chuva medida: por radar meteorológico ou, onde não há radar, por satélite. Daqui em diante, mostra a previsão dos modelos meteorológicos. Os pontos são os boletins dos próprios aeroportos. Nenhuma fronteira é desenhada.',
     checking: 'Consultando os boletins dos aeroportos…',
     liveUnavailable: 'Os boletins ao vivo dos aeroportos estão indisponíveis agora; o mapa mostra só a previsão.',
     noAirport: 'Nenhum aeroporto num raio de {distance} informou nos últimos 100 minutos.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'Trovoada',
     airportWet: 'Aeroporto, chovendo',
     airportDry: 'Aeroporto, seco',
+    radarAt: 'Radar, {time}',
+    satelliteAt: 'Satélite, {time}',
+    forecastAt: 'Previsão, {time}',
+    zoomIn: 'Aproximar',
+    zoomOut: 'Afastar',
+    recentre: 'Voltar para {place}',
+    radarDry: 'O radar não mostra chuva aqui neste momento.',
+    radarWet: 'O radar mostra chuva aqui neste momento.',
   },
 };

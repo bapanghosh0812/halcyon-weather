@@ -1,6 +1,6 @@
 import type { Dict } from '../../en.ts';
 
-export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'rainMap'> = {
+export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' | 'report' | 'near' | 'rainSoon' | 'rainMap'> = {
   settings: {
     title: 'الإعدادات',
     subtitle: 'اجعل Halcyon كما تحب. تُطبَّق التغييرات فورًا وتبقى على هذا الجهاز.',
@@ -209,7 +209,7 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
   readings: {
     feels: 'الإحساس {feels}؛ ويقرأ الميزان {temp}.',
     uv: 'الأشعة فوق البنفسجية {uv} الآن ({label}). {advice}',
-    uvWindow: 'الحماية مهمة من {from} إلى {to}، والذروة الساعة {peak}.',
+    uvWindow: 'الحماية مهمة من {from} إلى {to}، وأعلى قيمة للمؤشر {peak}.',
     uvLow: 'تبقى الأشعة فوق البنفسجية منخفضة طوال اليوم.',
     wind: '{speed} من {direction}، وهبات تصل إلى {gusts}.',
     beaufort: 'على مقياس بوفورت هذه القوة {force}: {label}.',
@@ -328,24 +328,40 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     fine: 'نستخدم بريدك الإلكتروني فقط للرد على هذا البلاغ.',
     offlineError: 'يبدو أنك غير متصل. اتصل بالإنترنت وحاول مرة أخرى.',
     failed: 'تعذّر إرسال بلاغك الآن. حاول مرة أخرى بعد دقيقة.',
+    dailyLimit: 'لقد بلغت الحد اليومي للبلاغات. حاول مرة أخرى غدًا.',
     statusUnknown: 'لم تُفهم حالة البلاغ.',
   },
 
+  near: {
+    title: 'هل هذه مدينتك؟',
+    text: '{place} تخمين مبني على اتصالك بالإنترنت.',
+    keep: 'نعم، أبقِ {place}',
+  },
+  rainSoon: {
+    label: 'المطر خلال الساعتين القادمتين',
+    starts: '{wet} بعد نحو {minutes} د',
+    stops: 'نحو {minutes} د أخرى من {wet}',
+    lasts: '{wet} طوال الساعتين القادمتين',
+    until: 'من المتوقع أن ينتهي ذلك نحو الساعة {time}.',
+    goesOn: 'قد يستمر ذلك أكثر من ساعتين.',
+    now: 'الآن',
+    openMap: 'خريطة المطر',
+  },
   rainMap: {
     ask: 'هل ستمطر خلال الساعات القادمة؟',
     title: 'خريطة المطر',
-    subtitle: '{place} وما حولها بنطاق {distance}، الساعات الـ12 القادمة',
+    subtitle: '{place}: آخر ساعتين والساعات الـ12 القادمة',
     needsPlace: 'تحتاج خريطة المطر إلى مكان. اختر واحدًا من تبويب الأماكن.',
     reading: 'جارٍ قراءة توقعات المطر…',
     failed: 'تعذّر تحميل توقعات المطر',
     retry: 'حاول مرة أخرى',
     pause: 'إيقاف مؤقت',
-    play: 'تشغيل الساعات الـ12 القادمة',
-    hourShown: 'الساعة المعروضة على الخريطة',
+    play: 'تشغيل',
+    hourShown: 'الوقت المعروض على الخريطة',
     inHours: '{time}، {when}',
     airportsNow: 'المطارات التي تبث الآن',
     reportWhere: '{airport}، على بُعد {distance} إلى {direction}، {ago}',
-    note: 'المناطق الملونة هي المطر الذي تتوقعه نماذج الطقس (Open-Meteo) ساعة بساعة؛ ليست رادارًا. والنقاط هي تقارير المطارات نفسها (METAR) خلال آخر 100 دقيقة، معروضة عند ساعة «الآن». لا تُرسم أي حدود.',
+    note: 'للوقت الذي مضى تعرض الخريطة المطر المقيس: من رادار الطقس، أو من الأقمار الصناعية حيث لا يوجد رادار. وللوقت القادم تعرض توقعات نماذج الطقس. والنقاط هي تقارير المطارات نفسها. لا تُرسم أي حدود.',
     checking: 'جارٍ فحص تقارير المطارات…',
     liveUnavailable: 'تقارير المطارات المباشرة غير متاحة الآن؛ تعرض الخريطة التوقعات فقط.',
     noAirport: 'لم يبث أي مطار ضمن {distance} خلال آخر 100 دقيقة.',
@@ -362,5 +378,13 @@ export const more: Pick<Dict, 'settings' | 'assistant' | 'readings' | 'sheets' |
     storm: 'عاصفة رعدية',
     airportWet: 'مطار، ممطر',
     airportDry: 'مطار، جاف',
+    radarAt: 'الرادار، {time}',
+    satelliteAt: 'القمر الصناعي، {time}',
+    forecastAt: 'التوقعات، {time}',
+    zoomIn: 'تكبير',
+    zoomOut: 'تصغير',
+    recentre: 'العودة إلى {place}',
+    radarDry: 'لا يُظهر الرادار مطرًا هنا الآن.',
+    radarWet: 'يُظهر الرادار مطرًا هنا الآن.',
   },
 };

@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         '40% kans betekent dat het in ongeveer 4 van de 10 vergelijkbare situaties regent, niet dat het 40% van het uur regent.',
         'Hoeveelheden: minder dan 1 mm is licht, 1–4 mm matig en meer dan 7,6 mm per uur zwaar.',
-        'Regenkaart, via de tegel Regen: waar de modellen de komende 12 uur regen verwachten binnen 120 km, per uur, met wat vliegvelden in de buurt nu melden.',
+        'Regenkaart, via de tegel Regen: de regen die radar of satelliet de afgelopen twee uur heeft gemeten en daarna waar de komende 12 uur regen wordt verwacht. Je kunt de kaart verschuiven en zoomen.',
       ],
       why: 'Kans en hoeveelheid samen vertellen of een paraplu of andere plannen de moeite waard zijn.',
       ask: 'Heb ik vandaag een paraplu nodig?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Hoe werken meldingen? Gaan ze me storen?',
-      'Halcyon vraagt bij het openen toestemming voor meldingen en herinnert je er hoogstens één keer per uur aan tot ze aanstaan. Zodra je ze toestaat, staan alle meldingen aan (onder Instellingen → Meldingen kun je ze kiezen of helemaal uitzetten). Je krijgt hoogstens twee berichten per dag (om 7 en 18 uur), en regen-, onweer- of luchtmeldingen alleen als er iets aankomt, nooit meer dan vier per dag. Tussen 22 en 7 uur komt alleen onweer door. Zet Halcyon op een iPhone eerst op je beginscherm.',
+      'Vanaf je tweede bezoek biedt een kaart op Vandaag aan om meldingen aan te zetten: hoogstens één keer per twee weken, en nooit meer als je hem twee keer sluit. Zodra je ze toestaat, staan alle meldingen aan (onder Instellingen → Meldingen kun je ze kiezen of helemaal uitzetten). Je krijgt hoogstens twee berichten per dag (om 7 en 18 uur), en regen-, onweer- of luchtmeldingen alleen als er iets aankomt, nooit meer dan vier per dag. Tussen 22 en 7 uur komt alleen onweer door. Zet Halcyon op een iPhone eerst op je beginscherm.',
     ],
     [
       'Hoe werken updates?',

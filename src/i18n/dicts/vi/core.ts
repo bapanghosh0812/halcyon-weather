@@ -62,7 +62,7 @@ export const core: Pick<Dict, 'meta' | 'units' | 'cond' | 'briefing' | 'comfort'
       heavyRain: 'mưa to',
       storm: 'dông',
       snow: 'tuyết',
-      sleet: 'mưa tuyết',
+      sleet: 'mưa đóng băng',
       showers: 'mưa rào',
     },
     wetContinuing: '{wet} còn kéo dài thêm vài giờ.',

@@ -71,7 +71,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
       read: [
         'Un risque de 40 % signifie qu’il pleut dans environ 4 situations semblables sur 10, pas qu’il pleut pendant 40 % de l’heure.',
         'Quantités : moins de 1 mm est faible, 1–4 mm modéré, et plus de 7,6 mm par heure fort.',
-        'Carte des pluies, depuis la fiche Pluie : où les modèles prévoient de la pluie dans un rayon de 120 km sur les 12 prochaines heures, heure par heure, avec ce que les aéroports proches signalent en ce moment.',
+        'Carte des pluies, depuis la fiche Pluie : la pluie mesurée par radar ou satellite au cours des deux dernières heures, puis les endroits où elle est attendue sur les 12 prochaines heures. Vous pouvez déplacer la carte et zoomer.',
       ],
       why: 'Le risque et la quantité ensemble indiquent s’il vaut la peine de prendre un parapluie ou de changer vos projets.',
       ask: 'Ai-je besoin d’un parapluie aujourd’hui ?',
@@ -185,7 +185,7 @@ export const help: Pick<Dict, 'glossary' | 'faq'> = {
     ],
     [
       'Comment fonctionnent les alertes ? Vont-elles me déranger ?',
-      'Halcyon demande l’autorisation d’envoyer des notifications à l’ouverture et vous le rappelle au plus une fois par heure tant que les alertes ne sont pas activées. Une fois autorisées, toutes les alertes sont activées (dans Réglages → Alertes, vous pouvez les choisir ou les couper pour de bon). Vous recevez au maximum deux points par jour (à 7 h et à 18 h), et des alertes pluie, orage ou air pollué seulement quand quelque chose arrive, jamais plus de quatre par jour. Entre 22 h et 7 h, seuls les orages passent. Sur iPhone, ajoutez d’abord Halcyon à l’écran d’accueil.',
+      'À partir de votre deuxième visite, une carte dans Aujourd’hui propose d’activer les alertes : au plus une fois toutes les deux semaines, et plus jamais si vous la fermez deux fois. Une fois autorisées, toutes les alertes sont activées (dans Réglages → Alertes, vous pouvez les choisir ou les couper pour de bon). Vous recevez au maximum deux points par jour (à 7 h et à 18 h), et des alertes pluie, orage ou air pollué seulement quand quelque chose arrive, jamais plus de quatre par jour. Entre 22 h et 7 h, seuls les orages passent. Sur iPhone, ajoutez d’abord Halcyon à l’écran d’accueil.',
     ],
     [
       'Comment fonctionnent les mises à jour ?',
