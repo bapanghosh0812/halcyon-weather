@@ -1,0 +1,112 @@
+.chart {
+  display: grid;
+  gap: 6px;
+}
+
+.plot {
+  position: relative;
+  height: 156px;
+  /* Up and down still scrolls the sheet; along the chart belongs to the finger. */
+  touch-action: pan-y;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.plot:focus-visible {
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.drawing * {
+  vector-effect: non-scaling-stroke;
+}
+
+.grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.baseline {
+  stroke: var(--text-3);
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.second {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+}
+
+.cursor {
+  position: absolute;
+  top: -6px;
+  bottom: 0;
+  width: 1px;
+  background: var(--text-3);
+  transform: translateX(-0.5px);
+  pointer-events: none;
+}
+
+.dot {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--dot-ring),
+    0 2px 8px var(--shadow);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.scale {
+  position: absolute;
+  inset: 3px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.ticks {
+  position: relative;
+  height: 1.4em;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticks span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* The first word stands at the edge, not half outside. */
+.ticks span[data-edge] {
+  left: 0 !important;
+  transform: none;
+}

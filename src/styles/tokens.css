@@ -37,6 +37,7 @@
   --shadow: rgb(0 0 0 / 0.35);
   --ring: rgb(9 15 36 / 0.6);
   --marker: #ffffff;
+  --dot-ring: #17214a;
   --moon-lit: #eceefa;
   --moon-dark: rgb(255 255 255 / 0.08);
   --hero-shadow: 0 2px 30px rgb(0 0 0 / 0.18);
@@ -89,6 +90,11 @@
   --fs-sm: 0.8125rem;
   --fs-xs: 0.71875rem;
 
+  /* A card speaks in three sizes only: its label, its value, its note (see ui/Card.tsx). */
+  --card-label: var(--fs-sm);
+  --card-value: 2rem;
+  --card-note: var(--fs-sm);
+
   /* Space (4 px grid) */
   --s1: 4px;
   --s2: 8px;
@@ -100,12 +106,20 @@
   --s10: 40px;
   --s12: 48px;
 
-  /* Shape hierarchy */
+  /* Shape hierarchy: a sheet, a card, a control. Nothing in between. */
   --r-sheet: 30px;
-  --r-panel: 24px;
-  --r-tile: 18px;
+  --r-card: 22px;
+  --r-panel: var(--r-card);
+  --r-tile: var(--r-card);
   --r-control: 14px;
   --r-pill: 999px;
+
+  /* Cards: one inside margin, one gap between them, one edge and one shadow. */
+  --card-pad: var(--s4);
+  --card-gap: var(--s3);
+  --card-bg: var(--glass);
+  --card-edge: var(--glass-highlight), inset 0 0 0 1px var(--hairline), var(--card-shadow);
+  --card-shadow: 0 12px 28px -18px rgb(2 6 20 / 0.55);
 
   /* Layout */
   /* Width of the app's column, and of sheets and messages over it. */
@@ -168,9 +182,11 @@
   --shadow: rgb(30 45 80 / 0.16);
   --ring: rgb(255 255 255 / 0.95);
   --marker: #13203f;
+  --dot-ring: #ffffff;
   --moon-lit: #f4d48a;
   --moon-dark: rgb(19 32 63 / 0.14);
   --hero-shadow: none;
+  --card-shadow: 0 10px 26px -18px rgb(30 60 110 / 0.35);
   --onboarding: radial-gradient(120% 70% at 70% 0%, rgb(242 190 120 / 0.28), transparent 60%), linear-gradient(180deg, rgb(234 241 251 / 0.9), rgb(250 247 242 / 0.96));
 
   --accent: #e9b46a;
@@ -243,4 +259,13 @@
   --accent: #8fd0b7;
   --accent-soft: rgb(35 122 92 / 0.12);
   --accent-text: #237a5c;
+}
+
+/* The narrowest phones: a little less air inside the cards, and smaller figures, so nothing is cut. */
+@media (max-width: 350px) {
+  :root {
+    --gutter: 14px;
+    --card-pad: 14px;
+    --card-value: 1.75rem;
+  }
 }

@@ -1,0 +1,109 @@
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s1) var(--s3);
+  padding: var(--card-pad);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--accent) 9%, var(--card-bg));
+  box-shadow: var(--card-edge);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--accent-text);
+}
+
+.icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.icon img {
+  border-radius: 6px;
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.title {
+  font-weight: 620;
+  line-height: 1.35;
+}
+
+.body {
+  color: var(--text-2);
+  font-size: var(--card-note);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* 44 px to the finger, small to the eye. */
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -14px -12px 0;
+  margin-inline: 0 -14px;
+  color: var(--text-3);
+}
+
+.close:hover {
+  color: var(--text);
+}
+
+.close svg {
+  width: 17px;
+  height: 17px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 6px 16px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-sm);
+  font-weight: 640;
+  transition: transform var(--dur-quick) var(--ease-out);
+}
+
+.action:active {
+  transform: scale(0.97);
+}
+
+.action:disabled {
+  opacity: 0.5;
+}
+
+.quiet {
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.action svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

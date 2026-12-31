@@ -1,0 +1,186 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--card-pad);
+  border-radius: var(--r-card);
+  background: var(--card-bg);
+  box-shadow: var(--card-edge);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.standard {
+  grid-column: span 1;
+}
+
+/* One line of 20 px on every card, so labels stand on the same height along a row. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  min-height: 20px;
+  margin-bottom: 10px;
+}
+
+.quietHead {
+  display: contents;
+}
+
+.title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+  font-size: var(--card-label);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.005em;
+}
+
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--accent-text);
+}
+
+.icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.aside {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+/* The title's button covers the card; what can be tapped inside lies above it. */
+.open {
+  text-align: start;
+}
+
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--r-card);
+  transition: background-color var(--dur-base);
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.opens :is(button, a, [role='slider']):not(.open) {
+  position: relative;
+  z-index: 2;
+}
+
+.opens:has(.open:active) {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .open:hover::after {
+    background: var(--fill);
+  }
+}
+
+.warning {
+  background: color-mix(in srgb, var(--warn) 13%, var(--card-bg));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--warn) 38%, transparent),
+    var(--card-shadow);
+}
+
+.danger {
+  background: color-mix(in srgb, var(--danger) 15%, var(--card-bg));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--danger) 44%, transparent),
+    var(--card-shadow);
+}
+
+.accent {
+  background: color-mix(in srgb, var(--accent) 9%, var(--card-bg));
+}
+
+.warning .icon {
+  color: var(--warn);
+}
+
+.danger .icon {
+  color: var(--danger);
+}
+
+/* The three sizes of text on a card. */
+.value {
+  color: var(--text);
+  font-family: var(--font-numeric);
+  font-size: var(--card-value);
+  font-weight: 320;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
+}
+
+.unit {
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: var(--card-note);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.stacked .unit {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.2;
+}
+
+/* A time of day has more letters than a reading. */
+.long {
+  font-size: calc(var(--card-value) * 0.8);
+  line-height: 1.325;
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--card-note);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.strong {
+  color: var(--text);
+  font-weight: 620;
+}
+
+.grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--card-gap);
+}
+
+@media (min-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
