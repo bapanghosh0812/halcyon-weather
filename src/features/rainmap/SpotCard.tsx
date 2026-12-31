@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { spotOrBackup } from './backup.ts';
 import { X } from 'lucide-react';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { between, mmOf, rainCodeAt, SNOW_BIT, type RainFrame } from '@/core/weather/radar.ts';
-import { amountText, directionName, fetchSpotRain, isSnowCode, spotText } from '@/core/weather/rain.ts';
+import { amountText, directionName, isSnowCode, spotText } from '@/core/weather/rain.ts';
 import { fill } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 import type { Spot } from './streetMap.ts';
@@ -13,9 +14,10 @@ export function SpotCard({ a, spot, frame, hour, hourLabel, onClose }: { a: Anal
   const words = useT();
   const w = words.rainMap;
   const key = [spot.latitude.toFixed(2), spot.longitude.toFixed(2)];
+  const client = useQueryClient();
   const hours = useQuery({
     queryKey: ['rain-spot', ...key, hour],
-    queryFn: ({ signal }) => fetchSpotRain(spot.latitude, spot.longitude, hour + 60, signal),
+    queryFn: ({ signal }) => spotOrBackup(client, spot.latitude, spot.longitude, hour, signal),
     staleTime: 15 * 60_000,
     gcTime: 15 * 60_000,
     retry: 1,

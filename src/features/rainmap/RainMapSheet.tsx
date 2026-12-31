@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { gridOrBackup } from './backup.ts';
 import { Layers, LocateFixed, Maximize2, Minimize2, Minus, Plus, RotateCw, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -54,6 +55,7 @@ const coarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 
 function RainMapBody({ a }: { a: Analysis }) {
   const { latitude, longitude } = a.place;
+  const client = useQueryClient();
   const hour = Math.floor(a.now / 3600) * 3600;
   const area = gridFor(latitude, longitude);
   const ask = useNav((s) => s.ask);
@@ -82,7 +84,7 @@ function RainMapBody({ a }: { a: Analysis }) {
 
   const grid = useQuery({
     queryKey: ['rain-grid', area.latitude, area.longitude, hour],
-    queryFn: ({ signal }) => fetchRainGrid(latitude, longitude, hour + 60, signal),
+    queryFn: ({ signal }) => gridOrBackup(client, latitude, longitude, hour, signal),
     staleTime: 15 * 60_000,
     gcTime: 30 * 60_000,
     retry: 1,
@@ -125,11 +127,12 @@ function RainMapBody({ a }: { a: Analysis }) {
     meta: { persist: false },
   });
 
-  const { stops, now } = useMemo(() => stopsOf(frames ?? [], grid.data?.times ?? Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600)), [frames, grid.data, hour]);
-  const last = stops.length - 1;
+  const { stops, now } = useMemo(() => stopsOf(frames ?? [], grid.data?.times ?? (grid.isError ? [] : Array.from({ length: RAIN_STEPS }, (_, k) => hour + k * 3600))), [frames, grid.data, grid.isError, hour]);
+  const last = Math.max(0, stops.length - 1);
   const at = chosen === null ? now : stops.findIndex((s) => s.time >= chosen);
   const index = at < 0 ? last : at;
-  const stop = stops[index] as Stop;
+  // With no source at all the line is one empty hour, never nothing.
+  const stop: Stop = stops[index] ?? { time: hour, frame: null, step: 0 };
 
   const afar = view.reachKm > WIDE_FROM_KM;
   const wide = useQuery({
@@ -406,6 +409,11 @@ function RainMapBody({ a }: { a: Analysis }) {
           ·{' '}
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
             Open-Meteo
+          </a>
+          {' '}
+          ·{' '}
+          <a href="https://www.met.no/" target="_blank" rel="noopener noreferrer">
+            MET Norway
           </a>
           {streets ? null : (
             <>
