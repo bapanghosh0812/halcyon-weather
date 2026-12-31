@@ -208,6 +208,9 @@
   overflow: hidden;
   line-height: inherit;
   text-align: start;
+  /* A finger gets more than the one line of words. */
+  margin-block: -10px;
+  padding-block: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -218,7 +221,7 @@
 
 .sourceOpen {
   line-height: 1.5;
-  padding: 3px 0;
+  padding: 13px 0;
   white-space: normal;
 }
 

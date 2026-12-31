@@ -56,7 +56,7 @@ const hourTicks = (a: Analysis, times: readonly number[], every = 6) =>
 interface Series {
   /** In the forecast's own units: a chart keeps its shape in any other. */
   value: (h: HourPoint) => number;
-  second?: (h: HourPoint) => number;
+  second?: (h: HourPoint) => number | undefined;
   text: (h: HourPoint) => string;
   note?: (h: HourPoint) => string;
   color?: (h: HourPoint) => string;
@@ -166,14 +166,15 @@ export function detailFor(metric: MetricKey, a: Analysis): Detail | null {
     case 'wind': {
       const { points } = hourly(a, {
             value: (h) => h.windSpeed,
-        second: (h) => h.windGusts,
+        second: (h) => (h.windGusts < 0 ? undefined : h.windGusts),
         text: (h) => a.fmt.wind(h.windSpeed),
         note: (h) => fill(words.tiles.windGusts, { direction: windFrom(h.windDirection), gusts: a.fmt.wind(h.windGusts) }),
       });
       const scale = beaufort(c.windSpeed);
-      const top = Math.max(20, ...points.map((p) => p.second ?? 0));
+      const top = Math.max(20, ...points.map((p) => Math.max(p.value, p.second ?? 0)));
       const days = a.days.slice(0, DAYS);
-      const strongest = Math.max(1, ...days.map((d) => d.gustMax));
+      // The backup forecast has no gusts, so the scale stands on whichever is higher.
+      const strongest = Math.max(1, ...days.map((d) => Math.max(d.windMax, d.gustMax)));
       return {
         lines: [fill(w.wind, { speed: a.fmt.wind(c.windSpeed), direction: compassName(c.windDirection), gusts: a.fmt.wind(c.windGusts) }), fill(w.beaufort, { force: scale.force, label: inSentence(scale.label) })],
         chart: { ...chart, kind: 'line', points, min: 0, max: top, scale: { top: a.fmt.wind(top), bottom: '0' } },
