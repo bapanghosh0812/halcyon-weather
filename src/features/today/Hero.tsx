@@ -117,7 +117,7 @@ export function Hero({ a }: { a: Analysis }) {
     ) : null;
 
   return (
-    <header className={styles.hero} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
+    <header className={styles.hero} data-over-sky="" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       <div className={styles.topline}>
         <h1 className={styles.placeLine}>
           <button type="button" className={styles.place} onClick={() => setTab('places')} aria-label={fill(w.hero.location, { place: a.place.name })}>

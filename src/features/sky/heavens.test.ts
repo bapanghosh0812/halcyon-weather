@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cloudField, cloudLook, paintClouds } from './clouds.ts';
-import { bodyInSky, paintedCover, throughClouds } from './heavens.ts';
+import { bodyInSky, sunLook, throughClouds } from './heavens.ts';
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const KOLKATA = [22.56, 88.36] as const;
@@ -22,47 +21,31 @@ describe('bodyInSky', () => {
     expect(bodyInSky(at('2026-12-09T18:30:00Z'), ...KOLKATA, 0, 'clear')).toBeNull();
   });
 
+  it('crosses the sky the other way round south of the equator', () => {
+    const [morning, evening] = ['22:30', '06:00'].map((t, i) => bodyInSky(at(`2026-06-${14 + i}T${t}:00Z`), -33.87, 151.21, 0, 'clear'));
+    expect(morning!.x).toBeGreaterThan(evening!.x);
+  });
+
   it('hides both under a closed deck and in the rain', () => {
     expect(bodyInSky(at('2026-06-15T06:10:00Z'), ...KOLKATA, 100, 'cloudy')).toBeNull();
     expect(bodyInSky(at('2026-06-15T06:10:00Z'), ...KOLKATA, 40, 'rain')).toBeNull();
   });
 });
 
-describe('paintedCover', () => {
-  it('never contradicts the condition on screen', () => {
-    expect(paintedCover(100, 'clear')).toBeLessThanOrEqual(0.3);
-    expect(paintedCover(0, 'clear')).toBe(0);
-    expect(paintedCover(20, 'rain')).toBeGreaterThan(0.8);
+describe('throughClouds', () => {
+  it('leaves less of the sun the more clouds there are', () => {
+    expect(throughClouds(10, 'clear')).toBe(1);
     expect(throughClouds(90, 'partly')).toBeLessThan(throughClouds(20, 'partly'));
+    expect(throughClouds(100, 'cloudy')).toBe(0);
   });
 });
 
-describe('clouds', () => {
-  const W = 128;
-  const H = 48;
-  const work = cloudField(W, H);
-  let done = work.next();
-  while (!done.done) done = work.next();
-  const field = done.value;
-  const covered = (cover: number) => {
-    const pixels = new Uint8ClampedArray(W * H * 4);
-    paintClouds(field, cloudLook({ cover, day: false, daylight: 1, dark: false }), pixels, W, H);
-    let n = 0;
-    // The rows between the two soft edges.
-    for (let y = 8; y < 24; y++) for (let x = 0; x < W; x++) if (pixels[(y * W + x) * 4 + 3]! > 12) n++;
-    return n / (16 * W);
-  };
-
-  it('repeats from left to right without a seam', () => {
-    let worst = 0;
-    for (let y = 0; y < H; y++) worst = Math.max(worst, Math.abs(field[y * W]! - field[y * W + W - 1]!));
-    expect(worst).toBeLessThan(0.12);
-  });
-
-  it('covers more of the sky the cloudier it is', () => {
-    expect(covered(0.2)).toBeLessThan(covered(0.5));
-    expect(covered(0.5)).toBeLessThan(covered(0.9));
-    expect(covered(0.2)).toBeLessThan(0.4);
-    expect(covered(0.9)).toBeGreaterThan(0.75);
+describe('sunLook', () => {
+  it('is hard and white at noon, wide and golden at sunset, without rays in haze', () => {
+    const [noon, sunset, haze] = [sunLook(60, 1, 0), sunLook(0, 1, 0), sunLook(60, 1, 1)];
+    expect(noon.burst).toBeGreaterThan(sunset.burst);
+    expect(noon.size).toBeLessThan(sunset.size);
+    expect(noon.colour).not.toBe(sunset.colour);
+    expect(haze.burst).toBeLessThan(0.2);
   });
 });

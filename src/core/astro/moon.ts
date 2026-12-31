@@ -4,7 +4,8 @@ import { declination, halfTurn, rightAscension, siderealTime, sunCoords, toDays 
 
 const RAD = Math.PI / 180;
 
-function moonCoords(d: number) {
+/** Where the moon stands among the stars (radians) and how far away it is (kilometres). */
+export function moonCoords(d: number) {
   const l = RAD * (218.316 + 13.176396 * d);
   const m = RAD * (134.963 + 13.064993 * d);
   const f = RAD * (93.272 + 13.22935 * d);

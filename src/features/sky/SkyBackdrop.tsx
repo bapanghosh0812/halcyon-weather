@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
-import { computeSky } from '@/core/astro/sky.ts';
+import { computeSky, mix } from '@/core/astro/sky.ts';
+import { sunHourAngle } from '@/core/astro/sun.ts';
 import { conditionKind } from '@/core/weather/codes.ts';
 import { useReducedMotion, useResolvedTheme } from '@/hooks/useDevice.ts';
 import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
-import { MoonDisc } from '../icons/MoonDisc.tsx';
-import { cloudLook } from './clouds.ts';
-import { bodyInSky, paintedCover } from './heavens.ts';
-import { SkyRenderer, type SkyScene } from './skyRenderer.ts';
+import { coverOf, pickPlates, readingFor } from './choice.ts';
+import { bodyInSky, sunLook } from './heavens.ts';
+import type { LivingSky, SkyState } from './livingSky.ts';
+import { PLATES } from './plates.ts';
 import styles from './SkyBackdrop.module.css';
 
 // Before a place is chosen there is no sun position: show a calm sky for the theme.
@@ -17,17 +18,35 @@ const FALLBACK = {
   day: computeSky({ sunAltitude: 35, sunAzimuth: 160, cloudCover: 10, kind: 'clear', moonIllumination: 0.5, theme: 'day' }),
 };
 
+/** A thunderstorm reported with hail. */
+const HAIL_CODES = [96, 99];
+
+/** People who asked for less data, and the slowest lines, get the colours of the sky without its photographs. */
+function onSlowLine(): boolean {
+  const line = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return line?.saveData === true || /2g/.test(line?.effectiveType ?? '');
+}
+
+const wideScreen = () => window.innerWidth / Math.max(1, window.innerHeight) > 0.8;
+
+/**
+ * Two skies, one before the other. At the back the quiet colours of the theme,
+ * which every page is read on. In front of them, on Today, the real one: at
+ * once in the colours of the photograph, then the photograph itself. It
+ * scrolls away with the big words, so nothing below is ever read against it.
+ */
 export function SkyBackdrop() {
   const { analysis } = useWeather();
   const skyMode = usePrefs((s) => s.sky);
   const reduced = useReducedMotion();
   const theme = useResolvedTheme();
   const skyRef = useRef<HTMLDivElement>(null);
-  const heavensRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const cloudsRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const frontRef = useRef<HTMLCanvasElement>(null);
+  const livingRef = useRef<LivingSky | null>(null);
+  const scrolledRef = useRef(0);
   const onToday = useNav((s) => s.tab === 'today');
-  const rendererRef = useRef<SkyRenderer | null>(null);
+  const [wide, setWide] = useState(wideScreen);
   const animate = skyMode === 'live' && !reduced;
 
   const current = analysis?.forecast.current;
@@ -45,45 +64,49 @@ export function SkyBackdrop() {
     });
   }, [analysis, current, kind, theme]);
 
-  const body = useMemo(
-    () => (analysis && current ? bodyInSky(analysis.now, analysis.forecast.latitude, analysis.forecast.longitude, current.cloudCover, kind) : null),
-    [analysis, current, kind],
-  );
-
-  const scene: SkyScene = useMemo(() => {
-    const cover = current ? paintedCover(current.cloudCover, kind, current.weatherCode === 0) : 0;
-    const altitude = analysis?.sunAltitude ?? 0;
-    // East is on the left, as where the sun comes up, so a west wind blows towards the left.
-    const towardsWest = -Math.sin((((current?.windDirection ?? 90) + 180) * Math.PI) / 180);
+  const state: SkyState | null = useMemo(() => {
+    if (!analysis || !current) return null;
+    const { latitude, longitude } = analysis.forecast;
+    const cover = coverOf({ kind, cloudCover: current.cloudCover, spotless: current.weatherCode === 0, visibility: current.visibility, pm25: analysis.air?.pollutants.pm2_5 ?? null });
+    const plates = pickPlates(cover, analysis.sunAltitude, sunHourAngle(analysis.now, longitude) < 0);
+    // Looking south, east is on the left, so a west wind blows to the left; in the southern half of the world one looks north.
+    const towardsWest = -Math.sin(((current.windDirection + 180) * Math.PI) / 180) * (latitude < 0 ? -1 : 1);
     return {
+      plates,
+      reading: readingFor(plates, wide, theme),
       kind,
-      stars: palette.stars,
-      clouds:
-        cover > 0.08
-          ? cloudLook({
-              cover,
-              day: theme === 'day',
-              daylight: Math.round(Math.min(1, Math.max(0, (altitude + 8) / 16)) * 4) / 4,
-              dark: kind === 'storm' || kind === 'heavy-rain' || kind === 'rain' || kind === 'sleet',
-            })
-          : null,
-      wind: current?.windSpeed ?? 0,
+      clouds: cover !== 'clear' && cover !== 'haze',
+      murk: cover === 'fog' ? 1 : cover === 'haze' ? 0.6 : 0,
+      cloudCover: cover === 'clear' ? 0 : cover === 'overcast' || cover === 'rain' || cover === 'snow' ? 100 : current.cloudCover,
+      hail: HAIL_CODES.includes(current.weatherCode),
+      precipitation: current.precipitation,
+      wind: current.windSpeed,
       drift: Math.abs(towardsWest) < 0.35 ? (towardsWest < 0 ? -0.35 : 0.35) : towardsWest,
-      precipitation: current?.precipitation ?? 0,
-      day: theme === 'day',
+      body: bodyInSky(analysis.now, latitude, longitude, current.cloudCover, kind),
+      sunAltitude: analysis.sunAltitude,
+      moonIllumination: analysis.moon.illumination,
+      now: analysis.now,
+      latitude,
+      longitude,
+      rtl: document.documentElement.dir === 'rtl',
+      animate,
+      frugal: onSlowLine(),
     };
-  }, [analysis?.sunAltitude, current, kind, palette.stars, theme]);
+  }, [analysis, current, kind, theme, wide, animate]);
 
-  // Publish the palette as CSS custom properties (and tint the browser chrome).
+  /** The colours the photograph has at its top, in its middle and at the horizon: the sky before it is there. */
+  const colours = useMemo(() => {
+    if (!state) return null;
+    const { a, b, mix: up } = state.plates;
+    return PLATES[a].tone.map((from, i) => mix(from, PLATES[b].tone[i]!, up));
+  }, [state]);
+
+  // Publish the theme's own colours as CSS custom properties.
   useEffect(() => {
     const root = document.documentElement.style;
     root.setProperty('--sky-top', palette.top);
     root.setProperty('--sky-mid', palette.mid);
     root.setProperty('--sky-horizon', palette.horizon);
-    root.setProperty('--sky-glow', palette.glow);
-    root.setProperty('--sky-glow-strength', palette.glowStrength.toFixed(3));
-    root.setProperty('--sky-haze', palette.haze.toFixed(3));
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette.top);
     // The first colours appear at once; only later changes glide. Otherwise Day opens with dark words on the night sky.
     if (skyRef.current?.dataset.settled === undefined) {
       const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(() => skyRef.current?.setAttribute('data-settled', '')));
@@ -91,62 +114,101 @@ export function SkyBackdrop() {
     }
   }, [palette]);
 
+  // The big words take the ink that can be read on this sky, and the phone's own bar takes its colour.
+  const onSky = onToday && state !== null;
+  const ink = state?.reading.ink;
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const clouds = cloudsRef.current;
-    if (!canvas || !clouds) return;
-    try {
-      rendererRef.current = new SkyRenderer(canvas, clouds, scene, animate);
-      rendererRef.current.start();
-    } catch {
-      rendererRef.current = null;
-    }
-    const onResize = () => rendererRef.current?.resize();
-    window.addEventListener('resize', onResize);
+    const root = document.documentElement;
+    if (onSky && ink) root.dataset.sky = ink;
+    else delete root.dataset.sky;
+    const top = onSky && colours && state ? mix(colours[0]!, '#0a1634', state.reading.dim) : palette.top;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
+  }, [onSky, ink, colours, state, palette.top]);
+
+  // The photographs, the moon and all that moves are a file of their own, fetched after the first picture stands.
+  const ready = state !== null;
+  const latest = useRef(state);
+  latest.current = state;
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const front = frontRef.current;
+    if (!ready || !scene || !front) return;
+    let gone = false;
+    void import('./livingSky.ts').then(
+      ({ LivingSky: Living }) => {
+        if (gone || !latest.current) return;
+        try {
+          livingRef.current = new Living(scene, front, latest.current);
+          livingRef.current.look(scrolledRef.current, useNav.getState().tab === 'today');
+        } catch {
+          livingRef.current = null;
+        }
+      },
+      // Offline before it was ever fetched: the colours of the sky stay.
+      () => undefined,
+    );
     return () => {
-      window.removeEventListener('resize', onResize);
-      rendererRef.current?.destroy();
-      rendererRef.current = null;
+      gone = true;
+      livingRef.current?.destroy();
+      livingRef.current = null;
     };
-    // The renderer is created once; scene changes flow through update().
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  useEffect(() => {
+    if (state) livingRef.current?.update(state);
+  }, [state]);
+
+  useEffect(() => {
+    livingRef.current?.look(scrolledRef.current, onToday);
+  }, [onToday]);
+
+  useEffect(() => {
+    const onResize = () => {
+      setWide(wideScreen());
+      livingRef.current?.resize();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  useEffect(() => {
-    rendererRef.current?.update(scene, animate);
-  }, [scene, animate]);
-
-  // Sun, moon and clouds belong to the hero: they sink away with it, so no card is ever read against the sun.
+  // The sky belongs to the big words and leaves the screen with them.
   useEffect(() => {
     const onScroll = (event: Event) => {
-      const heavens = heavensRef.current;
+      const scene = sceneRef.current;
       const screen = event.target;
       // Only Today itself: neither the ribbon of hours in it, nor a sheet above it, nor another tab.
-      if (!heavens || !(screen instanceof HTMLElement) || screen.tagName !== 'SECTION' || useNav.getState().tab !== 'today') return;
-      const gone = Math.min(1, Math.max(0, screen.scrollTop / 300));
-      heavens.style.opacity = (1 - gone).toFixed(2);
-      heavens.style.transform = reduced ? '' : `translate3d(0, ${(-0.5 * Math.min(300, screen.scrollTop)).toFixed(0)}px, 0)`;
+      if (!scene || !(screen instanceof HTMLElement) || screen.tagName !== 'SECTION' || useNav.getState().tab !== 'today') return;
+      scrolledRef.current = Math.max(0, screen.scrollTop);
+      scene.style.transform = `translate3d(0, ${-Math.min(scene.offsetHeight, scrolledRef.current)}px, 0)`;
+      livingRef.current?.look(scrolledRef.current, true);
     };
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => document.removeEventListener('scroll', onScroll, { capture: true });
-  }, [reduced]);
+  }, []);
 
-  const falling = scene.kind !== 'clear' && scene.kind !== 'partly' && scene.kind !== 'cloudy' && scene.kind !== 'fog';
-  const place = { '--body-x': (body?.x ?? palette.glowX).toFixed(3), '--body-h': (body?.height ?? 0).toFixed(3), '--body-strength': (body?.strength ?? 0).toFixed(2), '--clouded': Math.min(1, (scene.clouds?.cover ?? 0) * 2.5).toFixed(2) } as CSSProperties;
+  const body = state?.body ?? null;
+  const sun = body?.kind === 'sun' && state ? sunLook(state.sunAltitude, body.strength, state.murk) : null;
+  const place = {
+    '--body-x': (body?.x ?? 0.5).toFixed(3),
+    '--body-h': (body?.height ?? 0).toFixed(3),
+    '--body-strength': (body?.strength ?? 0).toFixed(2),
+    '--moonlight': (body?.kind === 'moon' && state ? body.strength * (0.05 + 0.95 * state.moonIllumination ** 1.4) : 0).toFixed(2),
+    '--dim': (state?.reading.dim ?? 0).toFixed(3),
+    '--shade': (state?.reading.shade ?? 0).toFixed(3),
+    ...(colours ? { '--scene-top': colours[0], '--scene-mid': colours[1], '--scene-low': colours[2] } : {}),
+    ...(sun ? { '--sun-colour': sun.colour, '--sun-burst': sun.burst.toFixed(2), '--sun-glow': sun.glow.toFixed(2), '--sun-size': sun.size.toFixed(2) } : {}),
+  } as CSSProperties;
 
   return (
-    <div ref={skyRef} className={styles.sky} aria-hidden="true" style={place} data-body={body?.kind} data-away={onToday ? undefined : ''}>
+    <div ref={skyRef} className={styles.sky} aria-hidden="true" style={place} data-body={body?.kind}>
       <div className={styles.gradient} />
-      <div className={styles.glow} />
-      {/* Stars stand behind the clouds, rain and snow fall in front of them. */}
-      <canvas ref={canvasRef} className={falling ? `${styles.canvas} ${styles.front}` : styles.canvas} />
-      <div ref={heavensRef} className={styles.heavens}>
-        <canvas ref={cloudsRef} className={styles.clouds} data-shown="false" />
+      <div ref={sceneRef} className={styles.scene} data-shown={onSky} data-ink={ink}>
+        <div className={styles.dim} />
         <div className={styles.shade} />
-        {/* Last, so it shines through thin clouds; how much of it is left behind thick ones is its own strength. */}
-        {body ? <div className={`${styles.body} ${styles[body.kind]}`}>{body.kind === 'moon' && analysis ? <MoonDisc phase={analysis.moon.phase} southern={analysis.forecast.latitude < 0} /> : null}</div> : null}
+        <div className={styles.sun} data-sun="" />
+        <div className={styles.moonlight} />
       </div>
-      <div className={styles.haze} />
+      <canvas ref={frontRef} className={styles.front} data-shown={onSky} />
       <div className={styles.scrim} />
     </div>
   );

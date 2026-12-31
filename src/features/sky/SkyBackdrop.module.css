@@ -16,12 +16,6 @@
   initial-value: #25325f;
 }
 
-@property --sky-glow {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #b9b5f2;
-}
-
 /*
  * The stage is the part of the screen the hero stands on: the app's frame on
  * phones and tablets, its column on computers (the numbers of App.module.css
@@ -48,6 +42,7 @@
   }
 }
 
+/* The theme's own quiet colours: every page is read on these. */
 .gradient {
   position: absolute;
   inset: 0;
@@ -58,136 +53,245 @@
     --sky-horizon 2.4s var(--ease-in-out);
 }
 
-.glow {
-  --glow-at: var(--body-left) var(--body-top);
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at var(--glow-at), var(--sky-glow) 0%, rgb(255 255 255 / 0) min(70%, 520px));
-  opacity: calc(var(--sky-glow-strength) * 0.6);
-  mix-blend-mode: screen;
-  transition:
-    opacity 2s var(--ease-in-out),
-    --sky-glow 2.4s var(--ease-in-out);
-}
-
-:global([dir='rtl']) .glow {
-  --glow-at: calc(100% - var(--body-left)) var(--body-top);
-}
-
-/* With neither sun nor moon to see, the light comes from low in the sky, where the sun is. */
-.sky:not([data-body]) .glow {
-  --glow-at: calc(var(--body-x) * 100%) 40%;
-}
-
 /* Until the first palette is in place nothing glides (see SkyBackdrop.tsx). */
 .sky:not([data-settled]) > * {
   transition: none;
 }
 
-.canvas {
+/* The real sky of Today. It leaves with the big words and runs out into the theme's colours below. */
+.scene {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--scene-top, transparent) 4%, var(--scene-mid, transparent) 42%, var(--scene-low, transparent) 70%);
+  opacity: 0;
+  visibility: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    visibility 0s linear var(--dur-slow);
 }
 
-.front {
-  z-index: 1;
-}
-
-.heavens {
-  position: absolute;
-  inset: 0;
+.scene[data-shown='true'] {
+  opacity: 1;
+  visibility: visible;
   transition: opacity var(--dur-slow) var(--ease-out);
 }
 
-/* Where the hero's light words stand, clouds stay a little darker, so every word keeps 4.5 to 1. Nothing to see on a clear sky. */
+.heavens,
+.plates,
+.pair,
+.clouds,
+.stars,
+.dim,
 .shade {
-  --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.24);
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse calc(var(--stage-w) * 0.88) 340px at var(--shade-at) 190px, var(--cloud-shade) 0 42%, transparent 100%);
-  opacity: var(--clouded);
-}
-
-:global([dir='rtl']) .shade {
-  --shade-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.24);
-}
-
-/* The other tabs keep the colours and the rain, not the sun behind their words. */
-.sky[data-away] .heavens {
-  opacity: 0 !important;
-}
-
-.body {
-  position: absolute;
-  inset-inline-start: var(--body-left);
-  top: var(--body-top);
-  width: 60px;
-  height: 60px;
-  margin: -30px;
-  border-radius: 50%;
-  opacity: var(--body-strength);
-}
-
-/* The halo of the name: the fine gold ring that thin ice clouds draw around sun and moon. */
-.body::after {
-  content: '';
-  position: absolute;
-  inset: -26px;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--icon-sun) 46%, transparent),
-    inset 0 0 22px color-mix(in srgb, var(--icon-sun) 16%, transparent);
-}
-
-.sun {
-  background: radial-gradient(circle, #fffdf6 0 34%, #ffedc4 62%, #ffd68c 100%);
-  box-shadow:
-    0 0 22px 5px rgb(255 219 150 / 0.6),
-    0 0 70px 24px rgb(255 205 125 / 0.3);
-}
-
-.moon {
-  border-radius: 50%;
-  box-shadow: 0 0 44px 10px rgb(196 208 255 / 0.16);
-}
-
-.moon svg {
   width: 100%;
   height: 100%;
 }
 
-.clouds {
-  position: absolute;
-  top: 0;
-  left: 0;
-  /* Two pictures side by side; one of them drifts out while the other drifts in. */
-  width: max(200vw, 1800px);
-  height: min(470px, 62vh);
+/* Where people read from right to left the words stand on the other side, and so does the calm side of the sky. */
+.scene[data-mirror='true'] .plates {
+  transform: scaleX(-1);
+}
+
+.pair {
   opacity: 0;
-  transition: opacity 1.4s var(--ease-out);
-  will-change: transform;
+  transition: opacity 400ms linear;
+}
+
+.pair[data-shown='true'] {
+  opacity: 1;
+}
+
+.pair img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The numbers of TALL and WIDE in livingSky.ts, so the moving copy lies exactly over the photograph. */
+  object-position: 50% 12%;
+  transition: opacity 2s linear;
+}
+
+@media (min-aspect-ratio: 8 / 10) {
+  .pair img {
+    object-position: 50% 30%;
+  }
+}
+
+.clouds {
+  opacity: 0;
+  transition: opacity 500ms linear;
 }
 
 .clouds[data-shown='true'] {
   opacity: 1;
 }
 
-.haze {
+/* A filter before the lens: the Night theme sees the same sky, exposed for the evening. */
+.dim {
+  background: #0a1634;
+  opacity: var(--dim);
+  transition: opacity 600ms linear;
+}
+
+/* Only as strong as this very photograph needs it for 4.5 to 1, and only behind the words. */
+.shade {
+  --shade-at: calc(var(--stage-x) + var(--stage-w) * 0.3);
+  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 330px at var(--shade-at) 190px, #0a1634 0 58%, rgb(10 22 52 / 0.72) 72%, rgb(10 22 52 / 0.24) 88%, transparent 100%);
+  opacity: var(--shade);
+}
+
+.scene[data-ink='dark'] .shade {
+  background: radial-gradient(ellipse calc(var(--stage-w) * 0.86) 330px at var(--shade-at) 190px, #fff 0 58%, rgb(255 255 255 / 0.72) 72%, rgb(255 255 255 / 0.24) 88%, transparent 100%);
+}
+
+:global([dir='rtl']) .shade {
+  --shade-at: calc(100% - var(--stage-x) - var(--stage-w) * 0.3);
+}
+
+/* ---------- The sun ---------- */
+
+.sun {
+  position: absolute;
+  inset-inline-start: var(--body-left);
+  top: var(--body-top);
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.sky[data-body='sun'] .sun {
+  opacity: 1;
+}
+
+/* The light it spreads: falling off as light does, fast at first and then for a long way. */
+.sun::before {
+  content: '';
+  position: absolute;
+  inset: calc(-430px * var(--sun-size, 1));
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--sun-colour) 0,
+    color-mix(in srgb, var(--sun-colour) 80%, transparent) 5%,
+    color-mix(in srgb, var(--sun-colour) 53%, transparent) 9%,
+    color-mix(in srgb, var(--sun-colour) 33%, transparent) 15%,
+    color-mix(in srgb, var(--sun-colour) 18%, transparent) 24%,
+    color-mix(in srgb, var(--sun-colour) 8%, transparent) 40%,
+    color-mix(in srgb, var(--sun-colour) 2.5%, transparent) 65%,
+    transparent 100%
+  );
+  opacity: var(--sun-glow, 0);
+}
+
+/* The disc itself, too bright for any camera: white, with an edge that is lost in its own light. */
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: calc(-16px * var(--sun-size, 1));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0 52%, color-mix(in srgb, #fff 55%, var(--sun-colour)) 74%, transparent 100%);
+  opacity: calc(0.25 + 0.75 * var(--body-strength));
+}
+
+/* The rays of a photographed sun. */
+.burst {
+  position: absolute;
+  top: calc(-135px * var(--sun-size, 1));
+  left: calc(-135px * var(--sun-size, 1));
+  width: calc(270px * var(--sun-size, 1));
+  max-width: none;
+  height: auto;
+  opacity: var(--sun-burst, 0);
+}
+
+/* ---------- The moon ---------- */
+
+.moon {
+  position: absolute;
+  inset-inline-start: var(--body-left);
+  top: var(--body-top);
+  width: 72px;
+  height: 72px;
+  margin: -36px;
+  opacity: 0;
+  transition: opacity 600ms linear;
+}
+
+.sky[data-body='moon'] .moon {
+  opacity: calc(0.12 + 0.88 * var(--body-strength));
+}
+
+.moonlight {
+  position: absolute;
+  inset-inline-start: var(--body-left);
+  top: var(--body-top);
+  width: 520px;
+  height: 520px;
+  margin: -260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(206 218 255 / 0.22) 0 10%, rgb(190 206 255 / 0.13) 18%, rgb(176 196 255 / 0.06) 36%, rgb(170 190 255 / 0.02) 65%, transparent 100%);
+  opacity: 0;
+}
+
+.sky[data-body='moon'] .moonlight {
+  opacity: var(--moonlight, 0);
+}
+
+/* ---------- In front of it all ---------- */
+
+.front {
   position: absolute;
   inset: 0;
-  z-index: 2;
-  background: linear-gradient(180deg, rgb(220 226 236 / 0) 10%, rgb(220 226 236 / 0.4) 100%);
-  opacity: var(--sky-haze);
-  transition: opacity 2s var(--ease-in-out);
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.front[data-shown='true'] {
+  opacity: 1;
 }
 
 .scrim {
   position: absolute;
   inset: 0;
-  z-index: 2;
-  background:
-    linear-gradient(180deg, var(--sky-scrim-top) 0%, transparent 18%),
-    linear-gradient(0deg, var(--sky-scrim-bottom) 0%, var(--sky-scrim-mid) 30%, transparent 55%);
+  background: linear-gradient(0deg, var(--sky-scrim-bottom) 0%, var(--sky-scrim-mid) 30%, transparent 55%);
+}
+
+/* ---------- The words on the sky ---------- */
+
+/* On a dark or deep blue sky the big words are light in both themes, on a white one in the Day theme they stay dark. */
+:global(:root[data-sky='light'] [data-over-sky]) {
+  --text: #fff;
+  --text-2: rgb(255 255 255 / 0.95);
+  --text-3: rgb(255 255 255 / 0.86);
+  --accent-text: #ffdc9c;
+  --good: #5fe0a4;
+  --warn: #ffc07a;
+  --hero-shadow: 0 1px 26px rgb(6 16 44 / 0.34);
+  color: var(--text);
+  text-shadow:
+    0 0 3px rgb(6 16 44 / 0.5),
+    0 0 14px rgb(6 16 44 / 0.55);
+}
+
+:global(:root[data-sky='dark'] [data-over-sky]) {
+  --text-2: rgb(19 32 63 / 0.92);
+  --hero-shadow: 0 0 24px rgb(255 255 255 / 0.4);
+  text-shadow: 0 0 10px rgb(255 255 255 / 0.55);
+}
+
+/* Porcelain over a photograph needs more body than over a smooth gradient, and so does the night's glass. */
+:global(:root[data-theme='day'][data-sky]) {
+  --glass: rgb(255 255 255 / 0.86);
+}
+
+:global(:root[data-sky]:not([data-theme='day'])) {
+  --glass: rgb(9 15 36 / 0.62);
 }

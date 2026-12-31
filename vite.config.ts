@@ -64,10 +64,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
         // Each language is its own file, fetched only by people who choose it (cached below),
         // so installing the app never downloads all 30.
+        // The photographs of the sky come one by one, as the weather asks for them (cached below).
         // Share images and the large install icons are fetched by browsers and social apps themselves,
         // so they stay out of the offline copy too (about 600 KB less on a slow connection).
         // The street map's library is large and of no use offline: only people who open the map fetch it.
-        globIgnores: ['**/assets/lang-*.js', '**/assets/words-*.js', '**/assets/maplibre*', '**/page.js', '**/seo.css', '**/404.html', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
+        globIgnores: ['sky/**', '**/assets/lang-*.js', '**/assets/words-*.js', '**/assets/maplibre*', '**/page.js', '**/seo.css', '**/404.html', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
         // Pages are stored under the addresses they are opened by, so nothing is fetched through a redirect.
         manifestTransforms: [
           (entries) => ({ manifest: entries.map((entry) => ({ ...entry, url: entry.url.replace(/(^|\/)index\.html$/, '') || '/' })), warnings: [] }),
@@ -97,6 +98,18 @@ export default defineConfig({
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/(?:map|usual)\/\w+\.json$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'halcyon-places', expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 90 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // Photographs of the sky, named after their content: the last dozen stay on the phone.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/sky\/[a-z-]+\.[0-9a-f]{6}\./.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'halcyon-sky', expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 180 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // The sun, the moon and the stars stay for good.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/sky\/[a-z-]+\.(?:webp|bin)$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'halcyon-heavens', expiration: { maxEntries: 6, maxAgeSeconds: 60 * 60 * 24 * 365 }, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.woff2'),
