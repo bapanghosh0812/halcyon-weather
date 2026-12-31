@@ -29,7 +29,7 @@ export function DaysPreview({ a }: { a: Analysis }) {
       title={w.outlook.weekTitle}
       aside={
         <button type="button" className={styles.all} onClick={() => setTab('forecast')}>
-          {w.outlook.fortnight}
+          {fill(w.outlook.fortnight, { n: a.days.length })}
           <ChevronRight aria-hidden="true" />
         </button>
       }
