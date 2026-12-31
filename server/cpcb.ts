@@ -28,6 +28,11 @@ const REFRESH_AFTER_MS = 40 * 60_000;
  */
 const HEARTBEAT_MS = 25 * 60_000;
 const RETRY_AFTER_MS = 5 * 60_000;
+/**
+ * data.gov.in replaces the readings of one hour with the next about 40 minutes
+ * into the following hour. Readings older than this should have been replaced.
+ */
+const HOUR_DUE_MS = 100 * 60_000;
 /** A download with a smaller share of the stored stations than this was caught while the table was being refilled. */
 const COMPLETE_SHARE = 0.6;
 const ROUTE_BUDGET_MS = 20_000;
@@ -131,7 +136,8 @@ async function runRefresh(apiKey: string, relayUrl: string | undefined): Promise
     const [storedSnapshot, storedStatus] = await Promise.all([store.get<CpcbSnapshot>(SNAPSHOT_KEY).catch(() => null), store.get<CpcbStatus>(STATUS_KEY).catch(() => null)]);
     if (storedSnapshot && isPartial(storedSnapshot, stations.length, now)) {
       const partial: CpcbStatus = { at: now, ok: false, ...(region ? { region } : {}), problem: `only ${stations.length} of ${storedSnapshot.stations.length} stations; kept the previous copy` };
-      await store.set(STATUS_KEY, partial).catch(() => undefined);
+      // Retries come every 5 minutes; the same news is not written again (KV allows 1,000 writes a day).
+      if (storedStatus?.problem !== partial.problem) await store.set(STATUS_KEY, partial).catch(() => undefined);
       memory = { readAt: now, snapshot: storedSnapshot, status: partial };
       return partial;
     }
@@ -167,6 +173,20 @@ export function refreshCpcb(apiKey: string, { relayUrl }: { relayUrl?: string | 
     refreshing = null;
   });
   return refreshing;
+}
+
+/**
+ * True when the next 5-minute run should download again: the last download
+ * failed or caught the table half filled, or the stored readings are of an hour
+ * that should have been replaced by now.
+ */
+export function cpcbDueForRetry(state: CpcbState, now = Date.now()): boolean {
+  if (state.status && !state.status.ok) return true;
+  const stations = state.snapshot?.stations;
+  if (!stations?.length) return true;
+  let newest = 0;
+  for (const station of stations) newest = Math.max(newest, station.updatedAt);
+  return now - newest * 1000 > HOUR_DUE_MS;
 }
 
 /** True when a request should start a background refresh: the snapshot is old or missing and nothing was tried lately. */

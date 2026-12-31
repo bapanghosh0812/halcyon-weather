@@ -10,7 +10,8 @@ const TIME_LIMIT = 15_000;
  * Any failure resolves to `null`: the app then relies on model data alone.
  */
 export async function fetchStation(latitude: number, longitude: number, signal?: AbortSignal): Promise<StationResponse | null> {
-  const params = new URLSearchParams({ lat: latitude.toFixed(2), lon: longitude.toFixed(2) });
+  // all=1: this app understands warnings from every source, not only India's and the US.
+  const params = new URLSearchParams({ lat: latitude.toFixed(2), lon: longitude.toFixed(2), all: '1' });
   try {
     return await withTimeLimit(
       TIME_LIMIT,

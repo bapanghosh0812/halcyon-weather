@@ -1,7 +1,10 @@
 import type { StationAirReading, StationResponse, StationWeather, WeatherStationInfo } from '../shared/station-contract.ts';
-import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearbyCpcb, nearestCpcb, readCpcb, refreshCpcb, withBudget } from './cpcb.ts';
+import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearbyCpcb, nearestCpcb, readCpcb, refreshCpcb } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
+import { cached, within, type Ready } from './lookup.ts';
+import { readMetarSnapshot, refreshMetarForVisitor, reportsInBox } from './metar.ts';
+import { swicWarnings } from './swic.ts';
 import { recordServerError } from './usage.ts';
 import { describeSachet, inIndia, inUnitedStates, nwsWarnings, readSachetIndex, refreshSachet, refreshSachetForVisitor, sachetNeedsRefresh, warningsAt } from './warnings.ts';
 
@@ -11,8 +14,13 @@ const MAX_WEATHER_KM = 30;
 const MAX_WEATHER_AGE_S = 100 * 60;
 const MAX_AIR_KM = 25;
 const MAX_AIR_AGE_S = 3 * 3600;
-/** The other lookups are ready in a second or two; a slow WAQI must not hold them back. */
-const AIR_BUDGET_MS = 6000;
+/**
+ * How long a visitor waits. What is not ready by then finishes behind the
+ * answer, which says it is incomplete, and the app asks once more.
+ */
+const BUDGET_MS = 2300;
+/** WAQI is the slowest and the air has other sources, so it gets less. */
+const AIR_BUDGET_MS = 1400;
 
 export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
@@ -77,8 +85,12 @@ export async function nearestMetar(lat: number, lon: number, now = Date.now() / 
  */
 export async function metarReports(lat: number, lon: number, now = Date.now() / 1000): Promise<MetarReports> {
   const d = 0.35;
-  const bbox = [lat - d, lon - d, lat + d, lon + d].map((v) => v.toFixed(3)).join(',');
-  const data = await getJson(`${METAR_URL}?bbox=${bbox}&format=json&hours=12`, 8000);
+  const snapshot = await readMetarSnapshot(now * 1000);
+  // Longitude narrows with latitude: the box always reaches 30 km to each side.
+  const dLon = d / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  const data = snapshot
+    ? reportsInBox(snapshot, lat - d, lon - dLon, lat + d, lon + dLon)
+    : await getJson(`${METAR_URL}?bbox=${[lat - d, lon - d, lat + d, lon + d].map((v) => v.toFixed(3)).join(',')}&format=json&hours=12`, 8000);
   if (!Array.isArray(data)) return { ok: false, live: null, latest: null };
 
   let best: StationWeather | null = null;
@@ -241,48 +253,73 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     const token = env.WAQI_TOKEN?.trim();
     const cpcbKey = env.CPCB_API_KEY?.trim();
     const localDev = env.HALCYON_LOCAL_DEV === 'true';
-    // Production reads the snapshot the scheduled job keeps fresh (alongside the other lookups, with time
-    // for a cold start); local development downloads directly.
+    // Production reads the snapshots the scheduled jobs keep fresh; local development downloads directly.
     const india = inIndia(rLat, rLon);
     const unitedStates = inUnitedStates(rLat, rLon);
+    // Warnings from the rest of the world are only sent to apps that know their source ("all=1").
+    const world = url.searchParams.get('all') === '1';
     const relay = { relayUrl: env.CPCB_RELAY_URL, relayKey: cpcbKey };
-    const [cpcbState, metar, air, devStations, sachet, nws] = await Promise.all([
-      cpcbKey && !localDev ? withBudget(readCpcb(), 6000) : Promise.resolve(null),
-      metarReports(rLat, rLon),
-      token ? withBudget(waqiReport(rLat, rLon, token), AIR_BUDGET_MS) : Promise.resolve(null),
+    const spot = `${rLat},${rLon}`;
+    const soon = <T>(work: Promise<T | null> | null, ms = BUDGET_MS): Promise<Ready<T>> => (work ? within(work, ms, waitUntil) : Promise.resolve({ done: true, value: null }));
+    // Without the job's copy the airport service is asked, which is slow: its answer is kept for the follow-up request.
+    const airports = async () => {
+      if (await readMetarSnapshot()) return metarReports(rLat, rLon);
+      const fetched = await cached(`metar/${spot}`, 300, async () => {
+        const reports = await metarReports(rLat, rLon);
+        return reports.ok ? reports : null;
+      });
+      return fetched ?? { ok: false, live: null, latest: null };
+    };
+    const [cpcb, metar, air, devStations, sachetReady, nws, abroad] = await Promise.all([
+      soon(cpcbKey && !localDev ? readCpcb() : null),
+      soon<MetarReports>(airports()),
+      soon(token ? cached(`waqi/${spot}`, 300, async () => waqiReport(rLat, rLon, token).then((r) => (r.ok ? r : null))) : null, AIR_BUDGET_MS),
       cpcbKey && localDev ? cpcbForLocalDev(cpcbKey) : Promise.resolve(null),
       // Official warnings: India's index is kept by a scheduled job (built on the spot in local development).
-      india ? withBudget(readSachetIndex().then((index) => (!localDev || (index && !sachetNeedsRefresh(index)) ? index : refreshSachet(relay))), localDev ? 25_000 : 4000) : Promise.resolve(null),
-      unitedStates ? withBudget(nwsWarnings(rLat, rLon), 5000) : Promise.resolve(null),
+      soon(india ? readSachetIndex().then((index) => (!localDev || (index && !sachetNeedsRefresh(index)) ? index : refreshSachet(relay))) : null, localDev ? 25_000 : BUDGET_MS),
+      soon(unitedStates ? cached(`nws/${spot}`, 300, () => nwsWarnings(rLat, rLon)) : null),
+      soon(world ? cached(`swic/${spot}`, 600, () => swicWarnings(rLat, rLon)) : null),
     ]);
-    // The scheduled job normally keeps the snapshot fresh; if it is old or missing, this request starts a refresh.
-    if (cpcbKey && !localDev && waitUntil && cpcbNeedsRefresh(cpcbState)) {
-      waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
+    const cpcbState = cpcb.value;
+    const sachet = sachetReady.value;
+    // The scheduled jobs normally keep the copies fresh; if one is old or missing, this request starts a refresh.
+    if (waitUntil && !localDev) {
+      if (cpcbKey && cpcbNeedsRefresh(cpcbState)) waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
+      const sachetRefresh = india && sachetNeedsRefresh(sachet) ? refreshSachetForVisitor(relay) : null;
+      if (sachetRefresh) waitUntil(sachetRefresh.catch(() => undefined));
     }
-    if (india && !localDev && waitUntil && sachetNeedsRefresh(sachet)) {
-      const refresh = refreshSachetForVisitor(relay);
-      if (refresh) waitUntil(refresh.catch(() => undefined));
+    if (waitUntil && !(await readMetarSnapshot())) {
+      const refresh = refreshMetarForVisitor();
+      if (refresh) waitUntil(refresh);
     }
     const stations = cpcbState?.snapshot?.stations ?? devStations;
     const official = nearestCpcb(rLat, rLon, stations);
-    const weather = metar.live;
-    const warnings = [...warningsAt(sachet, rLat, rLon, Date.now() / 1000), ...(nws ?? [])];
+    const weather = metar.value?.live ?? null;
+    const nowSec = Date.now() / 1000;
+    const warnings = [...warningsAt(sachet, rLat, rLon, nowSec), ...[...(nws.value ?? []), ...(abroad.value ?? [])].filter((w) => w.expires > nowSec)].slice(0, 40);
+    const incomplete = [cpcb, metar, air, sachetReady, nws, abroad].some((lookup) => !lookup.done);
     const body: StationResponse = {
       weather,
-      air: air?.reading ?? null,
+      air: air.value?.reading ?? null,
       official,
-      nearestWeather: weather ? null : metar.latest,
+      nearestWeather: weather ? null : (metar.value?.latest ?? null),
       warnings,
       // Every official monitor around, worst air first, for screens that list them.
       ...(url.searchParams.get('monitors') === '1' ? { monitors: nearbyCpcb(rLat, rLon, stations) } : {}),
+      ...(incomplete ? { incomplete } : {}),
     };
-    // An answer with a lookup missing (a service unreachable or slow, no snapshot yet) is kept only briefly, so the
+    // An answer with a lookup missing (a service unreachable, no snapshot yet) is kept only briefly, so the
     // next visitor gets the full one, and "no official warnings" is never cached because nobody could be asked.
     const partial =
-      !metar.ok || (Boolean(cpcbKey) && !localDev && !cpcbState?.snapshot) || (Boolean(token) && !air?.ok) || (india && !sachet) || (unitedStates && nws === null);
+      !metar.value?.ok || (Boolean(cpcbKey) && !localDev && !cpcbState?.snapshot) || (Boolean(token) && !air.value) || (india && !sachet) || (unitedStates && nws.value === null) || (world && abroad.value === null);
     return json(200, body, {
-      'cache-control': partial ? 'public, max-age=60' : 'public, max-age=300',
-      'cdn-cache-control': partial ? 'public, s-maxage=60' : 'public, s-maxage=600, stale-while-revalidate=600',
+      // An incomplete answer is not kept at all: the app asks again in a few seconds.
+      ...(incomplete
+        ? { 'cache-control': 'no-store' }
+        : {
+            'cache-control': partial ? 'public, max-age=60' : 'public, max-age=300',
+            'cdn-cache-control': partial ? 'public, s-maxage=60' : 'public, s-maxage=600, stale-while-revalidate=600',
+          }),
       'x-halcyon-cpcb': headerSafe(localDev ? `local: ${devStations ? `${devStations.length} stations` : 'unavailable'}` : describeCpcb(Boolean(cpcbKey), cpcbState)),
       ...(india ? { 'x-halcyon-warnings': headerSafe(describeSachet(sachet)) } : {}),
     });

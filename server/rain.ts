@@ -1,5 +1,6 @@
 import type { RainKind, RainReport, RainResponse } from '../shared/rain-contract.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
+import { readMetarSnapshot, reportsInBox } from './metar.ts';
 import { distanceKm, getJson, num } from './station.ts';
 import { recordServerError } from './usage.ts';
 
@@ -108,8 +109,10 @@ export async function rainReports(lat: number, lon: number, now = Date.now() / 1
   const dLon = Math.min(6, 1.5 / Math.max(0.25, Math.cos((lat * Math.PI) / 180)));
   const clampLat = (v: number) => Math.max(-90, Math.min(90, v));
   const clampLon = (v: number) => Math.max(-180, Math.min(180, v));
-  const bbox = [clampLat(lat - dLat), clampLon(lon - dLon), clampLat(lat + dLat), clampLon(lon + dLon)].map((v) => v.toFixed(2)).join(',');
-  const data = await getJson(`${METAR_URL}?bbox=${bbox}&format=json&hours=2`, 8000);
+  const box = [clampLat(lat - dLat), clampLon(lon - dLon), clampLat(lat + dLat), clampLon(lon + dLon)] as const;
+  // The job's copy of the whole world answers at once; the service is asked only when there is none.
+  const snapshot = await readMetarSnapshot(now * 1000);
+  const data = snapshot ? reportsInBox(snapshot, ...box) : await getJson(`${METAR_URL}?bbox=${box.map((v) => v.toFixed(2)).join(',')}&format=json&hours=2`, 8000);
   if (!Array.isArray(data)) return { ok: false, reports: [] };
   return { ok: true, reports: readReports(data, lat, lon, now) };
 }

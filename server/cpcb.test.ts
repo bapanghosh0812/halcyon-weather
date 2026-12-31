@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMemoryStores } from './blobs.ts';
 import { recordsFromRows } from './cpcb-core.ts';
 import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, isPartial, lastCpcbProblem, nearbyCpcb, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
+import { resetLookups } from './lookup.ts';
+import { resetMetarCache } from './metar.ts';
 import { handleStationRequest } from './station.ts';
 
 // Shape of the data.gov.in "Real time Air Quality Index" records (values are sub-indices).
@@ -132,6 +134,8 @@ describe('shared snapshot and the Mumbai relay', () => {
   beforeEach(() => {
     resetMemoryStores();
     resetCpcbCache();
+    resetLookups();
+    resetMetarCache();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -240,8 +244,8 @@ describe('shared snapshot and the Mumbai relay', () => {
     expect(first.headers.get('x-halcyon-cpcb')).toBe('waiting for the first refresh');
     // Without the official reading the answer is incomplete, so the CDN keeps it only for a minute.
     expect(first.headers.get('cdn-cache-control')).toBe('public, s-maxage=60');
-    // Two background jobs for a spot in India: the CPCB snapshot and the official-warnings index.
-    expect(background).toHaveLength(2);
+    // Background jobs for a spot in India: the CPCB snapshot, the official-warnings index and the airport reports.
+    expect(background).toHaveLength(3);
     await Promise.all(background);
 
     resetCpcbCache();
@@ -251,7 +255,7 @@ describe('shared snapshot and the Mumbai relay', () => {
     expect(response.headers.get('x-halcyon-cpcb')).toMatch(/^ok: 1 stations/);
     expect(response.headers.get('cdn-cache-control')).toBe('public, s-maxage=600, stale-while-revalidate=600');
     // Both are fresh now, so nothing new starts.
-    expect(background).toHaveLength(2);
+    expect(background).toHaveLength(3);
 
     const off = await handleStationRequest(new Request('https://halcyon.example/api/station?lat=22.57&lon=88.36'), { env: {} });
     expect(off.headers.get('x-halcyon-cpcb')).toBe('off: CPCB_API_KEY is not set');

@@ -3,6 +3,8 @@ import { stationResponseSchema, type StationResponse } from '../shared/station-c
 import { connectCloudflareStores, jsonStore, resetMemoryStores } from './blobs.ts';
 import { resetCpcbCache } from './cpcb.ts';
 import { fakeKv } from './fakes.ts';
+import { resetLookups } from './lookup.ts';
+import { resetMetarCache } from './metar.ts';
 import { handleStationRequest } from './station.ts';
 import { resetSachetCache } from './warnings.ts';
 
@@ -19,6 +21,8 @@ beforeEach(() => {
   resetMemoryStores();
   resetCpcbCache();
   resetSachetCache();
+  resetLookups();
+  resetMetarCache();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -59,14 +63,17 @@ describe('/api/station', () => {
     expect(edge(await ask('lat=22.57&lon=88.36'))).toBe(SHORT);
   });
 
-  it('does not wait longer than six seconds for a silent air service', async () => {
+  it('answers within three seconds without a silent air service, and says it is incomplete', async () => {
     vi.useFakeTimers();
     upstream({ 'api.waqi.info': () => new Promise<Response>(() => undefined) });
     let done: Response | null = null;
     void ask('lat=48.85&lon=2.35', { WAQI_TOKEN: 't' }).then((response) => (done = response));
-    await vi.advanceTimersByTimeAsync(6100);
+    await vi.advanceTimersByTimeAsync(2700);
     expect(done).not.toBeNull();
-    expect(edge(done as unknown as Response)).toBe(SHORT);
+    const response = done as unknown as Response;
+    expect(edge(response)).toBeNull();
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(((await response.json()) as StationResponse).incomplete).toBe(true);
   });
 
   it('takes the closer of two monitors asked at the same time', async () => {
@@ -76,6 +83,7 @@ describe('/api/station', () => {
     const bounds = () => Response.json({ status: 'ok', data: [near(2, 48.9), near(1, 48.86)] });
     upstream({ 'map/bounds': bounds, 'feed/@1/': feed('Closer', 48.86, 40), 'feed/@2/': feed('Farther', 48.9, 90) });
     expect(((await (await ask('lat=48.85&lon=2.35', { WAQI_TOKEN: 't' })).json()) as StationResponse).air?.name).toBe('Closer');
+    resetLookups();
     upstream({ 'map/bounds': bounds, 'feed/@1/': feed('Closer', 48.86, '-'), 'feed/@2/': feed('Farther', 48.9, 90) });
     expect(((await (await ask('lat=48.85&lon=2.35', { WAQI_TOKEN: 't' })).json()) as StationResponse).air?.name).toBe('Farther');
   });
@@ -88,6 +96,7 @@ describe('/api/station', () => {
     expect(stationResponseSchema(body).weather?.elevation).toBe(887);
     for (const unusable of [undefined, null, 'high', 99_999]) {
       upstream({ 'aviationweather.gov': report(unusable) });
+      resetLookups();
       expect(((await (await ask('lat=25.57&lon=91.88')).json()) as StationResponse).weather).not.toHaveProperty('elevation');
     }
   });

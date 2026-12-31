@@ -1,10 +1,11 @@
 /* eslint-disable no-console -- the Worker log gets one summary line per scheduled job */
 import { connectCloudflareStores, type D1Database, type KvNamespace } from '../server/blobs.ts';
-import { refreshCpcb } from '../server/cpcb.ts';
+import { cpcbDueForRetry, readCpcb, refreshCpcb } from '../server/cpcb.ts';
 import { runDailyReport, triggerRebuild } from '../server/dailyReport.ts';
 import { handleAiRequest } from '../server/gateway.ts';
 import { clientKey, type Env } from '../server/guard.ts';
 import type { SocketOpener } from '../server/smtp.ts';
+import { refreshMetarSnapshot } from '../server/metar.ts';
 import { handleNotifyRequest, runAlerts } from '../server/push.ts';
 import { handleRainRequest } from '../server/rain.ts';
 import { handleReportRequest, setAssets, setMailSocket } from '../server/report.ts';
@@ -151,7 +152,8 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
   if (path === '/api/ai') return handleAiRequest(request, { env: vars, clientIp: ip });
   if (path === '/api/station') {
     const answer = (asked: Request) => handleStationRequest(asked, { env: vars, waitUntil: (p) => ctx.waitUntil(p) });
-    return placeAnswer(request, placeKey(url, 100, url.searchParams.get('monitors') === '1' ? { monitors: '1' } : {}), ctx, answer);
+    const extra = Object.fromEntries(['monitors', 'all'].filter((name) => url.searchParams.get(name) === '1').map((name) => [name, '1']));
+    return placeAnswer(request, placeKey(url, 100, extra), ctx, answer);
   }
   if (path === '/api/rain') return placeAnswer(request, placeKey(url, 4), ctx, handleRainRequest);
   if (path === '/api/where') return request.method === 'GET' ? handleWhere(cf) : problem(405, 'method_not_allowed', 'Use GET.', { allow: 'GET' });
@@ -165,7 +167,7 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
 
 /* ---------------- Scheduled jobs ---------------- */
 
-async function runJob(cron: string, env: WorkerEnv): Promise<void> {
+async function runJob(cron: string, env: WorkerEnv, scheduledAt: number): Promise<void> {
   const vars = stringEnv(env);
   const relayUrl = vars.CPCB_RELAY_URL?.trim() || undefined;
   const relayKey = vars.CPCB_API_KEY?.trim() || undefined;
@@ -173,8 +175,8 @@ async function runJob(cron: string, env: WorkerEnv): Promise<void> {
     case CRONS.warnings: {
       // The Mumbai relay first: SACHET does not always serve its alert files to Cloudflare's network,
       // and the relay sends polygons already thinned, which keeps a Free-plan run within its CPU time.
-      const index = await refreshSachet({ relayUrl, relayKey, relayFirst: true });
-      console.log(`[warnings] ${index.problem ?? `ok: ${index.alerts.length} alerts via ${index.via}`}`);
+      const [index, airports] = await Promise.all([refreshSachet({ relayUrl, relayKey, relayFirst: true }), refreshMetarSnapshot()]);
+      console.log(`[warnings] ${index.problem ?? `ok: ${index.alerts.length} alerts via ${index.via}`}; airport reports ${airports ? 'stored' : 'unavailable'}`);
       return;
     }
     case CRONS.cpcb: {
@@ -184,6 +186,12 @@ async function runJob(cron: string, env: WorkerEnv): Promise<void> {
       return;
     }
     case CRONS.alerts: {
+      // The CPCB table is replaced every hour; a missed hour is fetched again here, except in the
+      // minutes where the CPCB job itself runs, so data.gov.in is asked at most every 5 minutes.
+      if (relayKey && new Date(scheduledAt).getUTCMinutes() % 15 !== 0 && cpcbDueForRetry(await readCpcb())) {
+        const status = await refreshCpcb(relayKey, { relayUrl });
+        console.log(`[cpcb retry] ${status.ok ? `ok: ${status.count} stations` : status.problem}`);
+      }
       const summary = await runAlerts(vars);
       console.log(
         `[alerts] ${summary.subscribers} subscribers, ${summary.sent} sent, ${summary.removed} removed, ${summary.failed} refused, ${summary.waiting} left for the next run, ${summary.placesSkipped} places not reached`,
@@ -216,7 +224,7 @@ export function createWorker(socket: SocketOpener | null = null) {
     },
     async scheduled(event: ScheduledEvent, env: WorkerEnv, ctx: WorkerContext): Promise<void> {
       setUp(env, socket);
-      ctx.waitUntil(runJob(event.cron, env).catch((error: unknown) => recordServerError(`cron ${event.cron}`, error)));
+      ctx.waitUntil(runJob(event.cron, env, event.scheduledTime).catch((error: unknown) => recordServerError(`cron ${event.cron}`, error)));
     },
   };
 }

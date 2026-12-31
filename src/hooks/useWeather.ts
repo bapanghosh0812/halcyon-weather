@@ -71,6 +71,20 @@ export function useAirQuality(place: Place | null) {
   });
 }
 
+const QUICK_AGAIN = 4000;
+const asked = new WeakMap<object, { at: number; times: number }>();
+
+/**
+ * An answer marked incomplete had a lookup still running on the server, which
+ * has finished a few seconds later: ask again quietly, at most twice.
+ */
+export function stationInterval(query: object, updatedAt: number, incomplete: boolean | undefined): number {
+  const seen = asked.get(query) ?? { at: 0, times: 0 };
+  if (updatedAt !== seen.at) asked.set(query, { at: updatedAt, times: incomplete ? seen.times + 1 : 0 });
+  const { times } = asked.get(query) ?? seen;
+  return times === 1 || times === 2 ? QUICK_AGAIN : LIVE_INTERVAL;
+}
+
 /** Nearest official weather and air-quality stations (refreshed every 10 minutes). */
 export function useStation(place: Place | null) {
   return useQuery({
@@ -78,7 +92,7 @@ export function useStation(place: Place | null) {
     queryFn: ({ signal }) => fetchStation(place!.latitude, place!.longitude, signal),
     enabled: place !== null,
     staleTime: FRESH_FOR,
-    refetchInterval: LIVE_INTERVAL,
+    refetchInterval: (query) => stationInterval(query, query.state.dataUpdatedAt, query.state.data?.incomplete),
     refetchIntervalInBackground: false,
     retry: 2,
   });

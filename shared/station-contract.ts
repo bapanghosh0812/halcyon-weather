@@ -2,7 +2,7 @@
  * Contract for /api/station: live measurements from the nearest official
  * stations, used to correct model output. Shared by the function and the app.
  */
-import { array, literal, nullable, number, object, optional, string, type Infer } from './schema.ts';
+import { array, boolean, literal, nullable, number, object, optional, string, type Infer } from './schema.ts';
 
 export const STATION_ENDPOINT = '/api/station';
 
@@ -57,12 +57,13 @@ export const officialAirSchema = object({
 
 /**
  * A warning issued by a government agency for the spot (CAP: India's NDMA
- * SACHET system, which carries IMD and state disaster authorities, and the US
- * National Weather Service). Shown as published, in its own language.
+ * SACHET system, which carries IMD and state disaster authorities, the US
+ * National Weather Service, and other national services through the WMO's
+ * Severe Weather Information Centre). Shown as published, in its own language.
  */
 export const officialWarningSchema = object({
   id: string({ min: 1, max: 160 }),
-  source: literal('NDMA', 'NWS'),
+  source: literal('NDMA', 'NWS', 'WMO'),
   sender: string({ min: 1, max: 160 }),
   event: string({ min: 1, max: 160 }),
   headline: string({ min: 1, max: 600 }),
@@ -71,8 +72,10 @@ export const officialWarningSchema = object({
   expires: number({ min: 0 }),
   onset: nullable(number({ min: 0 })),
   instruction: nullable(string({ max: 800 })),
-  /** BCP 47 tag from the alert, e.g. "en-IN" or "pa-IN". */
+  /** BCP 47 tag from the alert, e.g. "en-IN" or "pa-IN"; "und" when the agency does not say. */
   language: string({ min: 2, max: 16 }),
+  /** The districts or regions the warning names. */
+  area: optional(string({ max: 300 })),
 });
 
 export const stationResponseSchema = object({
@@ -84,6 +87,8 @@ export const stationResponseSchema = object({
   warnings: optional(array(officialWarningSchema, { max: 40 })),
   /** Only when asked for with `monitors=1`: official CPCB monitors within 25 km, worst air first. */
   monitors: optional(array(officialAirSchema, { max: 20 })),
+  /** Some lookups were still running; asking again in a few seconds gets the rest. */
+  incomplete: optional(boolean),
 });
 
 export type StationWeather = Infer<typeof stationWeatherSchema>;
