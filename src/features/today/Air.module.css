@@ -134,3 +134,27 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+
+.source {
+  position: relative;
+  margin-top: 6px;
+  padding-inline-start: 14px;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.source::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 1px;
+  top: 0.5em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3, var(--text-2));
+}
+
+.source[data-official]::before {
+  background: var(--good);
+}

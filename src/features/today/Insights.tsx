@@ -18,8 +18,9 @@ import { mainPollutant } from '@/core/insights/pollutant.ts';
 import { airSummary } from './airWords.ts';
 import { ACTIVITY_ICON, VERDICT_COLOR, verdictLabel } from './activityUi.ts';
 import air from './Air.module.css';
+import { airSource } from './airSource.ts';
 import styles from './Insights.module.css';
-import { fill, joinSentences } from '@/i18n/active.ts';
+import { fill, inSentence, joinSentences } from '@/i18n/active.ts';
 import { useLang, useT } from '@/i18n/react.ts';
 
 /* ---------------- Advisories ---------------- */
@@ -139,6 +140,16 @@ export function AirPanel({ a }: { a: Analysis }) {
       <AirScale aqi={aqi} />
       <div className={air.after}>
         <CardNote>{warned && when ? when : aqi.advice}</CardNote>
+        {aqi.now ? (
+          <CardNote>
+            {w.latestHour} <strong>{aqi.now.value}</strong> {inSentence(aqi.now.label)}
+            {aqi.now.source === 'model' ? ` ${w.model}` : ''}
+          </CardNote>
+        ) : null}
+        {/* Never a number without its origin: which CPCB monitor or station, how far and how old. */}
+        <p className={air.source} data-official={aqi.source === 'official' || undefined}>
+          {airSource(aqi)}
+        </p>
       </div>
     </Card>
   );

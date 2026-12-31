@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { pollutantReadings } from '@/core/insights/comfort.ts';
-import { relativeFromNow } from '@/core/weather/time.ts';
-import { fill, inSentence, joinSentences, num, shortList } from '@/i18n/active.ts';
+import { fill, inSentence, joinSentences, shortList } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 import { DetailHead, DetailMeaning, DetailSection, DayRows } from '@/ui/Detail.tsx';
 import { ScrubChart } from '@/ui/ScrubChart.tsx';
 import { AirScale } from './AirScale.tsx';
+import { airSource } from './airSource.ts';
 import styles from './Air.module.css';
 import { mainPollutant } from '@/core/insights/pollutant.ts';
 import { airSummary } from './airWords.ts';
@@ -33,8 +33,7 @@ export function AirDetail({ a }: { a: Analysis }) {
   const dominant = mainPollutant(a);
   const scale = dominant ? fill(w.mostly, { scale: aqi.scaleName, pollutant: dominant }) : aqi.scaleName;
   const basis = aqi.basis === '24h' ? w.basis24h : aqi.basis === 'hourly' ? w.basisHourly : null;
-  const station = aqi.station ? { station: aqi.station.name, distance: num(aqi.station.distanceKm), time: relativeFromNow(aqi.station.observedAt * 1000) } : null;
-  const source = station && aqi.source === 'official' ? fill(w.sourceOfficial, station) : station && aqi.source === 'station' ? fill(w.sourceStation, station) : w.sourceModel;
+  const source = airSource(aqi);
   const readings = a.air ? pollutantReadings(a.air.pollutants).filter((r) => r.key !== 'dust') : [];
   const pollen = Object.entries(a.air?.pollen ?? {})
     .filter((entry): entry is [string, number] => (entry[1] ?? 0) > 0)
