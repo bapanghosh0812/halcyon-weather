@@ -213,13 +213,21 @@
   .label {
     font-size: min(0.65rem, 15px);
     letter-spacing: -0.01em;
+    /* A long name may use the gap beside it rather than lose its end. */
+    max-width: none;
+    overflow: visible;
   }
 }
 
-/* Kannada and Malayalam names run wide: one step smaller keeps them whole. */
+/* Kannada and Malayalam names run wide: they also follow the screen, so large text keeps them whole. */
+.label:lang(kn),
+.label:lang(ml) {
+  font-size: min(0.6875rem, 2.8vw);
+}
+
 @media (max-width: 359px) {
   .label:lang(kn),
   .label:lang(ml) {
-    font-size: min(0.59rem, 15px);
+    font-size: min(0.59rem, 2.9vw);
   }
 }

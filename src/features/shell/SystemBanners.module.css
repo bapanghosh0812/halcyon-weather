@@ -1,6 +1,7 @@
 .offline {
   position: absolute;
-  top: calc(var(--safe-top) + 8px);
+  /* Above the tab bar, where it covers no heading or button. */
+  bottom: calc(var(--dock) + 14px);
   left: 50%;
   z-index: 30;
   display: inline-flex;
@@ -13,7 +14,8 @@
   color: var(--text);
   font-size: var(--fs-xs);
   font-weight: 600;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 24px);
   transform: translateX(-50%);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
@@ -57,7 +59,7 @@
 
 .later,
 .apply {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: var(--r-pill);
   font-weight: 600;
