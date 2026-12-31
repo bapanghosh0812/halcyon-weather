@@ -329,7 +329,7 @@
 
 /* Room for the whole answer from its first word on, so that nothing moves while it is written. */
 .newest {
-  min-height: calc(100cqh - 5.4rem);
+  min-height: calc(100cqh - 4rem);
 }
 
 .assistantRow {

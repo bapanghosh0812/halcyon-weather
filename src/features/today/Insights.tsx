@@ -12,7 +12,7 @@ import { useNav } from '@/state/nav.ts';
 import { knownActivities, usePrefs } from '@/state/prefs.ts';
 import { Card, CardNote, CardValue } from '@/ui/Card.tsx';
 import { Notice } from '@/ui/Notice.tsx';
-import { Skeleton } from '@/ui/Panel.tsx';
+import { Skeleton } from '@/ui/Skeleton.tsx';
 import { AirScale, AirValue } from './AirScale.tsx';
 import { airSummary, mainPollutant } from './airWords.ts';
 import { ACTIVITY_ICON, VERDICT_COLOR, verdictLabel } from './activityUi.ts';

@@ -34,7 +34,7 @@ import { useDictation, useSpeaker } from '@/hooks/useSpeech.ts';
 import { useChat, type ChatMessage } from '@/state/chat.ts';
 import { useNav } from '@/state/nav.ts';
 import { replyLanguage, usePrefs } from '@/state/prefs.ts';
-import { Skeleton } from '@/ui/Panel.tsx';
+import { Skeleton } from '@/ui/Skeleton.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import robot from '@/assets/halcyon-ai-192.png';
 import { AnswerCard } from './AnswerCard.tsx';

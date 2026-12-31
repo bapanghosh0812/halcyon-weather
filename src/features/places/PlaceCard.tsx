@@ -10,7 +10,7 @@ import { fmtTemp } from '@/core/weather/units.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { useNow } from '@/hooks/useNow.ts';
 import { usePrefs } from '@/state/prefs.ts';
-import { Skeleton } from '@/ui/Panel.tsx';
+import { Skeleton } from '@/ui/Skeleton.tsx';
 import { fill, shortList } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 import styles from './Places.module.css';

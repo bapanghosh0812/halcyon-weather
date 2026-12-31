@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from '@/hooks/useDevice.ts';
 import { useCanAnimateIn } from './motionState.ts';
-import { Skeleton } from './Panel.tsx';
+import { Skeleton } from './Skeleton.tsx';
 import styles from './Sheet.module.css';
 import { t } from '@/i18n/active.ts';
 

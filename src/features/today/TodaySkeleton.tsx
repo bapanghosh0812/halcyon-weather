@@ -1,6 +1,6 @@
 import { useT } from '@/i18n/react.ts';
 import { CardGrid } from '@/ui/Card.tsx';
-import { Skeleton } from '@/ui/Panel.tsx';
+import { Skeleton } from '@/ui/Skeleton.tsx';
 import styles from './TodayScreen.module.css';
 
 const CARD = 22;

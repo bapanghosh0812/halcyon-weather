@@ -4,7 +4,7 @@ import { describeFailure } from '@/core/lib/http.ts';
 import type { Place } from '@/core/weather/model.ts';
 import { usePlaceSearch } from '@/hooks/useWeather.ts';
 import { usePlaces } from '@/state/places.ts';
-import { Skeleton } from '@/ui/Panel.tsx';
+import { Skeleton } from '@/ui/Skeleton.tsx';
 import { fill, shortList } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 import styles from './Places.module.css';

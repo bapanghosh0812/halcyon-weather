@@ -4,7 +4,7 @@ import { useGeolocation } from '@/hooks/useGeolocation.ts';
 import { relativeFromNow } from '@/core/weather/time.ts';
 import { useNav } from '@/state/nav.ts';
 import { Button } from '@/ui/Button.tsx';
-import { Skeleton } from '@/ui/Panel.tsx';
+import { Skeleton } from '@/ui/Skeleton.tsx';
 import styles from './States.module.css';
 import { fill } from '@/i18n/active.ts';
 import { useLang, useT } from '@/i18n/react.ts';
