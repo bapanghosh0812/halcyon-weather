@@ -28,7 +28,7 @@
 /* Hours side by side; what does not fit can be pushed along. */
 .card:is([data-kind='strip'], [data-kind='bars']) ul {
   display: grid;
-  grid-auto-columns: minmax(2.2rem, 1fr);
+  grid-auto-columns: minmax(max-content, 1fr);
   grid-auto-flow: column;
   gap: 2px;
   overflow-x: auto;

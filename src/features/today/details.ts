@@ -176,7 +176,8 @@ export function detailFor(metric: MetricKey, a: Analysis): Detail | null {
       // The backup forecast has no gusts, so the scale stands on whichever is higher.
       const strongest = Math.max(1, ...days.map((d) => Math.max(d.windMax, d.gustMax)));
       return {
-        lines: [fill(w.wind, { speed: a.fmt.wind(c.windSpeed), direction: compassName(c.windDirection), gusts: a.fmt.wind(c.windGusts) }), fill(w.beaufort, { force: scale.force, label: inSentence(scale.label) })],
+        // The backup forecast has no gusts: say the wind without them.
+        lines: [c.windGusts < 0 ? fill(t().local.windPlain, { speed: a.fmt.wind(c.windSpeed), direction: compassName(c.windDirection), beaufort: inSentence(scale.label) }) : fill(w.wind, { speed: a.fmt.wind(c.windSpeed), direction: compassName(c.windDirection), gusts: a.fmt.wind(c.windGusts) }), fill(w.beaufort, { force: scale.force, label: inSentence(scale.label) })],
         chart: { ...chart, kind: 'line', points, min: 0, max: top, scale: { top: a.fmt.wind(top), bottom: '0' } },
         extremes: lowAndHigh(points),
         days: days.map((d) => ({ key: d.time, name: dayName(a, d), from: d.windMax / strongest, to: Math.max(d.windMax, d.gustMax) / strongest, text: range(a.fmt.wind(d.windMax), a.fmt.wind(Math.max(d.windMax, d.gustMax))) })),

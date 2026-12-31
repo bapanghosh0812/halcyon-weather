@@ -136,6 +136,7 @@ export const ai: Pick<Dict, 'local'> = {
     heat: 'الآن {temp}، والإحساس {feels}. اليوم بين {low} و{high}.',
     heatAdvice: 'اشرب كثيرًا، والزم الظل، واترك المجهود الشاق للساعات الأبرد.',
     wind: 'رياح {speed} من {direction} ({beaufort})، وهبات تصل إلى {gusts}. أقواها، حتى {strongest}، نحو الساعة {time}.',
+    windPlain: 'رياح {speed} من {direction} ({beaufort}).',
     sun: 'تشرق الشمس الساعة {sunrise} وتغرب الساعة {sunset}: {duration} من ضوء النهار.',
     sunGolden: 'تبدأ الساعة الذهبية المسائية الساعة {time}.',
     humidity: 'الرطوبة {percent}% ونقطة الندى {dew}: {label}. {advice}',

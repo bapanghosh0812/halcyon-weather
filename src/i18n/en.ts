@@ -1683,6 +1683,7 @@ export const en = {
     heat: "It's {temp} now, feeling like {feels}. Today ranges from {low} to {high}.",
     heatAdvice: 'Drink water regularly, favour shade and keep strenuous plans for the cooler hours.',
     wind: 'Wind is {speed} from the {direction} ({beaufort}), gusting {gusts}. The strongest gusts, up to {strongest}, arrive around {time}.',
+    windPlain: 'Wind is {speed} from the {direction} ({beaufort}).',
     sun: 'Sunrise is at {sunrise} and sunset at {sunset}, giving {duration} of daylight.',
     sunGolden: 'Evening golden hour begins at {time}.',
     humidity: 'Humidity is {percent}% with a dew point of {dew}, which feels {label}. {advice}',

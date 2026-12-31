@@ -136,6 +136,7 @@ export const ai: Pick<Dict, 'local'> = {
     heat: 'Şu an {temp}, hissedilen {feels}. Bugün {low} ile {high} arası.',
     heatAdvice: 'Sık sık su için, gölgede kalın ve zorlu işleri serin saatlere bırakın.',
     wind: '{direction} yönünden {speed} rüzgâr ({beaufort}), hamleler {gusts}. En kuvvetlisi, {strongest} hızına varan, saat {time} civarı.',
+    windPlain: '{direction} yönünden {speed} rüzgâr ({beaufort}).',
     sun: 'Gün doğumu {sunrise}, gün batımı {sunset}: {duration} gün ışığı.',
     sunGolden: 'Akşam altın saati saat {time} itibarıyla başlıyor.',
     humidity: 'Nem %{percent}, çiy noktası {dew}: {label}. {advice}',

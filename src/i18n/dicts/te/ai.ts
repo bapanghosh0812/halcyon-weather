@@ -136,6 +136,7 @@ export const ai: Pick<Dict, 'local'> = {
     heat: 'ప్రస్తుతం {temp}, {feels} లా అనిపిస్తోంది. ఈరోజు ఉష్ణోగ్రత {low} నుంచి {high} వరకు.',
     heatAdvice: 'క్రమం తప్పకుండా నీళ్లు తాగండి, నీడలో ఉండండి, కష్టమైన పనులు చల్లని గంటలకు ఉంచండి.',
     wind: 'గాలి {direction} నుంచి {speed} ({beaufort}), ఈదురుగాలులు {gusts}. అత్యంత బలమైన ఈదురుగాలులు, {strongest} వరకు, {time} సమయానికి వస్తాయి.',
+    windPlain: 'గాలి {direction} నుంచి {speed} ({beaufort}).',
     sun: 'సూర్యోదయం {sunrise}కి, సూర్యాస్తమయం {sunset}కి, అంటే {duration} పగటి వెలుగు.',
     sunGolden: 'సాయంత్రం గోల్డెన్ అవర్ {time}కి మొదలవుతుంది.',
     humidity: 'తేమ {percent}%, తుషార బిందువు {dew}, ఇది {label}గా అనిపిస్తుంది. {advice}',

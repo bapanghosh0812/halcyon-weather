@@ -136,6 +136,7 @@ export const ai: Pick<Dict, 'local'> = {
     heat: 'Hiện tại {temp}, cảm giác như {feels}. Hôm nay từ {low} đến {high}.',
     heatAdvice: 'Uống nước thường xuyên, ở trong bóng râm và dành việc nặng cho lúc mát hơn.',
     wind: 'Gió {speed} hướng {direction} ({beaufort}), giật tới {gusts}. Mạnh nhất, tới {strongest}, vào khoảng {time}.',
+    windPlain: 'Gió {speed} hướng {direction} ({beaufort}).',
     sun: 'Mặt trời mọc lúc {sunrise} và lặn lúc {sunset}: {duration} ánh sáng ban ngày.',
     sunGolden: 'Giờ vàng buổi chiều bắt đầu lúc {time}.',
     humidity: 'Độ ẩm {percent}%, điểm sương {dew}: {label}. {advice}',

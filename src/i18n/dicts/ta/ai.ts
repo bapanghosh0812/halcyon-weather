@@ -136,6 +136,7 @@ export const ai: Pick<Dict, 'local'> = {
     heat: 'இப்போது {temp}, {feels} போல உணரப்படுகிறது. இன்று வெப்பநிலை {low} முதல் {high} வரை.',
     heatAdvice: 'தொடர்ந்து தண்ணீர் குடியுங்கள், நிழலில் இருங்கள், கடின வேலைகளைக் குளிரான நேரத்துக்கு வையுங்கள்.',
     wind: 'காற்று {direction} திசையிலிருந்து {speed} ({beaufort}), வீச்சு {gusts}. மிக வலுவான வீச்சு, {strongest} வரை, {time} அளவில் வரும்.',
+    windPlain: 'காற்று {direction} திசையிலிருந்து {speed} ({beaufort}).',
     sun: 'சூரிய உதயம் {sunrise}, அஸ்தமனம் {sunset}, அதாவது {duration} பகல் வெளிச்சம்.',
     sunGolden: 'மாலைப் பொன் நேரம் {time}க்குத் தொடங்கும்.',
     humidity: 'ஈரப்பதம் {percent}%, பனிநிலை {dew}, இது {label} என உணரப்படும். {advice}',

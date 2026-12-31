@@ -136,6 +136,7 @@ export const ai: Pick<Dict, 'local'> = {
     heat: 'Sekarang {temp}, terasa {feels}. Hari ini antara {low} dan {high}.',
     heatAdvice: 'Sering minum, tetap di tempat teduh, dan simpan aktivitas berat untuk jam yang lebih sejuk.',
     wind: 'Angin {speed} dari {direction} ({beaufort}), embusan hingga {gusts}. Yang terkuat, hingga {strongest}, sekitar pukul {time}.',
+    windPlain: 'Angin {speed} dari {direction} ({beaufort}).',
     sun: 'Matahari terbit pukul {sunrise} dan terbenam pukul {sunset}: {duration} cahaya siang.',
     sunGolden: 'Jam emas sore dimulai pukul {time}.',
     humidity: 'Kelembapan {percent}% dengan titik embun {dew}: {label}. {advice}',

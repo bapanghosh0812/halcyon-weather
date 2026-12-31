@@ -502,7 +502,8 @@ export function answerLocally(question: string, a: Analysis): LocalAnswer {
         break;
       case 'wind': {
         const strongest = a.hours.reduce((x, y) => (y.windGusts > x.windGusts ? y : x), a.hours[0]!);
-        text = fill(w.wind, {
+        // The backup forecast has no gusts: say the wind without them.
+        text = fill(c.windGusts < 0 ? w.windPlain : w.wind, {
           speed: a.fmt.wind(c.windSpeed),
           direction: compassName(c.windDirection),
           beaufort: inSentence(beaufort(c.windSpeed).label),

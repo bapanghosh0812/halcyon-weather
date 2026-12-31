@@ -87,8 +87,8 @@
 .clear {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   color: var(--text-2);
 }
@@ -402,9 +402,9 @@
 .metaButton {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  margin: -8px 0;
+  width: 44px;
+  height: 44px;
+  margin: -10px 0;
   border-radius: 50%;
   color: var(--text-2);
 }
@@ -430,7 +430,7 @@
 }
 
 .chip {
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 14px;
   border-radius: 20px;
   background: var(--card-bg);

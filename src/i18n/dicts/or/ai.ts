@@ -136,6 +136,7 @@ export const ai: Pick<Dict, 'local'> = {
     heat: 'ବର୍ତ୍ତମାନ {temp}, {feels} ପରି ଲାଗୁଛି। ଆଜି ତାପମାତ୍ରା {low} ରୁ {high} ପର୍ଯ୍ୟନ୍ତ ରହିବ।',
     heatAdvice: 'ନିୟମିତ ପାଣି ପିଅନ୍ତୁ, ଛାଇରେ ରୁହନ୍ତୁ ଏବଂ କଠିନ କାମ ଥଣ୍ଡା ଘଣ୍ଟା ପାଇଁ ରଖନ୍ତୁ।',
     wind: 'ପବନ {direction} ଦିଗରୁ {speed} ({beaufort}), ଝାପଟ {gusts}। ସବୁଠାରୁ ଜୋରଦାର ଝାପଟ, {strongest} ପର୍ଯ୍ୟନ୍ତ, {time} ଆଖପାଖ ଆସିବ।',
+    windPlain: 'ପବନ {direction} ଦିଗରୁ {speed} ({beaufort})।',
     sun: 'ସୂର୍ଯ୍ୟୋଦୟ {sunrise}, ସୂର୍ଯ୍ୟାସ୍ତ {sunset}, ଅର୍ଥାତ୍ {duration} ଆଲୋକ।',
     sunGolden: 'ସନ୍ଧ୍ୟା ଗୋଲ୍ଡେନ ଆୱାର {time} ରେ ଆରମ୍ଭ ହେବ।',
     humidity: 'ଆର୍ଦ୍ରତା {percent}%, ଶିଶିରାଙ୍କ {dew}, ଯାହା {label} ଲାଗେ। {advice}',
