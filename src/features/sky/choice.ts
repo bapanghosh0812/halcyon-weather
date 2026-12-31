@@ -143,7 +143,7 @@ const filterFor = (now: number, wanted: number) => Math.min(1, wanted / now);
 const LIGHT_INK_LIMIT = toScreen(0.2);
 const DARK_INK_LIMIT = toScreen(0.42);
 /** The brightest light behind the words in the Night theme: the same photograph, exposed for the evening. */
-const EVENING = toScreen(0.19);
+const EVENING = toScreen(0.18);
 
 export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' | 'night'): Reading {
   const [lowA, highA] = wide ? PLATES[a].wide : PLATES[a].tall;

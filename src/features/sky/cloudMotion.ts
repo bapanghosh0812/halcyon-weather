@@ -1,14 +1,19 @@
 /**
  * Lets the clouds of a photograph drift: every point of the picture is moved
  * along the wind, faster overhead than near the horizon, and slowly changes
- * its shape. Two copies half a turn apart take over from each other before
- * either has gone far, so the photograph never tears and never ends.
+ * its shape. Before it has gone too far, a second copy half a turn behind takes
+ * over in a few seconds; the rest of the time only one is seen, so no cloud
+ * ever has a ghost beside it.
  */
 
 const VERTEX = `attribute vec2 p; varying vec2 s; void main() { s = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 
+/** Seconds until a copy of the picture starts again from the beginning. */
+export const TURN_S = 72;
+
 const FRAGMENT = `
 precision highp float;
+#define TURN ${TURN_S}.
 varying vec2 s;
 uniform sampler2D a, b;
 uniform float mixed, time, strength, horizon, mist;
@@ -29,12 +34,15 @@ void main() {
   vec2 q = vec2(mix(s.x, 1. - s.x, mirror), 1. - s.y) * fit.xy + fit.zw;
   // Clouds overhead are near and pass quickly; far ones at the horizon hardly move.
   float near = smoothstep(horizon + .04, horizon - .55, q.y);
-  float t = time * .021;
-  float curl = sin(q.x * 9. + q.y * 5. + t * .9) + sin(q.y * 13. - q.x * 4. - t * .7);
-  vec2 way = strength * (wind * (.12 + .88 * near) + vec2(.0024, .0032) * vec2(curl, cos(q.x * 11. - t)) * near);
-  float turn = t + .22 * sin(q.x * 6.3 + 1.) + .22 * sin(q.y * 7.1);
+  float t = time / TURN;
+  float curl = sin(q.x * 9. + q.y * 5. + t * 2.) + sin(q.y * 13. - q.x * 4. - t * 1.6);
+  // At the sides of the picture nothing can come in, so there the clouds only stretch.
+  float side = smoothstep(0., .2, q.x) * smoothstep(1., .8, q.x);
+  vec2 way = strength * (wind * (.15 + .85 * near) + vec2(.009, .008) * vec2(curl, cos(q.x * 11. - t * 2.)) * near) * vec2(side, smoothstep(0., .08, q.y));
+  float turn = t + .05 * sin(q.x * 6.3 + 1.) + .05 * sin(q.y * 7.1);
   float one = fract(turn), two = fract(turn + .5);
-  vec3 c = mix(plate(q - way * (one - .5)), plate(q - way * (two - .5)), abs(1. - 2. * one));
+  float over = smoothstep(.43, .57, abs(1. - 2. * one));
+  vec3 c = over <= 0. ? plate(q - way * (one - .5)) : mix(plate(q - way * (one - .5)), plate(q - way * (two - .5)), over);
   if (mist > 0.) {
     vec2 m = vec2(q.x * 2.2 - time * .012 * sign(wind.x + .0001), q.y * 5.);
     float veil = noise(m) * .6 + noise(m * 2.3 + 7.) * .4;

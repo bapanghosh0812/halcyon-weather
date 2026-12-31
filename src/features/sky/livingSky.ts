@@ -1,6 +1,6 @@
 import type { ConditionKind } from '@/core/weather/codes.ts';
 import { WIDE_FROM, type PlateMix, type Reading } from './choice.ts';
-import { CloudMotion } from './cloudMotion.ts';
+import { CloudMotion, TURN_S } from './cloudMotion.ts';
 import { boltPath, Falling } from './falling.ts';
 import type { Body } from './heavens.ts';
 import { paintMoon } from './moonPicture.ts';
@@ -441,14 +441,14 @@ export class LivingSky {
     this.motion.resize(Math.round(this.width * scale), Math.round(this.height * scale));
     this.strength = Math.min(1, Math.max(0, this.strength + (idle ? -dt : dt) / EASE_S));
     const ease = this.strength * this.strength * (3 - 2 * this.strength);
-    // In one turn of 48 seconds a breeze carries the clouds 26 points, a gale 80.
-    const far = (26 + Math.min(90, state.wind) * 0.7) / lie.w;
+    // In one turn a breeze carries the clouds 45 points, a gale 100.
+    const far = (38 + Math.min(80, state.wind) * 0.8) / lie.w;
     this.motion.draw({
       mixed: pair.b ? state.plates.mix : 0,
       // Half a turn in, the photograph stands exactly where it was taken: that is where the drift begins.
-      time: this.clock + 23.8,
+      time: this.clock + TURN_S / 2,
       strength: ease,
-      wind: [(state.rtl ? -1 : 1) * far * state.drift, far * 0.06],
+      wind: [(state.rtl ? -1 : 1) * far * state.drift, far * 0.05],
       horizon: this.set.horizon,
       mist: state.kind === 'fog' ? 1 : 0,
       flash: [this.flash.x, this.flash.y, flash],

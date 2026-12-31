@@ -298,7 +298,7 @@
 /* On a dark or deep blue sky the big words are light in both themes, on a white one in the Day theme they stay dark. */
 :global(:root[data-sky='light'] [data-over-sky]) {
   --text: #fff;
-  --text-2: rgb(255 255 255 / 0.95);
+  --text-2: #fff;
   --text-3: rgb(255 255 255 / 0.86);
   --accent-text: #ffdc9c;
   --good: #5fe0a4;
