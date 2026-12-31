@@ -67,7 +67,11 @@ export default defineConfig({
         // Share images and the large install icons are fetched by browsers and social apps themselves,
         // so they stay out of the offline copy too (about 600 KB less on a slow connection).
         globIgnores: ['**/assets/lang-*.js', '**/assets/words-*.js', '**/page.js', '**/seo.css', '**/404.html', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
-        navigateFallback: '/index.html',
+        // Pages are stored under the addresses they are opened by, so nothing is fetched through a redirect.
+        manifestTransforms: [
+          (entries) => ({ manifest: entries.map((entry) => ({ ...entry, url: entry.url.replace(/(^|\/)index\.html$/, '') || '/' })), warnings: [] }),
+        ],
+        navigateFallback: '/',
         // Server-rendered and static pages, and plain files opened by address, load from the network, never as the app shell.
         // The address is tested together with its query, so "/hi?fbclid=…" has to match too.
         navigateFallbackDenylist: [/^\/api\//, /^\/weather/, /^\/[a-z]{2}\/weather/, /^\/aqi/, /^\/[a-z]{2}\/aqi/, /^\/[a-z]{2}\/?(\?|$)/, /^\/[^?]*\.[a-z0-9]+(\?|$)/i, /^\/\.well-known\//, /^\/privacy/, /^\/about/, /^\/terms/, /^\/contact/, /^\/sitemaps?/, /^\/towns\//],
