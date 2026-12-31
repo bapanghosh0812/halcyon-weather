@@ -84,13 +84,13 @@ export function readQuery(query: string): Wanted[] {
 }
 
 /** The order of answers: likeness first, then how near, how big and whose country. */
-function score(cost: number, exact: boolean, size: number, km: number | null, home: boolean): number {
+function score(cost: number, exact: boolean, size: number, km: number | null, home: boolean, length: number): number {
   const near = km === null ? 0 : 5 * Math.exp(-km / 70) + 2.5 * Math.exp(-km / 600);
   // A name spelled exactly right wins nearby; far away it must not hide the near one that sounds the same.
   const right = exact ? 0.6 + (km === null ? 4.5 : 4.5 * Math.exp(-((km / 260) ** 2))) : 0;
   const big = size >= 6 ? 3 * (size - 4) : size >= 4 ? 1.2 * (size - 3) : size * 0.25;
   // A city's size speaks for it only as far as the spelling does.
-  return -6 * cost + right + near + big * Math.max(size >= 7 ? 0.8 : 0.35, 1 - 1.2 * cost) + (home ? 1.5 : 0);
+  return -6 * cost + right + near + big * Math.max(size >= 7 && length >= 5 ? 0.8 : 0.35, 1 - 1.2 * cost) + (home ? 1.5 : 0);
 }
 
 const unvoiced = (text: string) => text.replace(/[gdbj]/g, (c) => ({ g: 'k', d: 't', b: 'p', j: 's' })[c]!);
@@ -167,7 +167,7 @@ export function rank(spots: Iterable<Spot>, wanted: readonly Wanted[], near?: Po
     if (cost === Infinity) continue;
     const within = matched.some((q) => q.within && `${spot.area[0]} ${spot.area[1]}`.toLowerCase().includes(q.within.toLowerCase()));
     const km = near ? kmBetween(near, spot) : null;
-    found.push({ spot, cost, km, score: score(cost, exact, spot.size, km, home === spot.area[2]) + (within ? 6 : 0), sure: false });
+    found.push({ spot, cost, km, score: score(cost, exact, spot.size, km, home === spot.area[2], wanted[0]!.heard.length) + (within ? 6 : 0), sure: false });
   }
   found.sort((a, b) => b.score - a.score);
   const out: Found[] = [];
