@@ -401,13 +401,17 @@ export const PLACES_PER_CALL = 50;
 type Block = Record<string, Record<string, unknown>>;
 
 /** MET Norway answers one place at a time, and a Worker run has 10 ms of CPU: this many places per run. */
-const BACKUP_PLACES = 8;
+const BACKUP_PLACES = 4;
+/** Alerts look two days ahead, so the rest of MET's ten days is not converted. */
+const BACKUP_STEPS = 54;
 
 /** Fills in what Open-Meteo could not give, in the same shape. Zones come from the longitude where the server knows no better. */
 async function backupForecasts(spots: AlertSpot[], list: (Block | null)[]): Promise<void> {
   await Promise.all(
     spots.slice(0, BACKUP_PLACES).map(async (spot, i) => {
       const json = await getJson(metnoUrl(spot.latitude, spot.longitude), 8000, METNO_AGENT);
+      const steps = (json as { properties?: { timeseries?: unknown[] } } | null)?.properties;
+      if (steps?.timeseries) steps.timeseries = steps.timeseries.slice(0, BACKUP_STEPS);
       const zone = zoneFor(spot.longitude, spot.timezone);
       list[i] = json ? (fromMetno(json, spot.latitude, spot.longitude, zone) as unknown as Block | null) : null;
     }),
