@@ -313,8 +313,10 @@ export const screens: Pick<
     clear: 'Suche löschen',
     results: 'Ergebnisse',
     noMatch: 'Kein Ort passt zu „{query}“. Prüfe die Schreibweise oder versuche eine größere Stadt in der Nähe.',
+    didYouMean: 'Meinten Sie {name}?',
+    noMatchHint: 'Schreiben Sie den Namen, wie er klingt, ergänzen Sie den Bezirk oder geben Sie die Postleitzahl ein.',
     searching: 'Suche läuft',
-    attribution: 'Suche über Open-Meteo und © OpenStreetMap-Mitwirkende',
+    attribution: 'Suche über GeoNames, Open-Meteo und © OpenStreetMap-Mitwirkende',
     findingYou: 'Standort wird ermittelt…',
     useCurrent: 'Aktuellen Standort verwenden',
     yours: 'Deine Orte',
@@ -408,11 +410,6 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Die Regenkarte öffnet sich jetzt in deiner Straße, mit Straßen, Ortsnamen und Entfernungsringen. Tippe auf eine Stelle, um zu sehen, wie stark es dort regnet.',
-    'Live-Messwerte sind schneller und genauer: Sie kommen von Flughafen-Wetterstationen aus aller Welt, und eine alte Meldung wird nie als aktuell gezeigt.',
-    'Amtliche Warnungen aus viel mehr Ländern: was kommt, wie ernst es ist und bis wann, in deiner Sprache.',
-    'Ein neues Heute: ein lebendiger Himmel mit der echten Sonne, dem Mond und den Wolken, die nächsten Stunden auf den ersten Blick und Details hinter jeder Karte. Fahr mit dem Finger über die Diagramme.',
-    'Ausblick, Orte, Fragen und Einstellungen sind neu gestaltet: der Regen von 14 Tagen auf einen Blick, Orte in den Farben ihres Himmels von jetzt und Einstellungen, die du sofort findest.',
-    'Halcyon AI antwortet in deiner Sprache und zeigt Stunden, Tage, Regen oder Luft gleich neben den Worten.',
+    'Die Suche versteht jetzt Dorf- und Städtenamen, egal wie Sie sie schreiben, in lateinischer oder Ihrer eigenen Schrift, und zeigt die nächsten zuerst.',
   ],
 };

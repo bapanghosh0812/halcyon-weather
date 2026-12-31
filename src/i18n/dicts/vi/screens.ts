@@ -313,8 +313,10 @@ export const screens: Pick<
     clear: 'Xóa tìm kiếm',
     results: 'Kết quả',
     noMatch: 'Không có địa điểm nào khớp với “{query}”. Kiểm tra chính tả hoặc thử một thành phố lớn gần đó.',
+    didYouMean: 'Ý bạn là {name}?',
+    noMatchHint: 'Hãy gõ tên theo cách đọc, thêm tên huyện hoặc nhập mã bưu chính.',
     searching: 'Đang tìm',
-    attribution: 'Tìm kiếm bởi Open-Meteo và © cộng tác viên OpenStreetMap',
+    attribution: 'Tìm kiếm bởi GeoNames, Open-Meteo và © cộng tác viên OpenStreetMap',
     findingYou: 'Đang tìm vị trí của bạn…',
     useCurrent: 'Dùng vị trí hiện tại',
     yours: 'Địa điểm của bạn',
@@ -408,11 +410,6 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Bản đồ mưa nay mở ngay tại con phố của bạn, có đường sá, tên địa điểm và các vòng khoảng cách. Chạm vào bất kỳ điểm nào để xem ở đó mưa to đến đâu.',
-    'Số đo trực tiếp nhanh hơn và đúng hơn: lấy từ các trạm thời tiết sân bay trên khắp thế giới, và báo cáo cũ không bao giờ được hiển thị như hiện tại.',
-    'Cảnh báo chính thức từ nhiều quốc gia hơn hẳn: điều gì sắp đến, nghiêm trọng ra sao và đến khi nào, bằng ngôn ngữ của bạn.',
-    'Hôm nay hoàn toàn mới: bầu trời sống động với mặt trời, mặt trăng và mây thật, những giờ tới ngay từ cái nhìn đầu tiên và chi tiết sau mỗi thẻ. Hãy lướt ngón tay trên biểu đồ.',
-    'Dự báo, Địa điểm, Hỏi và Cài đặt được thiết kế lại: mưa của 14 ngày trong một cái nhìn, mỗi nơi mang màu bầu trời lúc này của nó, và cài đặt tìm thấy ngay.',
-    'Halcyon AI trả lời bằng ngôn ngữ của bạn và hiển thị giờ, ngày, mưa hoặc không khí ngay bên cạnh lời nói.',
+    'Tìm kiếm nay hiểu tên làng hay thành phố dù bạn viết thế nào, bằng chữ Latinh hay chữ của bạn, và hiện nơi gần nhất trước.',
   ],
 };

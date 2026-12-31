@@ -313,8 +313,10 @@ export const screens: Pick<
     clear: 'Hapus pencarian',
     results: 'Hasil',
     noMatch: 'Tidak ada tempat yang cocok dengan “{query}”. Periksa ejaan atau coba kota besar terdekat.',
+    didYouMean: 'Maksud Anda {name}?',
+    noMatchHint: 'Ketik nama sesuai bunyinya, tambahkan nama kabupaten, atau masukkan kode pos.',
     searching: 'Mencari',
-    attribution: 'Pencarian oleh Open-Meteo dan © kontributor OpenStreetMap',
+    attribution: 'Pencarian oleh GeoNames, Open-Meteo dan © kontributor OpenStreetMap',
     findingYou: 'Mencari lokasimu…',
     useCurrent: 'Gunakan lokasiku saat ini',
     yours: 'Tempatmu',
@@ -408,11 +410,6 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Peta hujan kini terbuka tepat di jalan Anda, lengkap dengan jalan, nama tempat, dan lingkar jarak. Ketuk titik mana pun untuk melihat seberapa deras hujan di sana.',
-    'Data langsung kini lebih cepat dan lebih tepat: berasal dari stasiun cuaca bandara di seluruh dunia, dan laporan lama tidak pernah ditampilkan sebagai kondisi sekarang.',
-    'Peringatan resmi dari jauh lebih banyak negara: apa yang datang, seberapa serius, dan sampai kapan, dalam bahasa Anda.',
-    'Layar Hari ini yang baru: langit hidup dengan matahari, bulan, dan awan yang sebenarnya, jam-jam berikutnya pada pandangan pertama, dan rincian di balik setiap kartu. Geser jari di atas grafik.',
-    'Prakiraan, Tempat, Tanya, dan Pengaturan didesain ulang: hujan 14 hari dalam sekali lihat, tempat berwarna langitnya saat ini, dan pengaturan yang langsung ditemukan.',
-    'Halcyon AI menjawab dalam bahasa Anda dan menampilkan jam, hari, hujan, atau udara di samping kata-katanya.',
+    'Pencarian kini memahami nama desa atau kota bagaimanapun ejaannya, dalam huruf Latin atau aksara Anda, dan menampilkan yang terdekat lebih dulu.',
   ],
 };

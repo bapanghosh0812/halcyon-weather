@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { fetchAirQuality, fetchForecast, fetchSnapshots, roundCoord, searchPlaces } from '@/core/weather/api.ts';
+import { fetchAirQuality, fetchForecast, fetchSnapshots, roundCoord, findNearby, mergePlaces, searchWorld } from '@/core/weather/api.ts';
 import { withEarlierHours } from '@/core/weather/carry.ts';
 import { fetchUsual } from '@/core/weather/usual.ts';
 import { cellOf } from '@shared/map-cells.ts';
@@ -137,18 +137,41 @@ export function useDebounced<T>(value: T, delay = 250): T {
   return debounced;
 }
 
-export function usePlaceSearch(query: string, preferCountry?: string) {
+/**
+ * Search as the person types: the site's own files answer at once; the world's geocoders are asked
+ * only when those are not enough, and after a longer pause.
+ */
+export function usePlaceSearch(query: string, preferCountry?: string, near?: { latitude: number; longitude: number }) {
   const trimmed = query.trim();
   const numeric = /^\d+$/.test(trimmed);
-  const debounced = useDebounced(trimmed, numeric ? 450 : 260);
+  const quick = useDebounced(trimmed, 60);
+  const settled = useDebounced(trimmed, numeric ? 450 : 400);
   const lang = useLang();
-  return useQuery({
-    queryKey: ['search', debounced.toLowerCase(), preferCountry ?? '', lang],
-    queryFn: ({ signal }) => searchPlaces(debounced, signal, preferCountry),
-    // A bare number only becomes a meaningful postal code from four digits.
-    enabled: debounced.length >= 2 && (!/^\d+$/.test(debounced) || debounced.length >= 4),
+  const where = near ? `${near.latitude.toFixed(1)},${near.longitude.toFixed(1)}` : '';
+  const own = useQuery({
+    queryKey: ['find', quick.toLowerCase(), preferCountry ?? '', where, lang],
+    queryFn: () => findNearby(quick, preferCountry, near),
+    enabled: quick.length >= 2 && !/\d{4}/.test(quick),
     staleTime: 60 * MINUTE,
-    retry: 1,
+    // Files already read answer without a connection.
+    networkMode: 'always',
     placeholderData: keepPreviousData,
   });
+  const needsWorld = numeric || /\d{4}/.test(settled) || (quick === settled && own.isSuccess && !own.isPlaceholderData && !own.data.enough);
+  const world = useQuery({
+    queryKey: ['search', settled.toLowerCase(), preferCountry ?? '', lang],
+    queryFn: ({ signal }) => searchWorld(settled, signal, preferCountry),
+    // A bare number only becomes a meaningful postal code from four digits.
+    enabled: needsWorld && settled.length >= 3 && (!numeric || settled.length >= 4),
+    staleTime: 60 * MINUTE,
+    retry: 1,
+  });
+  const places = mergePlaces(/\d{4}/.test(trimmed) ? [] : (own.data?.places ?? []), needsWorld ? (world.data ?? []) : []);
+  const isFetching = own.isFetching || world.isFetching || quick !== trimmed;
+  return {
+    data: own.data || world.data ? places : undefined,
+    isFetching,
+    isError: world.isError && places.length === 0,
+    error: world.error,
+  };
 }

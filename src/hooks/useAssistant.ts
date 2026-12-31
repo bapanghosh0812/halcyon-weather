@@ -118,7 +118,7 @@ export function useAssistant() {
 
       /** Answers for the place the question names, with that place's own live weather. */
       const lookElsewhere = async () => {
-        const asked = await findElsewhere(question, analysis.place, usePlaces.getState().saved, (name) => searchPlaces(name, controller.signal, analysis.place.countryCode));
+        const asked = await findElsewhere(question, analysis.place, usePlaces.getState().saved, (name) => searchPlaces(name, controller.signal, analysis.place.countryCode, usePlaces.getState().gps ?? analysis.place));
         const place = asked ? asked.place : FOLLOWS_ON.test(question.trim()) ? elsewhereRef.current : null;
         elsewhereRef.current = place;
         if (!asked && !place) return;

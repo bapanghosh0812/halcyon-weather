@@ -313,8 +313,10 @@ export const screens: Pick<
     clear: 'Aramayı temizle',
     results: 'Sonuçlar',
     noMatch: '“{query}” ile eşleşen yer yok. Yazımı kontrol edin veya yakındaki daha büyük bir şehri deneyin.',
+    didYouMean: 'Bunu mu demek istediniz: {name}?',
+    noMatchHint: 'Adı duyulduğu gibi yazın, ilçeyi ekleyin veya posta kodunu girin.',
     searching: 'Aranıyor',
-    attribution: 'Arama: Open-Meteo ve © OpenStreetMap katkıda bulunanları',
+    attribution: 'Arama: GeoNames, Open-Meteo ve © OpenStreetMap katkıda bulunanları',
     findingYou: 'Konumunuz bulunuyor…',
     useCurrent: 'Şu anki konumumu kullan',
     yours: 'Yerleriniz',
@@ -408,11 +410,6 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Yağmur haritası artık doğrudan sokağınızda açılıyor; yollar, yer adları ve uzaklık halkalarıyla. Herhangi bir noktaya dokunup orada ne kadar şiddetli yağdığını görün.',
-    'Canlı ölçümler daha hızlı ve daha doğru: dünyanın dört bir yanındaki havalimanı istasyonlarından geliyor ve eski bir rapor asla şu anki gibi gösterilmiyor.',
-    'Çok daha fazla ülkeden resmî uyarılar: ne geliyor, ne kadar ciddi ve ne zamana kadar, kendi dilinizde.',
-    'Yeni Bugün: gerçek güneş, ay ve bulutlarla yaşayan bir gökyüzü, ilk bakışta önümüzdeki saatler ve her kartın ardında ayrıntılar. Parmağınızı grafiklerde gezdirin.',
-    'Tahmin, Yerler, Sor ve Ayarlar yeniden tasarlandı: 14 günün yağmuru bir bakışta, yerler şu anki gökyüzlerinin renginde ve hemen bulunan ayarlar.',
-    'Halcyon AI kendi dilinizde yanıt verir; sözlerinin yanında saatleri, günleri, yağmuru veya havayı da gösterir.',
+    'Arama artık köy veya şehir adını, Latin harfleriyle ya da kendi alfabenizle nasıl yazarsanız yazın anlıyor ve en yakın olanı önce gösteriyor.',
   ],
 };

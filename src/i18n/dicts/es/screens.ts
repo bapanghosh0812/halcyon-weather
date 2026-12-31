@@ -313,8 +313,10 @@ export const screens: Pick<
     clear: 'Borrar búsqueda',
     results: 'Resultados',
     noMatch: 'Ningún lugar coincide con “{query}”. Revisa cómo lo has escrito o prueba con una localidad más grande cercana.',
+    didYouMean: '¿Quiso decir {name}?',
+    noMatchHint: 'Escriba el nombre como suena, añada el distrito o introduzca el código postal.',
     searching: 'Buscando',
-    attribution: 'Búsqueda de Open-Meteo y © colaboradores de OpenStreetMap',
+    attribution: 'Búsqueda de GeoNames, Open-Meteo y © colaboradores de OpenStreetMap',
     findingYou: 'Buscando tu ubicación…',
     useCurrent: 'Usar mi ubicación actual',
     yours: 'Tus lugares',
@@ -408,11 +410,6 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'El mapa de lluvia se abre ahora en tu calle, con carreteras, nombres de lugares y anillos de distancia. Toca cualquier punto para ver con qué fuerza llueve allí.',
-    'Las lecturas en vivo son más rápidas y fieles: vienen de estaciones meteorológicas de aeropuertos de todo el mundo, y un informe antiguo nunca se muestra como actual.',
-    'Avisos oficiales de muchos más países: qué se acerca, lo grave que es y hasta cuándo, en tu idioma.',
-    'Un nuevo Hoy: un cielo vivo con el sol, la luna y las nubes reales, las próximas horas a primera vista y detalles detrás de cada tarjeta. Desliza el dedo por los gráficos.',
-    'Pronóstico, Lugares, Preguntar y Ajustes tienen nuevo diseño: la lluvia de 14 días de un vistazo, lugares pintados con el cielo que tienen ahora y ajustes que encuentras enseguida.',
-    'Halcyon AI responde en tu idioma y muestra las horas, los días, la lluvia o el aire junto a sus palabras.',
+    'La búsqueda ya entiende el nombre de un pueblo o ciudad lo escriba como lo escriba, en letras latinas o en su alfabeto, y muestra primero el más cercano.',
   ],
 };

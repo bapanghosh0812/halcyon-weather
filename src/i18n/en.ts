@@ -850,8 +850,10 @@ export const en = {
     clear: 'Clear search',
     results: 'Search results',
     noMatch: 'No places match “{query}”. Check the spelling or try a nearby larger town.',
+    didYouMean: 'Did you mean {name}?',
+    noMatchHint: 'Type the name the way it sounds, add the district, or enter the PIN code.',
     searching: 'Searching',
-    attribution: 'Search by Open-Meteo and © OpenStreetMap contributors',
+    attribution: 'Search by GeoNames, Open-Meteo and © OpenStreetMap contributors',
     findingYou: 'Finding you…',
     useCurrent: 'Use my current location',
     yours: 'Your places',
@@ -1427,12 +1429,7 @@ export const en = {
 
   /** The current release's notes, shown in What's new. English must match the first entry of src/content/changelog.ts. */
   whatsNew: [
-    'The rain map now opens at your street, with roads, place names and distance rings. Tap any spot to see how hard it rains there.',
-    'Live readings are faster and truer: they come from airport weather stations all over the world, and an old report is never shown as now.',
-    'Official warnings from many more countries, with what is coming, how serious it is and until when, in your language.',
-    'A new Today: a living sky with the real sun, moon and clouds, the next hours at first sight, and details behind every card. Slide a finger over the charts.',
-    'Outlook, Places, Ask and Settings are redesigned: the rain of 14 days at a glance, places painted in the sky they have now, and settings you find at once.',
-    'Halcyon AI answers in your language and shows the hours, the days, the rain or the air beside its words.',
+    'Search now understands a village or city however you spell it, in English letters or your own script, and puts the nearest first.',
   ],
 
   report: {

@@ -41,7 +41,9 @@ export async function findElsewhere(question: string, current: Place, saved: rea
       const match = found.find((p) => same(p, name)) ?? found.find((p) => plain(p.name).startsWith(`${plain(name)} `));
       // A geocoder answers in the app's language, so a name typed in another script never looks the same: trust its first hit.
       const other = /[^\p{ASCII}]/u.test(name) || /[^\p{ASCII}]/u.test(found[0]?.name ?? '') ? found[0] : undefined;
-      if (match ?? other) return { place: (match ?? other) as Place, name };
+      // A misspelled village ("Memri") is taken only when the search is sure of it.
+      const meant = found[0]?.sure ? found[0] : undefined;
+      if (match ?? meant ?? other) return { place: (match ?? meant ?? other) as Place, name };
     } catch {
       failed ??= name;
     }

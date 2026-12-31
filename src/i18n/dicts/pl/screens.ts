@@ -313,8 +313,10 @@ export const screens: Pick<
     clear: 'Wyczyść wyszukiwanie',
     results: 'Wyniki',
     noMatch: 'Brak miejsc pasujących do „{query}”. Sprawdź pisownię albo spróbuj większego miasta w pobliżu.',
+    didYouMean: 'Czy chodziło o {name}?',
+    noMatchHint: 'Wpisz nazwę tak, jak brzmi, dodaj powiat albo podaj kod pocztowy.',
     searching: 'Wyszukiwanie',
-    attribution: 'Wyszukiwanie: Open-Meteo i © współtwórcy OpenStreetMap',
+    attribution: 'Wyszukiwanie: GeoNames, Open-Meteo i © współtwórcy OpenStreetMap',
     findingYou: 'Ustalanie lokalizacji…',
     useCurrent: 'Użyj obecnej lokalizacji',
     yours: 'Twoje miejsca',
@@ -408,11 +410,6 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'Mapa deszczu otwiera się teraz na Twojej ulicy, z drogami, nazwami miejsc i kręgami odległości. Dotknij dowolnego punktu, aby zobaczyć, jak mocno tam pada.',
-    'Odczyty na żywo są szybsze i dokładniejsze: pochodzą ze stacji pogodowych na lotniskach całego świata, a stary raport nigdy nie jest pokazywany jako aktualny.',
-    'Oficjalne ostrzeżenia z wielu kolejnych krajów: co nadchodzi, jak poważne jest zagrożenie i do kiedy, w Twoim języku.',
-    'Nowy ekran Dziś: żywe niebo z prawdziwym słońcem, księżycem i chmurami, najbliższe godziny od pierwszego spojrzenia i szczegóły za każdą kartą. Przesuń palcem po wykresach.',
-    'Prognoza, Miejsca, Zapytaj i Ustawienia mają nowy wygląd: deszcz na 14 dni jednym spojrzeniem, miejsca w barwach ich obecnego nieba i ustawienia, które od razu znajdziesz.',
-    'Halcyon AI odpowiada w Twoim języku i obok słów pokazuje godziny, dni, deszcz lub powietrze.',
+    'Wyszukiwarka rozumie teraz nazwę wsi lub miasta, jakkolwiek ją napiszesz, literami łacińskimi lub własnym pismem, i pokazuje najpierw najbliższą.',
   ],
 };

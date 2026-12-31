@@ -313,8 +313,10 @@ export const screens: Pick<
     clear: 'Zoekopdracht wissen',
     results: 'Resultaten',
     noMatch: 'Geen plaats gevonden voor ‘{query}’. Controleer de spelling of probeer een grotere stad in de buurt.',
+    didYouMean: 'Bedoelde u {name}?',
+    noMatchHint: 'Typ de naam zoals hij klinkt, voeg het district toe of voer de postcode in.',
     searching: 'Zoeken',
-    attribution: 'Zoeken via Open-Meteo en © OpenStreetMap-bijdragers',
+    attribution: 'Zoeken via GeoNames, Open-Meteo en © OpenStreetMap-bijdragers',
     findingYou: 'Je locatie wordt bepaald…',
     useCurrent: 'Mijn huidige locatie gebruiken',
     yours: 'Jouw plaatsen',
@@ -408,11 +410,6 @@ export const screens: Pick<
   },
 
   whatsNew: [
-    'De regenkaart opent nu in jouw straat, met wegen, plaatsnamen en afstandsringen. Tik op een plek om te zien hoe hard het daar regent.',
-    'Live metingen zijn sneller en juister: ze komen van weerstations op luchthavens over de hele wereld, en een oude melding wordt nooit als actueel getoond.',
-    'Officiële waarschuwingen uit veel meer landen: wat er komt, hoe ernstig het is en tot wanneer, in jouw taal.',
-    'Een nieuw Vandaag: een levende lucht met de echte zon, maan en wolken, de komende uren in één oogopslag en details achter elke kaart. Schuif met je vinger over de grafieken.',
-    'Verwachting, Plaatsen, Vragen en Instellingen zijn opnieuw ontworpen: de regen van 14 dagen in één blik, plaatsen in de kleuren van hun lucht van nu en instellingen die je meteen vindt.',
-    'Halcyon AI antwoordt in jouw taal en toont de uren, de dagen, de regen of de lucht naast de woorden.',
+    'Zoeken begrijpt nu de naam van een dorp of stad hoe u hem ook spelt, in Latijnse letters of uw eigen schrift, en toont de dichtstbijzijnde eerst.',
   ],
 };

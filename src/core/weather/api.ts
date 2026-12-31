@@ -15,6 +15,8 @@ import { alignHourly, localMidnights } from './align.ts';
 import { withBackup } from './fallback.ts';
 import { openMeteoJson } from './openMeteo.ts';
 import { searchTowns } from './towns.ts';
+import { askSearch } from '../search/ask.ts';
+import type { Position } from '../search/km.ts';
 import type { AirQuality, DailySeries, Forecast, HourlySeries, Place, PlaceSnapshot } from './model.ts';
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -509,12 +511,64 @@ async function searchOpenStreetMap(query: string, signal?: AbortSignal): Promise
   return places;
 }
 
+/** Town names in the app's language, by page address; fetched once per language. */
+const townNames = new Map<string, Promise<Record<string, string>>>();
+function namesIn(lang: string): Promise<Record<string, string>> {
+  if (lang === 'en') return Promise.resolve({});
+  let names = townNames.get(lang);
+  if (!names) {
+    names = getJson(`/find/n-${lang}.json`, { timeoutMs: 8000 }) as Promise<Record<string, string>>;
+    townNames.set(lang, names);
+    names.catch(() => townNames.delete(lang));
+  }
+  return names.catch(() => ({}));
+}
+
+export interface Nearby {
+  places: Place[];
+  /** Nothing else needs to be asked: the name was found. */
+  enough: boolean;
+}
+
 /**
- * Place search. Names go to Open-Meteo's geocoder first; postal codes, and
- * anything it cannot find (neighbourhoods, landmarks), go to OpenStreetMap.
- * Results from the user's own country are listed first.
+ * The site's own place search (src/core/search): villages and towns found however they are spelled,
+ * ranked by how near the person is. Empty where its files cannot be read.
  */
-export async function searchPlaces(query: string, signal?: AbortSignal, preferCountry?: string): Promise<Place[]> {
+export async function findNearby(query: string, preferCountry?: string, near?: Position): Promise<Nearby> {
+  const { found, enough } = await askSearch(query.slice(0, 80), near, preferCountry);
+  const lang = activeLang();
+  const names = found.some((f) => f.spot.slug) ? await namesIn(lang) : {};
+  const countries = new Intl.DisplayNames([lang], { type: 'region' });
+  const places = found.map(({ spot, sure }): Place => {
+    const [district, state, cc] = spot.area;
+    return {
+      id: `find:${spot.latitude.toFixed(3)},${spot.longitude.toFixed(3)}`,
+      name: (spot.slug && names[spot.slug]) || spot.name,
+      region: [district === state ? '' : district, state].filter(Boolean).join(', ') || undefined,
+      country: countries.of(cc) ?? cc,
+      countryCode: cc,
+      latitude: roundCoord(spot.latitude),
+      longitude: roundCoord(spot.longitude),
+      ...(sure ? { sure } : {}),
+    };
+  });
+  return { places, enough };
+}
+
+/** One list from two sources, each place once. */
+export function mergePlaces(first: Place[], then: Place[]): Place[] {
+  const out = [...first];
+  for (const p of then) {
+    if (!out.some((q) => q.name.toLowerCase() === p.name.toLowerCase() && Math.abs(q.latitude - p.latitude) < 0.1 && Math.abs(q.longitude - p.longitude) < 0.1)) out.push(p);
+  }
+  return out.slice(0, 10);
+}
+
+/**
+ * The world's geocoders, for what the site's own files do not have: places abroad, streets,
+ * landmarks and postal codes. Results from the user's own country are listed first.
+ */
+export async function searchWorld(query: string, signal?: AbortSignal, preferCountry?: string): Promise<Place[]> {
   const name = query.trim().slice(0, 80);
   if (name.length < 2) return [];
 
@@ -535,6 +589,22 @@ export async function searchPlaces(query: string, signal?: AbortSignal, preferCo
   if (!preferCountry) return unique;
   const prefer = preferCountry.toUpperCase();
   return [...unique.filter((p) => p.countryCode === prefer), ...unique.filter((p) => p.countryCode !== prefer)];
+}
+
+/**
+ * Place search for a whole question: the site's own files first, then the world's geocoders where
+ * those are not enough.
+ */
+export async function searchPlaces(query: string, signal?: AbortSignal, preferCountry?: string, near?: Position): Promise<Place[]> {
+  const name = query.trim().slice(0, 80);
+  if (name.length < 2) return [];
+  const own = /\d{4}/.test(name) ? { places: [], enough: false } : await findNearby(name, preferCountry, near);
+  if (own.enough) return own.places;
+  const world = await searchWorld(name, signal, preferCountry).catch((error: unknown) => {
+    if (own.places.length === 0) throw error;
+    return [];
+  });
+  return mergePlaces(own.places, world);
 }
 
 const reverseSchema = object({

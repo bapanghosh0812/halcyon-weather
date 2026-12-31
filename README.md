@@ -168,7 +168,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 
 - **Automatic once allowed.** After you have shared your location, Halcyon refreshes it every time it opens and names the exact neighbourhood. It is only ever asked for after a tap.
 - **Smart permissions.** First-time users are asked once, in context; if access is blocked, Settings shows the status and the exact steps to re-enable it for Android, iPhone or desktop.
-- **Search anything.** City names, neighbourhoods, landmarks and postal codes such as Indian PIN codes, with results from your own country listed first.
+- **Search anything.** City names, neighbourhoods, landmarks and postal codes such as Indian PIN codes, with results from your own country listed first. Every village and town of India is found however it is spelled, by sound, in Latin letters or an Indian or Arabic script, nearest first, from small static files made from GeoNames (no server, works offline for what was already searched).
 - **Units that fit the place.** Until you choose your own, units follow the country of your first location (°C and km/h in India, °F and mph in the United States).
 
 ## Tech stack
@@ -707,7 +707,8 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 ## Data sources and attribution
 
 - Weather and air-quality data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality includes data from the Copernicus Atmosphere Monitoring Service (CAMS).
-- Place search by the Open-Meteo geocoding API, based on [GeoNames](https://www.geonames.org/).
+- Every village, town and neighbourhood of India (`data/places-in.txt.gz`, rebuilt with `node scripts/build-places.mjs <folder>`) from [GeoNames](https://www.geonames.org/) (CC BY 4.0).
+- Place search also by the Open-Meteo geocoding API, based on [GeoNames](https://www.geonames.org/).
 - Reverse geocoding by [BigDataCloud](https://www.bigdatacloud.com/).
 - Postal-code and locality search by [OpenStreetMap](https://www.openstreetmap.org/copyright) Nominatim, © OpenStreetMap contributors, licensed under the ODbL.
 - Airport weather observations (METAR) from the [NOAA Aviation Weather Center](https://aviationweather.gov/).

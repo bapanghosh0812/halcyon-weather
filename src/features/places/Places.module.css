@@ -165,6 +165,25 @@ button.result:is(:hover, :active) {
   overflow-wrap: anywhere;
 }
 
+/* The letters that match what was typed. */
+.resultName mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline 2px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+.meant {
+  padding: var(--s3) var(--s4) 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.meant:empty {
+  display: none;
+}
+
 .message,
 .attribution {
   padding: var(--s4);

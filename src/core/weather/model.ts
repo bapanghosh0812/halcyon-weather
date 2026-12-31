@@ -10,6 +10,8 @@ export interface Place {
   latitude: number;
   longitude: number;
   timezone?: string | undefined;
+  /** The search is confident this is what was meant, though spelled differently. */
+  sure?: boolean | undefined;
 }
 
 export interface CurrentConditions {

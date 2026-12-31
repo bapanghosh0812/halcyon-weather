@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 import { aiGatewayDev } from './dev/ai-gateway-dev.ts';
+import { findDev } from './dev/find-plugin.ts';
 import { seoFiles } from './dev/seo-plugin.ts';
 
 const THEME = '#0b1430';
@@ -14,6 +15,7 @@ export default defineConfig({
     react(),
     aiGatewayDev(),
     seoFiles(),
+    findDev(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -98,6 +100,12 @@ export default defineConfig({
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/(?:map|usual)\/\w+\.json$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'halcyon-places', expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 90 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // The place search's files, kept as they are read: the last few searches work offline.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/find\/[\w-]+\.json$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'halcyon-find', expiration: { maxEntries: 24, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [200] } },
           },
           {
             // Photographs of the sky, named after their content: the last dozen stay on the phone.
