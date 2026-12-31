@@ -1,4 +1,13 @@
 /* Halcyon Weather: the weather pages and the site's own pages. Light, fast, readable. */
+
+/* The app's display face (Bodoni Moda, SIL Open Font Licence). "optional": a page never jumps when it arrives. */
+@font-face {
+  font-family: 'Halcyon Display';
+  src: url('/display.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: optional;
+}
+
 :root {
   --ink: #13203f;
   --ink-2: #44506f;
@@ -38,7 +47,10 @@ html {
 
 body {
   margin: 0;
-  background: linear-gradient(180deg, var(--top) 0, var(--bg) 340px) no-repeat, var(--bg);
+  background:
+    radial-gradient(90% 260px at 85% -40px, rgb(233 180 106 / 0.28), transparent 70%) no-repeat,
+    linear-gradient(180deg, var(--top) 0, var(--bg) 420px) no-repeat,
+    var(--bg);
   color: var(--ink);
   font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
@@ -104,13 +116,13 @@ main {
 
 h1 {
   margin: 10px 0 4px;
-  font: 400 clamp(28px, 6vw, 44px) / 1.25 Georgia, 'Times New Roman', serif;
+  font: 400 clamp(28px, 6vw, 44px) / 1.25 'Halcyon Display', 'Bodoni 72', Didot, Georgia, serif;
   letter-spacing: -0.01em;
 }
 
 h2 {
   margin: 34px 0 10px;
-  font: 400 24px/1.3 Georgia, 'Times New Roman', serif;
+  font: 400 24px/1.3 'Halcyon Display', 'Bodoni 72', Didot, Georgia, serif;
 }
 
 h3 {
@@ -934,4 +946,92 @@ html[data-lookup] #live::before {
   border-radius: 26px;
   background: var(--card);
   animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+/* ---------------- The finish ---------------- */
+
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+h2 {
+  margin-top: 40px;
+}
+
+/* A short gold line under each heading. */
+main h2::after {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 2px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e9b46a, #d98f4a);
+}
+
+.cta.big {
+  box-shadow: 0 8px 22px rgb(217 143 74 / 0.32);
+}
+
+/* Places and months as tiles: easy to scan, easy to tap. */
+main .links {
+  gap: 8px;
+}
+
+main .links li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+main .links a {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+main .links li:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.now,
+.hours,
+.days,
+.card,
+.table,
+.get {
+  box-shadow: inset 0 0 0 1px var(--line), var(--shade);
+}
+
+@media (max-width: 420px) {
+  main .links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .top .cta {
+    padding: 9px 14px;
+  }
+}
+
+@media (max-width: 340px) {
+  main .links {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

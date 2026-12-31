@@ -44,7 +44,7 @@ export function packing(w: MonthWords, m: Month): string[] {
   if (m.high >= 27) out.push(w.sun, w.water);
   if (m.rain >= 50) out.push(w.umbrella);
   if (m.rain >= 150) out.push(w.shoes);
-  if (m.low < 3) out.push(w.thermals);
+  if (m.low < 5) out.push(w.thermals);
   if (m.high < 14) out.push(w.coat);
   else if (m.low < 18) out.push(w.layer);
   if (m.humidity < 45) out.push(w.moisturiser);

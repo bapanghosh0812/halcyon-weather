@@ -115,6 +115,7 @@ ${english ? `<link rel="alternate" hreflang="x-default" href="${esc(`${o.site}${
 <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/seo.css">
 ${o.lookup ? '<script src="/lookup.js"></script>\n' : ''}${o.live ? '<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>\n<script type="module" src="/page.js"></script>' : ''}
 ${others.length ? '<script src="/lang-hint.js" defer></script>' : ''}
