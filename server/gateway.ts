@@ -78,10 +78,13 @@ export async function handleAiRequest(request: Request, { env, clientIp }: Gatew
     const timer = setTimeout(() => upstream.abort(), UPSTREAM_TIMEOUT_MS);
     request.signal?.addEventListener('abort', () => upstream.abort(), { once: true });
 
+    // The free tier counts tokens per minute: send what this question can need, and only the latest exchange.
+    const question = messages.at(-1)?.content ?? '';
+    const asked = messages.filter((m) => m.role === 'user').slice(-2).map((m) => m.content).join(' ');
     const iterator = provider.stream({
-      instructions: buildInstructions(prefs.tone, prefs.language, messages.at(-1)?.content),
-      context: renderContext(context),
-      messages,
+      instructions: buildInstructions(prefs.tone, prefs.language, question, asked),
+      context: renderContext(context, asked),
+      messages: messages.slice(-5).map((m) => (m.role === 'assistant' && m.content.length > 400 ? { ...m, content: `${m.content.slice(0, 400)}…` } : m)),
       signal: upstream.signal,
     });
 

@@ -45,9 +45,10 @@ const wait = (ms: number, signal: AbortSignal) =>
 /** "And tomorrow?" after a question about Delhi is still about Delhi. */
 const FOLLOWS_ON = /^(and|what about|how about|aur|ar|ebong|और|আর)\b|^(और|আর)/i;
 
-function fallbackNote(error: unknown): string {
+/** What to say under an answer that came from the device instead of the cloud. A busy service needs no words. */
+export function fallbackNote(error: unknown): string | undefined {
   const w = t().assistant;
-  if (error instanceof CloudAiError && error.code === 'rate_limited') return w.cloudBusy;
+  if (error instanceof CloudAiError && error.code === 'rate_limited') return undefined;
   if (error instanceof CloudAiError && error.code === 'not_configured') return w.cloudMissing;
   return w.cloudDown;
 }
