@@ -2,12 +2,20 @@
 // way as the app (see shared/usage-contract.ts): once a day per browser, no IDs.
 // Crawlers that run the page (search engines, AI bots, automated browsers) are not
 // counted: the visit is sent only after a person scrolls, taps or types, or keeps
-// the page open and visible for 15 seconds.
+// the page open and visible for 15 seconds. Nobody is counted who switched the counts
+// off in the app's settings or whose browser asks sites not to track.
 (() => {
   try {
     const ua = navigator.userAgent;
     if (navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|google-inspectiontool|phantom|puppeteer|playwright|selenium/i.test(ua)) return;
-    const day = new Date().toISOString().slice(0, 10);
+    if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') return;
+    try {
+      if (JSON.parse(localStorage.getItem('halcyon.prefs') || '{}').state?.usageStats === false) return;
+    } catch {
+      /* no settings saved here */
+    }
+    // The day in India, as in the app and the daily report.
+    const day = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
     if (localStorage.getItem('halcyon-page-pulse') === day) return;
 
     let sent = false;

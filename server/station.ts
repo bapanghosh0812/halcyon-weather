@@ -1,9 +1,9 @@
 import type { StationAirReading, StationResponse, StationWeather, WeatherStationInfo } from '../shared/station-contract.ts';
-import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearestCpcb, readCpcb, refreshCpcb, withBudget } from './cpcb.ts';
+import { cpcbForLocalDev, cpcbNeedsRefresh, describeCpcb, nearbyCpcb, nearestCpcb, readCpcb, refreshCpcb, withBudget } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import type { Env } from './guard.ts';
 import { recordServerError } from './usage.ts';
-import { describeSachet, inIndia, inUnitedStates, nwsWarnings, readSachetIndex, refreshSachet, sachetNeedsRefresh, warningsAt } from './warnings.ts';
+import { describeSachet, inIndia, inUnitedStates, nwsWarnings, readSachetIndex, refreshSachet, refreshSachetForVisitor, sachetNeedsRefresh, warningsAt } from './warnings.ts';
 
 const METAR_URL = 'https://aviationweather.gov/api/data/metar';
 const WAQI_URL = 'https://api.waqi.info';
@@ -11,6 +11,8 @@ const MAX_WEATHER_KM = 30;
 const MAX_WEATHER_AGE_S = 100 * 60;
 const MAX_AIR_KM = 25;
 const MAX_AIR_AGE_S = 3 * 3600;
+/** The other lookups are ready in a second or two; a slow WAQI must not hold them back. */
+const AIR_BUDGET_MS = 6000;
 
 export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
@@ -42,6 +44,7 @@ interface MetarJson {
   name?: unknown;
   lat?: unknown;
   lon?: unknown;
+  elev?: unknown;
   obsTime?: unknown;
   temp?: unknown;
   dewp?: unknown;
@@ -103,11 +106,14 @@ export async function metarReports(lat: number, lon: number, now = Date.now() / 
       const n = num(v);
       return n === null ? null : Math.round(n * 1.852 * 10) / 10;
     };
+    const elevation = num(raw.elev);
     best = {
       id: raw.icaoId.slice(0, 8),
       name,
       distanceKm: Math.round(distance * 10) / 10,
       observedAt: obsTime,
+      // The app leaves out a station far above or below the place, where the air is another one.
+      ...(elevation !== null && elevation >= -500 && elevation <= 9000 ? { elevation } : {}),
       temperature: temp,
       dewPoint: num(raw.dewp),
       windSpeed: knots(raw.wspd),
@@ -161,13 +167,24 @@ function readFeed(json: unknown, lat: number, lon: number, now: number): Station
   };
 }
 
+export interface WaqiReport {
+  /** False when the service did not answer, so "no reading" is not taken for "no station". */
+  ok: boolean;
+  reading: StationAirReading | null;
+}
+
+/** The nearest monitoring station's current reading, or null. */
+export async function nearestWaqi(lat: number, lon: number, token: string, now = Date.now() / 1000): Promise<StationAirReading | null> {
+  return (await waqiReport(lat, lon, token, now)).reading;
+}
+
 /**
  * Nearest monitoring station with a current reading (World Air Quality Index
  * project, which relays official networks such as CPCB in India). Monitors
  * often pause for hours, so every station within 25 km is considered and the
  * closest one that reported in the last three hours wins.
  */
-export async function nearestWaqi(lat: number, lon: number, token: string, now = Date.now() / 1000): Promise<StationAirReading | null> {
+export async function waqiReport(lat: number, lon: number, token: string, now = Date.now() / 1000): Promise<WaqiReport> {
   const key = encodeURIComponent(token);
   const d = 0.25;
   const box = [lat - d, lon - d, lat + d, lon + d].map((v) => v.toFixed(3)).join(',');
@@ -189,12 +206,16 @@ export async function nearestWaqi(lat: number, lon: number, token: string, now =
           .sort((a, b) => a.distance - b.distance)
       : [];
 
-  for (const station of candidates.slice(0, 2)) {
-    const reading = readFeed(await getJson(`${WAQI_URL}/feed/@${station.uid}/?token=${key}`, 8000), lat, lon, now);
-    if (reading) return reading;
+  // The two closest at the same time; the closer one wins when both have a reading.
+  const feeds = await Promise.all(candidates.slice(0, 2).map((station) => getJson(`${WAQI_URL}/feed/@${station.uid}/?token=${key}`, 8000)));
+  for (const feed of feeds) {
+    const reading = readFeed(feed, lat, lon, now);
+    if (reading) return { ok: true, reading };
   }
   // Fallback: the service's own nearest-station lookup.
-  return readFeed(await getJson(`${WAQI_URL}/feed/geo:${lat.toFixed(3)};${lon.toFixed(3)}/?token=${key}`, 8000), lat, lon, now);
+  const nearest = await getJson(`${WAQI_URL}/feed/geo:${lat.toFixed(3)};${lon.toFixed(3)}/?token=${key}`, 8000);
+  const reading = readFeed(nearest, lat, lon, now);
+  return { ok: reading !== null || (bounds !== null && nearest !== null && !feeds.includes(null)), reading };
 }
 
 export interface StationDeps {
@@ -210,8 +231,8 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
   try {
     if (request.method !== 'GET') throw new GatewayError(405, 'method_not_allowed', 'Use GET.');
     const url = new URL(request.url);
-    const lat = Number(url.searchParams.get('lat'));
-    const lon = Number(url.searchParams.get('lon'));
+    const lat = Number(url.searchParams.get('lat') || Number.NaN);
+    const lon = Number(url.searchParams.get('lon') || Number.NaN);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
       throw new GatewayError(400, 'bad_request', 'Provide valid lat and lon.');
     }
@@ -223,28 +244,42 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     // Production reads the snapshot the scheduled job keeps fresh (alongside the other lookups, with time
     // for a cold start); local development downloads directly.
     const india = inIndia(rLat, rLon);
+    const unitedStates = inUnitedStates(rLat, rLon);
     const relay = { relayUrl: env.CPCB_RELAY_URL, relayKey: cpcbKey };
     const [cpcbState, metar, air, devStations, sachet, nws] = await Promise.all([
       cpcbKey && !localDev ? withBudget(readCpcb(), 6000) : Promise.resolve(null),
       metarReports(rLat, rLon),
-      token ? nearestWaqi(rLat, rLon, token) : Promise.resolve(null),
+      token ? withBudget(waqiReport(rLat, rLon, token), AIR_BUDGET_MS) : Promise.resolve(null),
       cpcbKey && localDev ? cpcbForLocalDev(cpcbKey) : Promise.resolve(null),
       // Official warnings: India's index is kept by a scheduled job (built on the spot in local development).
       india ? withBudget(readSachetIndex().then((index) => (!localDev || (index && !sachetNeedsRefresh(index)) ? index : refreshSachet(relay))), localDev ? 25_000 : 4000) : Promise.resolve(null),
-      inUnitedStates(rLat, rLon) ? withBudget(nwsWarnings(rLat, rLon), 5000) : Promise.resolve(null),
+      unitedStates ? withBudget(nwsWarnings(rLat, rLon), 5000) : Promise.resolve(null),
     ]);
     // The scheduled job normally keeps the snapshot fresh; if it is old or missing, this request starts a refresh.
     if (cpcbKey && !localDev && waitUntil && cpcbNeedsRefresh(cpcbState)) {
       waitUntil(refreshCpcb(cpcbKey, { relayUrl: env.CPCB_RELAY_URL }).catch(() => undefined));
     }
-    if (india && !localDev && waitUntil && sachetNeedsRefresh(sachet)) waitUntil(refreshSachet(relay).catch(() => undefined));
-    const official = nearestCpcb(rLat, rLon, cpcbState?.snapshot?.stations ?? devStations);
+    if (india && !localDev && waitUntil && sachetNeedsRefresh(sachet)) {
+      const refresh = refreshSachetForVisitor(relay);
+      if (refresh) waitUntil(refresh.catch(() => undefined));
+    }
+    const stations = cpcbState?.snapshot?.stations ?? devStations;
+    const official = nearestCpcb(rLat, rLon, stations);
     const weather = metar.live;
     const warnings = [...warningsAt(sachet, rLat, rLon, Date.now() / 1000), ...(nws ?? [])];
-    const body: StationResponse = { weather, air, official, nearestWeather: weather ? null : metar.latest, warnings };
-    // A lookup that failed (airport service unreachable, CPCB snapshot not read in time) is kept only briefly,
-    // so the next visitor gets the full answer instead of the gap for the next 10 to 20 minutes.
-    const partial = !metar.ok || (Boolean(cpcbKey) && !localDev && !cpcbState?.snapshot);
+    const body: StationResponse = {
+      weather,
+      air: air?.reading ?? null,
+      official,
+      nearestWeather: weather ? null : metar.latest,
+      warnings,
+      // Every official monitor around, worst air first, for screens that list them.
+      ...(url.searchParams.get('monitors') === '1' ? { monitors: nearbyCpcb(rLat, rLon, stations) } : {}),
+    };
+    // An answer with a lookup missing (a service unreachable or slow, no snapshot yet) is kept only briefly, so the
+    // next visitor gets the full one, and "no official warnings" is never cached because nobody could be asked.
+    const partial =
+      !metar.ok || (Boolean(cpcbKey) && !localDev && !cpcbState?.snapshot) || (Boolean(token) && !air?.ok) || (india && !sachet) || (unitedStates && nws === null);
     return json(200, body, {
       'cache-control': partial ? 'public, max-age=60' : 'public, max-age=300',
       'cdn-cache-control': partial ? 'public, s-maxage=60' : 'public, s-maxage=600, stale-while-revalidate=600',

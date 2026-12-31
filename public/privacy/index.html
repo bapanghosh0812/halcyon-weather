@@ -26,7 +26,7 @@
 <main class="prose">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Privacy policy</nav>
 <h1>Privacy policy</h1>
-<p class="sub">Last updated 8 December 2026</p>
+<p class="sub">Last updated 31 December 2026</p>
 
 <p>Halcyon Weather is built to know as little about you as possible. There are no accounts, no cookies, no advertising and no tracking identifiers. This page explains, in plain words, what happens to information when you use Halcyon on the web, as an installed app or from an app store.</p>
 
@@ -34,7 +34,7 @@
 <p>Halcyon Weather is designed and run by Bapan Ghosh, India. To ask a question about your data, or to have something deleted, open Halcyon, go to <strong>Ask</strong> and tap <strong>Report</strong> at the top right; we reply by email.</p>
 
 <h2>What stays on your device</h2>
-<p>Your saved places, settings, conversation with Halcyon AI and the most recent forecasts are kept in your browser's storage on your device only. You can erase them at any time in <strong>Settings → Privacy &amp; data</strong>.</p>
+<p>Your saved places, settings, conversation with Halcyon AI and the most recent forecasts are kept in your browser's storage on your device only, together with the date you were last counted (see below), so that you are not counted twice in a day. You can erase them at any time in <strong>Settings → Privacy &amp; data</strong>.</p>
 
 <h2>Your location</h2>
 <ul>
@@ -43,33 +43,33 @@
 </ul>
 
 <h2>Weather and air-quality data</h2>
-<p>Your device asks Open-Meteo directly for forecasts and air quality. Halcyon's server looks up live readings for rounded coordinates from airport weather stations (NOAA Aviation Weather Center), the World Air Quality Index project and, in India, the Central Pollution Control Board (data.gov.in). These services receive locations, not who you are.</p>
+<p>Your device asks Open-Meteo directly for forecasts and air quality. Halcyon's server looks up live readings for rounded coordinates from airport weather stations (NOAA Aviation Weather Center), the World Air Quality Index project and, in India, the Central Pollution Control Board (data.gov.in). These services receive locations, not who you are. When you open the rain map, your device loads its pictures directly from RainViewer (radar), EUMETSAT (satellite) and NASA (land and water); like any site you load something from, they see your IP address and the area on the map.</p>
 
 <h2>Weather alerts (optional)</h2>
-<p>Alerts are off until you turn them on. When they are on, Halcyon's server keeps your browser's push address and keys, the alert place rounded to about 1 kilometre, your alert choices and units, and small counters that keep alerts to a sensible number. Notifications travel through your browser's push service (for example Google, Apple, Mozilla or Microsoft). Turning alerts off deletes all of this; it is also deleted when the push service reports that the subscription has expired.</p>
+<p>Alerts are off until you turn them on. When they are on, Halcyon's server keeps your browser's push address and keys, the alert place rounded to about 1 kilometre, your alert choices and units, and small counters that keep alerts to a sensible number. Notifications travel through your browser's push service (for example Google, Apple, Mozilla or Microsoft). Turning alerts off deletes all of this; it is also deleted when the push service reports that the subscription has expired, or keeps refusing messages for it.</p>
 
 <h2>Halcyon AI</h2>
-<p>Common questions are answered on your device. When cloud AI is on, your question, the recent conversation and a short forecast summary (without your exact coordinates) are sent to the AI provider that composes the answer. Halcyon does not store these conversations on its server. You can switch cloud AI off in Settings to keep every question on your device.</p>
+<p>Common questions are answered on your device. When cloud AI is on, your question, the recent conversation and a short forecast summary (without your exact coordinates) are sent to the AI provider that composes the answer. Halcyon does not store these conversations on its server; it only counts how many questions are answered in a day, for all visitors together. You can switch cloud AI off in Settings to keep every question on your device.</p>
 
 <h2>Reports you send</h2>
-<p>If you use <strong>Report an issue</strong>, your message, your email address, an optional name and, if you leave them attached, basic app details (version, place, device type and language) are emailed to the Halcyon team's mailbox. You receive a confirmation email. Your address is used only to reply about that report. To stop the form being misused, a daily counter is kept under a one-way hash of the address.</p>
+<p>If you use <strong>Report an issue</strong>, your message, your email address, an optional name and, if you leave them attached, basic app details (version, place, device type and language) are emailed to the Halcyon team's mailbox. You receive a confirmation email. Your address is used only to reply about that report. To stop the form being misused, a daily counter is kept under a one-way hash of the address mixed with a random value for that day. The random value is deleted the next morning and the counter within 3 days.</p>
 
 <h2>Anonymous usage counts and crash reports</h2>
 <ul>
 <li>Once a day, Halcyon counts that it was opened, together with coarse facts: whether it runs in a browser or as an installed app, the type of device (for example Android or Windows), the country our hosting provider derives from the connection, the language setting, whether alerts are on, and the app version.</li>
-<li>To count each device only once a day, the server combines the connection's IP address and browser family with a random value that exists for that day only, and keeps a one-way hash. The IP address itself is never stored, the daily value is deleted when the day ends, and the hashes are deleted within 8 days, so no visit can be linked to a person or to another day.</li>
+<li>To count each device only once a day, the server combines the connection's IP address and browser family with a random value that exists for that day only, and keeps a one-way hash. The IP address itself is never stored, the daily value is deleted the next morning (India time), and the hashes are deleted within 4 days, so no visit can be linked to a person or to another day.</li>
 <li>If Halcyon runs into an error, the error message is cleaned of links, email addresses and long numbers and sent with the app version and the screen that was open. Crash reports are kept for 30 days.</li>
-<li>You can switch both off in <strong>Settings → Privacy &amp; data → Anonymous usage and crash reports</strong>. Halcyon also sends nothing when your browser asks sites not to track (Global Privacy Control or Do Not Track).</li>
+<li>You can switch both off in <strong>Settings → Privacy &amp; data → Anonymous usage and crash reports</strong>. Halcyon also sends nothing when your browser asks sites not to track (Global Privacy Control or Do Not Track). Both apply to the weather pages of this website as well.</li>
 </ul>
 
 <h2>Page view counts</h2>
-<p>The website counts page views with Cloudflare Web Analytics, which sets no cookies and keeps no identifier that follows you across sites or days.</p>
+<p>The website counts page views with Cloudflare Web Analytics, which sets no cookies and keeps no identifier that follows you across sites or days. This count is Cloudflare's own and separate from the switch above; a browser or extension that blocks <code>static.cloudflareinsights.com</code> turns it off.</p>
 
 <h2>Cookies</h2>
 <p>Halcyon sets no cookies. Browser storage is used only to make the app work, as described above.</p>
 
 <h2>Hosting</h2>
-<p>Halcyon is hosted on Cloudflare, which may process IP addresses in short-lived server logs to deliver and protect the service. The official India air-quality download runs through a relay on Supabase, which handles only that data and nothing about visitors.</p>
+<p>Halcyon is hosted on Cloudflare, which processes IP addresses to deliver and protect the service, for example to count requests per connection for a minute so that nobody can flood it. Halcyon's own server log holds only errors and a summary of its scheduled jobs, never your IP address or the place you asked about. The official India air-quality download runs through a relay on Supabase, which handles only that data and nothing about visitors.</p>
 
 <h2>Children</h2>
 <p>Halcyon is not directed at children under 13 and does not knowingly collect information from them.</p>

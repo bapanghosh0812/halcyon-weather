@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { scrubMessage } from '../shared/usage-contract.ts';
-import { jsonStore, resetMemoryStores } from './blobs.ts';
+import { connectCloudflareStores, COPIED_KEY, jsonStore, resetMemoryStores } from './blobs.ts';
 import { dailyEmail, runDailyReport, summariseDay } from './dailyReport.ts';
+import { fakeD1, fakeKv } from './fakes.ts';
 import type { Mailer, OutgoingMail } from './report.ts';
 import { browserFamily, handleCrash, handlePulse, isBot, istDay, recordServerError, USAGE_STORE } from './usage.ts';
 
@@ -34,8 +35,33 @@ describe('usage counts', () => {
     }
     const keys = (await s.list('v/')).filter((k) => k.startsWith(`v/${DAY}/`));
     expect(keys).toHaveLength(1);
-    expect(keys[0]).toMatch(new RegExp(`^v/${DAY}/[0-9a-f]{20}/installed_android_FR_en_1_1\\.6\\.0$`));
-    expect(keys[0]).not.toContain('203.0.113.7');
+    expect(keys[0]).toMatch(new RegExp(`^v/${DAY}/[0-9a-f]{20}$`));
+    expect(await s.get(keys[0] as string)).toBe('installed_android_FR_en_1_1.6.0');
+  });
+
+  it('writes one row however often one connection asks and whatever it claims', async () => {
+    const db = fakeD1();
+    connectCloudflareStores(null, db);
+    const s = store();
+    await handlePulse(post('/api/pulse', pulse), { env: ENV, store: s, now: NOW, ip: '2001:db8:1:2::1' });
+    const before = db.written();
+    for (let i = 0; i < 100; i++) {
+      const lang = String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + Math.floor(i / 26));
+      await handlePulse(post('/api/pulse', { ...pulse, lang, alerts: i % 2 === 0 }), { env: ENV, store: s, now: NOW, ip: `2001:db8:1:2::${i.toString(16)}` });
+      await handlePulse(post('/api/pulse', { ...pulse, kind: 'install' }), { env: ENV, store: s, now: NOW, ip: '2001:db8:1:2::1' });
+    }
+    expect(await s.list('v/')).toHaveLength(1);
+    expect(await s.list('i/')).toHaveLength(1);
+    expect(db.written()).toBe(before + 1); // the install
+  });
+
+  it('gives the salt, visits and crashes a time limit', async () => {
+    const kv = fakeKv();
+    connectCloudflareStores(kv);
+    await handlePulse(post('/api/pulse', pulse), { env: ENV, now: NOW, ip: '203.0.113.7' });
+    await recordServerError('station', new Error('upstream timed out'));
+    const hours = Object.fromEntries([...kv.ttl].map(([key, ttl]) => [key.split('/')[1], (ttl ?? 0) / 3600]));
+    expect(hours).toEqual({ salt: 26, v: 72, x: 29 * 24 });
   });
 
   it('keeps one connection to a handful of visitors however the browser string is varied', async () => {
@@ -73,9 +99,9 @@ describe('usage counts', () => {
     expect((await handlePulse(post('/api/pulse', { ...pulse, version: '1.6.0/../../x' }), { env: ENV, store: s, now: NOW })).status).toBe(400);
     expect((await handlePulse(post('/api/pulse', '{broken'), { env: ENV, store: s, now: NOW })).status).toBe(400);
     expect((await handlePulse(post('/api/pulse', { ...pulse, padding: 'x'.repeat(600) }), { env: ENV, store: s, now: NOW })).status).toBe(413);
-    // A forged country or language never reaches the key.
+    // A forged country or language is never stored.
     await handlePulse(post('/api/pulse', { ...pulse, lang: 'e/' }), { env: ENV, store: s, now: NOW, ip: '1.1.1.1', country: 'x/../y' });
-    expect(await s.list(`v/${DAY}/`)).toEqual([expect.stringMatching(/_XX_xx_1_1\.6\.0$/)]);
+    expect(await s.entries(`v/${DAY}/`)).toEqual([[expect.any(String), expect.stringMatching(/_XX_xx_1_1\.6\.0$/)]]);
   });
 
   it('recognises browser families and bots', () => {
@@ -179,6 +205,64 @@ describe('daily report', () => {
     expect(email?.html).not.toMatch(/1\.1\.1\.1|2\.2\.2\.2/);
     expect(await s.list('salt/')).toEqual([]);
     expect(await s.get(`sum/${DAY}`)).toMatchObject({ visitors: 3 });
+  });
+
+  it('still counts visits stored by the previous version, with the facts in the key', async () => {
+    const s = store();
+    await s.set(`v/${DAY}/aaaa/browser_android_IN_hi_0_2.0.0`, 1);
+    await s.set(`v/${DAY}/aaaa/browser_android_IN_bn_0_2.0.0`, 1);
+    await s.set(`v/${DAY}/bbbb`, 'page_ios_US_en_1_1.0.0-page');
+    expect(await summariseDay(DAY, s, { alertDevices: 0, reports: 0 })).toMatchObject({ visitors: 2, countries: { IN: 1, US: 1 }, alertsOn: 1 });
+  });
+
+  it('deletes the salts before the email and leaves no old address hash or visit behind', async () => {
+    const s = store();
+    const reports = jsonStore('report-test-reports');
+    await s.set(`salt/${DAY}`, 'x'.repeat(64));
+    await reports.set(`salt/${DAY}`, 'y'.repeat(64));
+    await reports.set('limit/2026-10-20/0123456789abcdef', 2);
+    await reports.set('limit/2026-10-20/all', 2);
+    await s.set('v/2026-10-20/cccc', 'browser_android_IN_hi_0_2.0.0');
+    await s.set('x/2026-10-20/dddd', { n: 1 });
+    let saltsAtEmail: string[] = ['not asked'];
+    const mailer = (): Mailer => ({
+      send: async () => {
+        saltsAtEmail = [...(await s.list('salt/')), ...(await reports.list('salt/'))];
+        throw new Error('the mail server broke');
+      },
+      close: () => undefined,
+    });
+    const run = { store: s, pushStore: jsonStore('p3'), reportStore: reports, logo: async () => null, now: NOW + 86_400_000 };
+    await expect(runDailyReport({ ...run, env: { SMTP_USER: 'team@halcyon.example', SMTP_PASS: 'x' }, mailer })).rejects.toThrow('broke');
+    expect(saltsAtEmail).toEqual([]);
+    await runDailyReport({ ...run, env: {} });
+    expect(await reports.list('limit/')).toEqual([]);
+    expect(await s.list('v/')).toEqual([]);
+    expect(await s.list('x/')).toEqual([]);
+  });
+
+  it('stays far below the 50 queries a run may make, with a thousand visitors', async () => {
+    const kv = fakeKv();
+    connectCloudflareStores(kv);
+    // Left over from before the database: old hashes, and the copy of the subscriptions.
+    await jsonStore(USAGE_STORE).set('v/2026-10-20/cccc/browser_android_IN_hi_0_2.0.0', 1);
+    await jsonStore('halcyon-reports').set('limit/2026-10-20/0123456789abcdef', 2);
+    await jsonStore('halcyon-push').set('sub/a', {});
+    const db = fakeD1();
+    connectCloudflareStores(kv, db);
+    const s = store();
+    for (let i = 0; i < 1000; i++) await s.set(`v/${DAY}/${i}`, 'browser_android_IN_hi_0_2.0.0');
+    for (let i = 0; i < 50; i++) await s.set(`x/${DAY}/${i}`, { n: 2, message: 'Boom' });
+    await jsonStore('halcyon-push').set(COPIED_KEY, NOW - 3 * 86_400_000);
+    db.queries.length = 0;
+    const { summary } = await runDailyReport({ env: {}, now: NOW + 86_400_000 });
+    expect(summary).toMatchObject({ visitors: 1000, crashEvents: 100 });
+    expect(db.queries.length).toBeLessThanOrEqual(40);
+    // The copy stays a week, everything else that is old goes.
+    expect([...kv.data.keys()]).toEqual(['halcyon-push/sub/a']);
+    await jsonStore('halcyon-push').set(COPIED_KEY, NOW - 8 * 86_400_000);
+    await runDailyReport({ env: {}, now: NOW + 86_400_000 });
+    expect([...kv.data.keys()]).toEqual([]);
   });
 
   it('escapes whatever a crash message contains', () => {

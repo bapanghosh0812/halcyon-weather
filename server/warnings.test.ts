@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildSachetIndex, cleanCapText, sachetWorthStoring, feedIdentifiers, inRing, nwsWarnings, parseCap, parsePolygons, thinRing, warningsAt, type SachetFetch } from './warnings.ts';
+import { resetMemoryStores } from './blobs.ts';
+import { buildSachetIndex, directSachet, refreshSachetForVisitor, resetSachetCache, cleanCapText, sachetWorthStoring, feedIdentifiers, inRing, nwsWarnings, parseCap, parsePolygons, thinRing, warningsAt, type SachetFetch } from './warnings.ts';
 
 const NOW = Date.parse('2026-12-04T12:00:00+05:30');
 
@@ -165,8 +166,72 @@ describe('official warnings', () => {
     expect(warnings).toEqual([expect.objectContaining({ source: 'NWS', event: 'Winter Storm Warning', headline: 'Winter Storm Warning issued today', severity: 'Severe', sender: 'NWS Boston MA' })]);
   });
 
-  it('treats a failing NWS as no warnings', async () => {
+  it('tells a failing NWS apart from no warnings', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 503 })));
-    expect(await nwsWarnings(42.36, -71.06)).toEqual([]);
+    expect(await nwsWarnings(42.36, -71.06)).toBeNull();
+    // A point outside the United States is an answer, not a failure.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })));
+    expect(await nwsWarnings(43.65, -79.38)).toEqual([]);
+  });
+
+  it('keeps a warning until the update that replaces it is complete', async () => {
+    const files = {
+      '/cap_public_website/rss/rss_india.xml': feed('111111'),
+      '/cap_public_website/FetchXMLFile?identifier=111111': cap('111111'),
+      '/cap_public_website/FetchPolygonXMLFile?identifier=111111': polygon,
+    };
+    const first = await buildSachetIndex(null, fakeSachet(files), 'direct', NOW);
+    const withUpdate = {
+      ...files,
+      '/cap_public_website/rss/rss_india.xml': feed('222222', '111111'),
+      '/cap_public_website/FetchXMLFile?identifier=222222': cap('222222', { msgType: 'Update', references: 'Punjab-SDMA,IN-111111_1,2026-12-04T12:00:00+05:30', event: 'Very Dense Fog' }),
+    };
+    const shapeMissing = await buildSachetIndex(first, fakeSachet(withUpdate), 'direct', NOW + 600_000);
+    expect(shapeMissing.alerts.map((a) => a.event)).toEqual(['Dense Fog']);
+    const complete = await buildSachetIndex(shapeMissing, fakeSachet({ ...withUpdate, '/cap_public_website/FetchPolygonXMLFile?identifier=222222': polygon }), 'direct', NOW + 1_200_000);
+    expect(complete.alerts.map((a) => a.event)).toEqual(['Very Dense Fog']);
+    // A cancellation has no shape and works at once.
+    const cancelled = await buildSachetIndex(
+      first,
+      fakeSachet({ ...files, '/cap_public_website/rss/rss_india.xml': feed('333333', '111111'), '/cap_public_website/FetchXMLFile?identifier=333333': cap('333333', { msgType: 'Cancel', references: 'Punjab-SDMA,IN-111111_1,x' }) }),
+      'direct',
+      NOW + 600_000,
+    );
+    expect(cancelled.alerts).toEqual([]);
+  });
+
+  it('gets through a day with many new warnings within 50 requests per run', async () => {
+    const ids = Array.from({ length: 60 }, (_, i) => String(1_700_000 + i));
+    let used = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (++used > 50) throw new Error('Too many subrequests.');
+        const id = url.split('=')[1] ?? '';
+        return new Response(url.includes('rss') ? feed(...ids) : url.includes('Polygon') ? polygon : cap(id));
+      }),
+    );
+    let index = null;
+    const stored: number[] = [];
+    for (let run = 0; run < 3; run++) {
+      used = 0;
+      index = await buildSachetIndex(index, directSachet, 'direct', NOW);
+      stored.push(index.alerts.length);
+    }
+    expect(stored).toEqual([20, 40, 60]);
+  });
+
+  it('starts a refresh for visitors through the relay, and at most every five minutes', async () => {
+    resetMemoryStores();
+    resetSachetCache();
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (asked.push(url), Response.json({ texts: { '/cap_public_website/rss/rss_india.xml': feed() } }))));
+    const relay = { relayUrl: 'https://relay.example/x', relayKey: 'key' };
+    await refreshSachetForVisitor(relay, NOW);
+    expect(asked[0]).toBe('https://relay.example/x');
+    expect(refreshSachetForVisitor(relay, NOW + 4 * 60_000)).toBeNull();
+    expect(refreshSachetForVisitor(relay, NOW + 6 * 60_000)).not.toBeNull();
+    resetSachetCache();
+    resetMemoryStores();
   });
 });

@@ -1,14 +1,16 @@
 // Cloudflare's deploy step (Workers Builds runs `npm run deploy` after `npm run build`).
 //
-// 1. Deploys the Worker with the app and the weather pages as its files. If Cloudflare refuses, the
+// 1. Writes dist/status.json, which tells the app which server features are switched on, so opening
+//    the app does not start the Worker just to ask.
+// 2. Deploys the Worker with the app and the weather pages as its files. If Cloudflare refuses, the
 //    build fails and the live site stays as it is.
-// 2. Copies the keys from the build settings (Settings → Builds → Variables and secrets) into the
+// 3. Copies the keys from the build settings (Settings → Builds → Variables and secrets) into the
 //    Worker's own secrets, so they are entered in one place. Only their names are ever printed.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { writeConfig } from './worker-config.mjs';
+import { statusFile, writeConfig } from './worker-config.mjs';
 
 /** Every key the Worker reads (see .env.example). */
 const KEYS = [
@@ -18,6 +20,7 @@ const KEYS = [
   'AI_API_KEY',
   'AI_PROVIDER',
   'AI_MODEL',
+  'AI_DAILY_LIMIT',
   'ALLOWED_ORIGINS',
   'WAQI_TOKEN',
   'CPCB_API_KEY',
@@ -40,6 +43,10 @@ function wrangler(args) {
   const result = spawnSync('npx', ['--no-install', 'wrangler', ...args], { stdio: 'inherit', shell: process.platform === 'win32', env });
   return result.status === 0;
 }
+
+const status = statusFile(process.env);
+if (status) writeFileSync('dist/status.json', `${JSON.stringify(status)}\n`);
+else rmSync('dist/status.json', { force: true });
 
 writeConfig();
 if (!wrangler(['deploy'])) {

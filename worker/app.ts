@@ -1,9 +1,9 @@
 /* eslint-disable no-console -- the Worker log gets one summary line per scheduled job */
-import { connectCloudflareStores, type KvNamespace } from '../server/blobs.ts';
+import { connectCloudflareStores, type D1Database, type KvNamespace } from '../server/blobs.ts';
 import { refreshCpcb } from '../server/cpcb.ts';
 import { runDailyReport } from '../server/dailyReport.ts';
 import { handleAiRequest } from '../server/gateway.ts';
-import type { Env } from '../server/guard.ts';
+import { clientKey, type Env } from '../server/guard.ts';
 import type { SocketOpener } from '../server/smtp.ts';
 import { handleNotifyRequest, runAlerts } from '../server/push.ts';
 import { handleRainRequest } from '../server/rain.ts';
@@ -11,6 +11,7 @@ import { handleReportRequest, setAssets, setMailSocket } from '../server/report.
 import { handleStationRequest } from '../server/station.ts';
 import { handleCrash, handlePulse, recordServerError } from '../server/usage.ts';
 import { refreshSachet } from '../server/warnings.ts';
+import { isPageLang } from '../shared/langs.ts';
 import { withSecurityHeaders } from './headers.ts';
 
 /**
@@ -26,8 +27,19 @@ export interface Fetcher {
   fetch(request: Request): Promise<Response>;
 }
 
+/** Cloudflare's rate-limiting binding: approximate, counted per Cloudflare location, and free of storage writes. */
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface WorkerEnv {
   STORE?: KvNamespace;
+  /** The database for counts, alert subscriptions and report limits; without it they use STORE. */
+  DB?: D1Database;
+  RL_READ?: RateLimiter;
+  RL_WRITE?: RateLimiter;
+  RL_REPORT?: RateLimiter;
+  RL_AI?: RateLimiter;
   ASSETS: Fetcher;
   [key: string]: unknown;
 }
@@ -54,10 +66,13 @@ export function stringEnv(env: WorkerEnv): Env {
 const edgeCache = (): Cache | null => (typeof caches === 'undefined' ? null : caches.default);
 
 function setUp(env: WorkerEnv, socket: SocketOpener | null): void {
-  if (env.STORE) connectCloudflareStores(env.STORE);
+  if (env.STORE || env.DB) connectCloudflareStores(env.STORE ?? null, env.DB ?? null);
   setMailSocket(socket);
   setAssets(env.ASSETS);
 }
+
+/** Carries the browser's own Cache-Control through the edge cache, whose copy has a longer one. */
+const BROWSER_CACHE = 'x-browser-cache';
 
 /**
  * Responses that carry a CDN-Cache-Control header (station and rain data) are kept in the edge cache that long, so one answer serves many
@@ -67,11 +82,19 @@ async function edgeCached(keyUrl: string, ctx: WorkerContext, produce: () => Pro
   const key = new Request(keyUrl);
   const cache = edgeCache();
   const hit = await cache?.match(key);
-  if (hit) return hit;
+  if (hit) {
+    const out = new Response(hit.body, hit);
+    const browser = out.headers.get(BROWSER_CACHE);
+    if (browser) out.headers.set('cache-control', browser);
+    out.headers.delete(BROWSER_CACHE);
+    out.headers.delete('age'); // the time at the edge does not count against the browser's few minutes
+    return out;
+  }
   const response = await produce();
   const seconds = Number(/s-maxage=(\d+)/.exec(response.headers.get('cdn-cache-control') ?? '')?.[1] ?? 0);
   if (cache && response.status === 200 && seconds > 0) {
     const stored = new Response(response.clone().body, response);
+    stored.headers.set(BROWSER_CACHE, response.headers.get('cache-control') ?? 'no-store');
     stored.headers.set('cache-control', `public, max-age=${seconds}`);
     stored.headers.delete('cdn-cache-control');
     ctx.waitUntil(cache.put(key, stored));
@@ -83,6 +106,36 @@ async function edgeCached(keyUrl: string, ctx: WorkerContext, produce: () => Pro
 
 /* ---------------- Requests ---------------- */
 
+/** The one address a place is cached under: rounded coordinates, and nothing else from the query string but `extra`. Null without valid coordinates. */
+export function placeKey(url: URL, perDegree: number, extra: Record<string, string> = {}): string | null {
+  const lat = Number(url.searchParams.get('lat') || Number.NaN);
+  const lon = Number(url.searchParams.get('lon') || Number.NaN);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const snap = (value: number) => (Math.round(value * perDegree) / perDegree).toFixed(2);
+  return `${url.origin}${url.pathname}?${new URLSearchParams({ lat: snap(lat), lon: snap(lon), ...extra })}`;
+}
+
+const problem = (status: number, code: string, message: string, headers: Record<string, string> = {}) =>
+  Response.json({ error: { code, message } }, { status, headers: { 'cache-control': 'no-store', ...headers } });
+
+const API_PATHS = new Set(['/api/ai', '/api/station', '/api/rain', '/api/notify', '/api/report', '/api/pulse', '/api/crash']);
+
+/** Whether this connection has used up its minute on one API address. */
+async function overLimit(request: Request, path: string, ip: string, env: WorkerEnv): Promise<boolean> {
+  const limiter = request.method === 'GET' ? env.RL_READ : path === '/api/ai' ? env.RL_AI : path === '/api/report' ? env.RL_REPORT : env.RL_WRITE;
+  if (!limiter) return false;
+  // A limiter that fails must not take the site down with it.
+  const { success } = await limiter.limit({ key: `${path}|${clientKey(ip)}` }).catch(() => ({ success: true }));
+  return !success;
+}
+
+/** Station and rain answers: from the edge cache under the place's one address, which is also all the handler gets to see. */
+async function placeAnswer(request: Request, key: string | null, ctx: WorkerContext, answer: (asked: Request) => Promise<Response>): Promise<Response> {
+  if (request.method !== 'GET') return answer(request);
+  if (!key) return problem(400, 'bad_request', 'Provide valid lat and lon.');
+  return edgeCached(key, ctx, () => answer(new Request(key, { headers: request.headers })));
+}
+
 async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Promise<Response> {
   const vars = stringEnv(env);
   const url = new URL(request.url);
@@ -90,22 +143,25 @@ async function route(request: Request, env: WorkerEnv, ctx: WorkerContext): Prom
   const ip = request.headers.get('cf-connecting-ip') ?? '';
   const country = (request as Request & { cf?: { country?: string } }).cf?.country;
 
+  if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
+  if (!API_PATHS.has(path)) return problem(404, 'not_found', 'No such API.');
+  if (await overLimit(request, path, ip, env)) return problem(429, 'rate_limited', 'Too many requests. Please try again in a minute.', { 'retry-after': '60' });
+
   if (path === '/api/ai') return handleAiRequest(request, { env: vars, clientIp: ip });
   if (path === '/api/station') {
-    const answer = () => handleStationRequest(request, { env: vars, waitUntil: (p) => ctx.waitUntil(p) });
-    return request.method === 'GET' ? edgeCached(url.toString(), ctx, answer) : answer();
+    const answer = (asked: Request) => handleStationRequest(asked, { env: vars, waitUntil: (p) => ctx.waitUntil(p) });
+    return placeAnswer(request, placeKey(url, 100, url.searchParams.get('monitors') === '1' ? { monitors: '1' } : {}), ctx, answer);
   }
-  if (path === '/api/rain') return request.method === 'GET' ? edgeCached(url.toString(), ctx, () => handleRainRequest(request)) : handleRainRequest(request);
+  if (path === '/api/rain') {
+    const lang = url.searchParams.get('lang') ?? 'en';
+    return placeAnswer(request, placeKey(url, 4, lang !== 'en' && isPageLang(lang) ? { lang } : {}), ctx, handleRainRequest);
+  }
   if (path === '/api/notify') return handleNotifyRequest(request, { env: vars });
   if (path === '/api/report') return handleReportRequest(request, { env: vars });
-  if (path === '/api/pulse' || path === '/api/crash') {
-    if (request.method !== 'POST') return new Response('Use POST.', { status: 405, headers: { allow: 'POST' } });
-    const deps = { env: vars, ip, country };
-    return path === '/api/crash' ? handleCrash(request, deps) : handlePulse(request, deps);
-  }
-  if (path.startsWith('/api/')) return Response.json({ error: { code: 'not_found', message: 'No such API.' } }, { status: 404 });
-
-  return env.ASSETS.fetch(request);
+  // What is left: /api/pulse and /api/crash.
+  if (request.method !== 'POST') return new Response('Use POST.', { status: 405, headers: { allow: 'POST' } });
+  const deps = { env: vars, ip, country };
+  return path === '/api/crash' ? handleCrash(request, deps) : handlePulse(request, deps);
 }
 
 /* ---------------- Scheduled jobs ---------------- */
@@ -130,7 +186,9 @@ async function runJob(cron: string, env: WorkerEnv): Promise<void> {
     }
     case CRONS.alerts: {
       const summary = await runAlerts(vars);
-      console.log(`[alerts] ${summary.subscribers} subscribers, ${summary.sent} sent, ${summary.removed} removed`);
+      console.log(
+        `[alerts] ${summary.subscribers} subscribers, ${summary.sent} sent, ${summary.removed} removed, ${summary.failed} refused, ${summary.waiting} left for the next run, ${summary.placesSkipped} places not reached`,
+      );
       return;
     }
     case CRONS.daily: {

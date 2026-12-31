@@ -28,6 +28,8 @@ const REFRESH_AFTER_MS = 40 * 60_000;
  */
 const HEARTBEAT_MS = 25 * 60_000;
 const RETRY_AFTER_MS = 5 * 60_000;
+/** A download with a smaller share of the stored stations than this was caught while the table was being refilled. */
+const COMPLETE_SHARE = 0.6;
 const ROUTE_BUDGET_MS = 20_000;
 const RELAY_REGION = 'ap-south-1';
 
@@ -93,6 +95,15 @@ async function viaMumbai(relayUrl: string, apiKey: string): Promise<{ stations: 
   }
 }
 
+/**
+ * data.gov.in empties and refills its table every hour, so a download in the
+ * middle has only a few stations. While the stored copy can still be used it
+ * is the better one: readings older than three hours are dropped one by one.
+ */
+export function isPartial(stored: CpcbSnapshot | null, count: number, now: number): boolean {
+  return Boolean(stored && Array.isArray(stored.stations) && now - stored.fetchedAt < USABLE_MS && count < stored.stations.length * COMPLETE_SHARE);
+}
+
 async function runRefresh(apiKey: string, relayUrl: string | undefined): Promise<CpcbStatus> {
   const store = jsonStore(STORE);
   const started = Date.now();
@@ -118,6 +129,12 @@ async function runRefresh(apiKey: string, relayUrl: string | undefined): Promise
     const status: CpcbStatus = { at: now, ok: true, via, ...(region ? { region } : {}), count: stations.length, ms: now - started };
     const snapshot: CpcbSnapshot = { fetchedAt: now, stations };
     const [storedSnapshot, storedStatus] = await Promise.all([store.get<CpcbSnapshot>(SNAPSHOT_KEY).catch(() => null), store.get<CpcbStatus>(STATUS_KEY).catch(() => null)]);
+    if (storedSnapshot && isPartial(storedSnapshot, stations.length, now)) {
+      const partial: CpcbStatus = { at: now, ok: false, ...(region ? { region } : {}), problem: `only ${stations.length} of ${storedSnapshot.stations.length} stations; kept the previous copy` };
+      await store.set(STATUS_KEY, partial).catch(() => undefined);
+      memory = { readAt: now, snapshot: storedSnapshot, status: partial };
+      return partial;
+    }
     const writes: Promise<void>[] = [];
     if (snapshotWorthStoring(storedSnapshot, snapshot)) writes.push(store.set(SNAPSHOT_KEY, snapshot));
     if (statusWorthStoring(storedStatus, status)) writes.push(store.set(STATUS_KEY, status));
@@ -166,7 +183,7 @@ let devCache: CpcbSnapshot | null = null;
 export async function cpcbForLocalDev(apiKey: string): Promise<CpcbStation[] | null> {
   if (devCache && Date.now() - devCache.fetchedAt < 15 * 60_000) return devCache.stations;
   const stations = await withBudget(fetchCpcbStations(apiKey), 12_000);
-  if (stations?.length) devCache = { fetchedAt: Date.now(), stations };
+  if (stations?.length && !isPartial(devCache, stations.length, Date.now())) devCache = { fetchedAt: Date.now(), stations };
   return devCache?.stations ?? null;
 }
 

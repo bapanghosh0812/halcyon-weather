@@ -99,7 +99,7 @@ export function aiGatewayDev(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0] ?? '';
         const page = /^\/(?:[a-z]{2}\/)?(?:weather|aqi)(?:\/|$)|^\/[a-z]{2}$/.test(path);
-        if (!page && path !== '/page.js' && !path.startsWith('/towns/')) return next();
+        if (!page && path !== '/page.js' && !/^\/(?:towns|map)\/\w+\.json$/.test(path)) return next();
         const send = (status: number, type: string, body: string) => {
           res.statusCode = status;
           res.setHeader('content-type', type);
@@ -107,9 +107,10 @@ export function aiGatewayDev(): Plugin {
         };
         try {
           if (path === '/page.js') return send(200, 'text/javascript', "import '/src/page/main.ts';");
-          const { publishedPages, townLists } = (await server.ssrLoadModule('/server/weatherPages/pages.ts')) as typeof PagesModule;
+          const { mapPieces, publishedPages, townLists } = (await server.ssrLoadModule('/server/weatherPages/pages.ts')) as typeof PagesModule;
           if (!page) {
-            const list = townLists().get(path.slice('/towns/'.length).replace(/\.json$/, ''));
+            const name = path.replace(/^\/\w+\/|\.json$/g, '');
+            const list = (path.startsWith('/map/') ? mapPieces() : townLists()).get(name);
             return send(list ? 200 : 404, 'application/json', JSON.stringify(list ?? []));
           }
           byPath ??= new Map(publishedPages().map((p) => [p.path, p]));

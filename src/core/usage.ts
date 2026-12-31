@@ -13,9 +13,11 @@ import {
  *
  * Once a day Halcyon sends one small signal ("opened", plus where and on what
  * kind of device). Errors are sent with the message cleaned of anything
- * personal. Nothing is stored on the device for this, and both stop when the
- * person switches "Anonymous usage and crash reports" off, or when the browser
- * sends Global Privacy Control or Do Not Track.
+ * personal. The only thing kept on the device for this is the date of the last
+ * signal, so that opening the app again does not send another; it never leaves
+ * the device. Both stop when the person switches "Anonymous usage and crash
+ * reports" off, or when the browser sends Global Privacy Control or Do Not
+ * Track.
  */
 
 export interface UsageContext {
@@ -26,6 +28,7 @@ export interface UsageContext {
 }
 
 let context: UsageContext = { enabled: () => true, alertsOn: () => false, screen: () => 'unknown' };
+const PULSE_KEY = 'halcyon.pulseDay';
 let lastPulseDay = '';
 let crashesSent = 0;
 const crashSeen = new Set<string>();
@@ -76,26 +79,46 @@ const language = () => {
 
 const istDay = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(0, 10);
 
-function post(url: string, body: unknown): void {
+/** Sends and forgets; true when the server took it. Never lets counting get in the way. */
+async function post(url: string, body: unknown): Promise<boolean> {
   try {
-    void fetch(url, {
+    const response = await fetch(url, {
       method: 'POST',
       credentials: 'same-origin',
       keepalive: true,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-    }).catch(() => undefined);
+    });
+    return response.ok;
   } catch {
-    /* never let counting get in the way */
+    return false;
   }
 }
 
-/** "Halcyon was opened" (at most once a day per running copy) or "Halcyon was installed". */
+/** Whether this device's visit was already counted today. Without storage only this running copy remembers. */
+function countedToday(day: string): boolean {
+  if (day === lastPulseDay) return true;
+  try {
+    return localStorage.getItem(PULSE_KEY) === day;
+  } catch {
+    return false;
+  }
+}
+
+function rememberCounted(day: string): void {
+  try {
+    localStorage.setItem(PULSE_KEY, day);
+  } catch {
+    /* storage is off or full: remembered until the app is closed */
+  }
+}
+
+/** "Halcyon was opened" (at most once a day per device) or "Halcyon was installed". */
 export function sendPulse(kind: PulseRequest['kind'] = 'open'): void {
   if (!allowed()) return;
   const day = istDay(Date.now());
   if (kind === 'open') {
-    if (day === lastPulseDay) return;
+    if (countedToday(day)) return;
     lastPulseDay = day;
   }
   const pulse: PulseRequest = {
@@ -106,7 +129,9 @@ export function sendPulse(kind: PulseRequest['kind'] = 'open'): void {
     lang: language(),
     alerts: context.alertsOn(),
   };
-  post(PULSE_ENDPOINT, pulse);
+  void post(PULSE_ENDPOINT, pulse).then((counted) => {
+    if (counted && kind === 'open') rememberCounted(day);
+  });
 }
 
 /** Errors that are not Halcyon's to fix: browser extensions, lost connections, cancelled requests. */
@@ -144,7 +169,7 @@ export function reportCrash(error: unknown, where: CrashRequest['where'], source
     ...(frame ? { frame } : {}),
     screen: context.screen().slice(0, 20),
   };
-  post(CRASH_ENDPOINT, crash);
+  void post(CRASH_ENDPOINT, crash);
 }
 
 /** Listens for uncaught errors and unhandled promise rejections, from the very start. */

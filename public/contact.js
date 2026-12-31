@@ -35,12 +35,15 @@
     if (form.website.value) body.website = form.website.value.slice(0, 200);
     fetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' })
       .then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (data) { return { ok: response.ok, data: data }; });
+        return response.json().catch(function () { return {}; }).then(function (data) { return { ok: response.ok, status: response.status, data: data }; });
       })
       .then(function (result) {
         if (result.ok && result.data && result.data.ok) {
           form.reset();
           say('Thank you, your message reached us' + (result.data.ticket ? ' (reference ' + result.data.ticket + ')' : '') + '. We will reply by email.', true);
+        } else if (result.status === 429 && result.data && result.data.error && result.data.error.message) {
+          // A daily limit: trying again in a minute would not help, so the server's own reason is shown.
+          say(result.data.error.message + ' You can also write to support@halcyonweather.com.', false);
         } else {
           say('Your message could not be sent just now. Please try again in a minute, or write to support@halcyonweather.com.', false);
         }

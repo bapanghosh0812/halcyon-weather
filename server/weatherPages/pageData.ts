@@ -1,4 +1,5 @@
 import type { OfficialAir, StationAirReading, StationWeather } from '../../shared/station-contract.ts';
+import { alignHourly } from '../../src/core/weather/align.ts';
 import type { HourPoint } from '../../src/core/weather/derive.ts';
 import type { AirQuality } from '../../src/core/weather/model.ts';
 
@@ -76,7 +77,7 @@ const isSeries = (value: unknown, length: number): value is Series =>
 
 /** Checks Open-Meteo's answer has every series, all the same length as the timeline. */
 export function readForecast(raw: unknown): ForecastData | null {
-  const data = raw as { timezone?: unknown; hourly?: Record<string, unknown> } | null;
+  const data = raw as { timezone?: unknown; utc_offset_seconds?: unknown; hourly?: Record<string, unknown> } | null;
   const time = data?.hourly?.time;
   if (!data || typeof data.timezone !== 'string' || !Array.isArray(time) || time.length < 24 || !time.every((t) => typeof t === 'number')) return null;
   const hourly = { time: time as number[] } as ForecastData['hourly'];
@@ -85,7 +86,8 @@ export function readForecast(raw: unknown): ForecastData | null {
     if (!isSeries(series, time.length)) return null;
     hourly[key] = series;
   }
-  return { timezone: data.timezone, hourly };
+  const offset = typeof data.utc_offset_seconds === 'number' ? data.utc_offset_seconds : 0;
+  return { timezone: data.timezone, hourly: { ...alignHourly(hourly, offset), time: hourly.time } };
 }
 
 export function readAir(raw: unknown): AirData | null {

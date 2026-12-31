@@ -1,6 +1,7 @@
 import type { AlertPrefs, PushPayload } from '../shared/notify-contract.ts';
-import { appLocale, fill, inSentence, joinSentences, t } from '../src/i18n/active.ts';
+import { activeLang, appLocale, fill, inSentence, joinSentences, t } from '../src/i18n/active.ts';
 import { resolveAqi, scaleForCountry, type AqiReading, type AqiScale, type OfficialAir } from '../src/core/insights/aqi.ts';
+import { alignHourly } from '../src/core/weather/align.ts';
 import { conditionLabel } from '../src/core/weather/codes.ts';
 import type { AirQuality } from '../src/core/weather/model.ts';
 
@@ -26,6 +27,8 @@ export interface AlertState {
   briefDays: { morning?: string; evening?: string };
   /** 0 normal, 1 poor, 2 very poor or worse, as last notified. */
   airLevel: number;
+  /** Runs in a row in which the push service refused this subscriber (see push.ts). */
+  fails?: number;
 }
 
 export const emptyAlertState = (): AlertState => ({ day: '', urgentToday: 0, lastSent: {}, briefDays: {}, airLevel: 0 });
@@ -86,15 +89,42 @@ function localParts(now: number, offset: number): { day: string; hour: number } 
   return { day: local.toISOString().slice(0, 10), hour: local.getUTCHours() };
 }
 
+interface Clock {
+  time: Intl.DateTimeFormat;
+  hour: Intl.DateTimeFormat;
+}
+
+/** Making a formatter is slow and a run has 10 ms of CPU, so each is made once, when an alert first needs it. */
+const clocks = new Map<string, Clock>();
+
+function clockFor(locale: string, timeZone: string): Clock {
+  const id = `${locale}|${timeZone}`;
+  const known = clocks.get(id);
+  if (known) return known;
+  const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone });
+  const short = new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone });
+  // "6 PM" reads as a time; a bare "18" does not, so 24-hour languages get "18:00".
+  const cycle = short.resolvedOptions().hourCycle;
+  const hour = cycle === 'h23' || cycle === 'h24' ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone }) : short;
+  const made = { time, hour };
+  if (clocks.size > 500) clocks.clear();
+  clocks.set(id, made);
+  return made;
+}
+
 /** Clock times in the subscriber's language, with the 12- or 24-hour clock it uses. */
 function clock(timeZone: string) {
   const locale = appLocale();
-  const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone });
-  const hour = new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone });
-  return { time: (t: number) => time.format(t * 1000), hour: (t: number) => hour.format(t * 1000) };
+  return { time: (t: number) => clockFor(locale, timeZone).time.format(t * 1000), hour: (t: number) => clockFor(locale, timeZone).hour.format(t * 1000) };
 }
 
-const temp = (c: number, unit: 'c' | 'f') => `${Math.round(unit === 'f' ? c * 1.8 + 32 : c)}°`;
+const RIGHT_TO_LEFT = new Set(['ar', 'fa', 'ur']);
+
+/** "-3°", kept together left to right inside right-to-left text, where the sign and the degree would change sides. */
+function temp(c: number, unit: 'c' | 'f'): string {
+  const text = `${Math.round(unit === 'f' ? c * 1.8 + 32 : c)}°`;
+  return RIGHT_TO_LEFT.has(activeLang()) ? `\u2066${text}\u2069` : text;
+}
 const speed = (kmh: number, unit: 'c' | 'f') => (unit === 'f' ? `${Math.round(kmh / 1.609)} ${t().units.mph}` : `${Math.round(kmh)} ${t().units.kmh}`);
 
 /** The push words of the active language (the subscriber's, see dictionaries.ts). */
@@ -265,13 +295,17 @@ export function planAlerts(input: PlanInput): { notifications: PlannedAlert[]; s
   // Briefs: the two scheduled moments of the day.
   if (prefs.briefs && hour === 7 && state.briefDays.morning !== day) {
     const brief = briefFor('morning', input, aqi, fmt);
-    if (brief) notifications.push(brief);
-    state.briefDays.morning = day;
+    if (brief) {
+      notifications.push(brief);
+      state.briefDays.morning = day;
+    }
   }
   if (prefs.briefs && hour === 18 && state.briefDays.evening !== day) {
     const brief = briefFor('evening', input, aqi, fmt);
-    if (brief) notifications.push(brief);
-    state.briefDays.evening = day;
+    if (brief) {
+      notifications.push(brief);
+      state.briefDays.evening = day;
+    }
   }
 
   // Urgent alerts: at most one per run, most important first.
@@ -297,6 +331,35 @@ export function planAlerts(input: PlanInput): { notifications: PlannedAlert[]; s
   return { notifications, state };
 }
 
+/** The planner's new state without the alerts that were not delivered, so the next run plans them again. */
+export function withoutUndelivered(before: AlertState, after: AlertState, missed: readonly AlertKind[]): AlertState {
+  if (!missed.length) return after;
+  const state: AlertState = { ...after, lastSent: { ...after.lastSent }, briefDays: { ...after.briefDays } };
+  for (const kind of missed) {
+    const last = before.lastSent[kind];
+    if (last === undefined) delete state.lastSent[kind];
+    else state.lastSent[kind] = last;
+    if (kind === 'morning' || kind === 'evening') {
+      const brief = before.briefDays[kind];
+      if (brief === undefined) delete state.briefDays[kind];
+      else state.briefDays[kind] = brief;
+    } else {
+      // At most one urgent alert is planned per run.
+      state.urgentToday = Math.max(0, after.urgentToday - 1);
+      if (kind === 'air') state.airLevel = before.airLevel;
+    }
+  }
+  return state;
+}
+
+/** False when nothing but the date moved on: the planner starts a new day's count by itself, so that needs no write. */
+export function stateChanged(before: AlertState | undefined, after: AlertState): boolean {
+  if (!before) return true;
+  const { day: _before, urgentToday: _was, ...old } = before;
+  const { day: _after, urgentToday: _is, ...next } = after;
+  return JSON.stringify(old) !== JSON.stringify(next);
+}
+
 /* ---------------- Data ---------------- */
 
 async function getJson(url: string, timeoutMs: number): Promise<unknown> {
@@ -316,10 +379,28 @@ type Series = (number | null)[];
 const series = (v: unknown): Series => (Array.isArray(v) ? v.map((x) => (typeof x === 'number' && Number.isFinite(x) ? x : null)) : []);
 const times = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : []);
 
-/** Forecast and air quality for one location, as the planner needs them. */
-export async function loadAlertData(latitude: number, longitude: number, official: OfficialAir | null): Promise<AlertData | null> {
-  const lat = latitude.toFixed(2);
-  const lon = longitude.toFixed(2);
+export interface AlertSpot {
+  latitude: number;
+  longitude: number;
+  /** The nearest official monitor's reading, where there is one. */
+  official: OfficialAir | null;
+}
+
+/** Places per request to Open-Meteo, which answers many at once. */
+export const PLACES_PER_CALL = 50;
+
+type Block = Record<string, Record<string, unknown>>;
+
+/** One answer per place, in order; Open-Meteo sends a single place without the list around it. */
+const answers = (json: unknown, count: number): (Block | null)[] => {
+  const list = Array.isArray(json) ? json : [json];
+  return Array.from({ length: count }, (_, i) => (list.length === count ? ((list[i] as Block | null | undefined) ?? null) : null));
+};
+
+/** Forecast and air quality for up to PLACES_PER_CALL places with two requests; null where the forecast is missing. */
+export async function loadAlertData(spots: AlertSpot[]): Promise<(AlertData | null)[]> {
+  const lat = spots.map((s) => s.latitude.toFixed(2)).join(',');
+  const lon = spots.map((s) => s.longitude.toFixed(2)).join(',');
   const forecastUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     '&current=temperature_2m,precipitation,weather_code' +
@@ -332,7 +413,12 @@ export async function loadAlertData(latitude: number, longitude: number, officia
     '&current=us_aqi,european_aqi&hourly=us_aqi,pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide' +
     '&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=1';
 
-  const [f, a] = (await Promise.all([getJson(forecastUrl, 8000), getJson(airUrl, 8000)])) as [Record<string, Record<string, unknown>> | null, Record<string, Record<string, unknown>> | null];
+  const [forecasts, airs] = await Promise.all([getJson(forecastUrl, 10_000), getJson(airUrl, 10_000)]);
+  const air = answers(airs, spots.length);
+  return answers(forecasts, spots.length).map((forecast, i) => readAlertData(forecast, air[i] ?? null, spots[i]?.official ?? null));
+}
+
+function readAlertData(f: Block | null, a: Block | null, official: OfficialAir | null): AlertData | null {
   if (!f?.current || !f.hourly || !f.daily) return null;
 
   let air: AirQuality | null = null;
@@ -352,19 +438,26 @@ export async function loadAlertData(latitude: number, longitude: number, officia
 
   const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
   const root = f as unknown as Record<string, unknown>;
+  const utcOffsetSeconds = num(root.utc_offset_seconds);
+  const raw = f.hourly;
+  // Open-Meteo files an hour's rain under its end; aligned, "from 5" means the hour from 5 to 6.
+  const hourly = alignHourly(
+    Object.fromEntries(['temperature_2m', 'apparent_temperature', 'precipitation_probability', 'precipitation', 'weather_code', 'wind_gusts_10m'].map((key) => [key, series(raw[key])])),
+    utcOffsetSeconds,
+  );
   return {
     timezone: typeof root.timezone === 'string' ? root.timezone : 'UTC',
-    utcOffsetSeconds: num(root.utc_offset_seconds),
+    utcOffsetSeconds,
     current: { temperature: num(f.current.temperature_2m), precipitation: num(f.current.precipitation), weatherCode: num(f.current.weather_code) },
     minutely: { time: times(f.minutely_15?.time), precipitation: series(f.minutely_15?.precipitation) },
     hourly: {
-      time: times(f.hourly.time),
-      temperature: series(f.hourly.temperature_2m),
-      apparent: series(f.hourly.apparent_temperature),
-      precipProbability: series(f.hourly.precipitation_probability),
-      precipitation: series(f.hourly.precipitation),
-      weatherCode: series(f.hourly.weather_code),
-      gusts: series(f.hourly.wind_gusts_10m),
+      time: times(raw.time),
+      temperature: hourly.temperature_2m ?? [],
+      apparent: hourly.apparent_temperature ?? [],
+      precipProbability: hourly.precipitation_probability ?? [],
+      precipitation: hourly.precipitation ?? [],
+      weatherCode: hourly.weather_code ?? [],
+      gusts: hourly.wind_gusts_10m ?? [],
     },
     daily: {
       time: times(f.daily.time),

@@ -97,12 +97,17 @@ Deno.serve(async (request: Request) => {
   const started = Date.now();
   try {
     const first = await fetchPage(key, 0);
-    const firstRecords = Array.isArray(first.records) ? first.records : [];
+    const recordsOf = (page: Page): unknown[] => {
+      // Without one page a station can lose its worst pollutant and look cleaner than it is.
+      if (!Array.isArray(page.records)) throw new Error('data.gov.in left out a page');
+      return page.records;
+    };
+    const firstRecords = recordsOf(first);
     const total = Number(first.total) || firstRecords.length;
     const pages = Math.min(MAX_PAGES, Math.ceil(total / PAGE_SIZE));
     const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => fetchPage(key, i + 1)));
     // Compact rows: [station, last_update, latitude, longitude, pollutant_id, avg_value].
-    const rows = [firstRecords, ...rest.map((p) => (Array.isArray(p.records) ? p.records : []))].flat().map((record) => {
+    const rows = [firstRecords, ...rest.map(recordsOf)].flat().map((record) => {
       const r = (record ?? {}) as Record<string, unknown>;
       return [cell(r.station), cell(r.last_update), cell(r.latitude), cell(r.longitude), cell(r.pollutant_id), cell(r.avg_value)];
     });

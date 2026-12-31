@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMemoryStores } from './blobs.ts';
 import { recordsFromRows } from './cpcb-core.ts';
-import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, lastCpcbProblem, nearbyCpcb, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
+import { cpcbNeedsRefresh, describeCpcb, fetchCpcbStations, isPartial, lastCpcbProblem, nearbyCpcb, nearestCpcb, parseIst, readCpcb, refreshCpcb, relayToken, resetCpcbCache, snapshotWorthStoring, stationLabel, stationsFromRecords, statusWorthStoring } from './cpcb.ts';
 import { handleStationRequest } from './station.ts';
 
 // Shape of the data.gov.in "Real time Air Quality Index" records (values are sub-indices).
@@ -62,6 +62,14 @@ describe('CPCB real-time network', () => {
     expect(nearest?.distanceKm).toBeCloseTo(2.4, 0);
     expect(nearestCpcb(28.6, 77.2, stations, now)).toBeNull();
   });
+
+  it('compares monitors by their exact distance, not the rounded one shown', () => {
+    const at = 1_800_000_000;
+    const monitor = (name: string, latitude: number) => ({ name, latitude, longitude: 77.2, updatedAt: at - 600, aqi: 100, dominant: 'PM10' });
+    // 2.04 and 1.96 km away: both read "2 km".
+    const nearest = nearestCpcb(28.6, 77.2, [monitor('Farther', 28.61835), monitor('Closer', 28.61763)], at);
+    expect(nearest).toMatchObject({ name: 'Closer', distanceKm: 2 });
+  });
 });
 
 describe('network download', () => {
@@ -82,6 +90,19 @@ describe('network download', () => {
     expect(urls).toHaveLength(3);
     expect(new URL(urls[0] as string).searchParams.get('fields')).toBe('station,last_update,latitude,longitude,pollutant_id,avg_value');
     expect(stations?.map((s) => s.aqi).sort()).toEqual([120, 60]);
+  });
+
+  it('fails as a whole when a page is missing, because a station could look cleaner than it is', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const offset = Number(new URL(url).searchParams.get('offset'));
+        if (offset === 1000) return Response.json({ total: 2500 });
+        return Response.json({ total: 2500, records: ['PM2.5', 'PM10', 'NO2'].map((p) => row(PCBL, p, '60')) });
+      }),
+    );
+    expect(await fetchCpcbStations('key')).toBeNull();
+    expect(lastCpcbProblem()).toBe('data.gov.in left out a page');
   });
 
   it('reports failure when the service is down', async () => {
@@ -160,6 +181,25 @@ describe('shared snapshot and the Mumbai relay', () => {
     const direct = await refreshCpcb('key');
     expect(direct.problem).toContain('set CPCB_RELAY_URL');
     expect(describeCpcb(false, null)).toBe('off: CPCB_API_KEY is not set');
+  });
+
+  it('keeps the full network when a download is caught half empty', async () => {
+    const network = (count: number) =>
+      Array.from({ length: count }, (_, i) => ['PM2.5', 'PM10', 'NO2'].map((p) => row(`Station ${i}, City - PCB`, p, '110', String(20 + i / 100), '78', fresh()))).flat();
+    let count = 540;
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ok: true, rows: asRelayRows(network(count)) })));
+    expect(await refreshCpcb('key', { relayUrl: RELAY })).toMatchObject({ ok: true, count: 540 });
+    count = 17;
+    resetCpcbCache();
+    expect(await refreshCpcb('key', { relayUrl: RELAY })).toMatchObject({ ok: false, problem: 'only 17 of 540 stations; kept the previous copy' });
+    expect((await readCpcb()).snapshot?.stations).toHaveLength(540);
+    resetCpcbCache();
+    expect((await readCpcb()).snapshot?.stations).toHaveLength(540);
+    // A network that really shrank a little is accepted, and so is any download once the copy is too old to use.
+    count = 400;
+    expect(await refreshCpcb('key', { relayUrl: RELAY })).toMatchObject({ ok: true, count: 400 });
+    expect(isPartial({ fetchedAt: 0, stations: stationsFromRecords(network(10)) }, 1, 4 * 3600_000)).toBe(false);
+    expect(isPartial(null, 1, 0)).toBe(false);
   });
 
   it('writes the snapshot and status only when they changed or the stored copy is getting old', () => {

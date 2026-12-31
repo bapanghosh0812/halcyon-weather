@@ -131,6 +131,21 @@ export async function vapidAuthorization(endpoint: string, vapid: VapidKeys, now
   return `vapid t=${header}.${claims}.${base64UrlEncode(signature)}, k=${vapid.publicKey}`;
 }
 
+const TOKEN_REUSE_S = 3600;
+const tokens = new Map<string, { until: number; header: string }>();
+
+/** One signed header per push service, used for an hour (it is valid for twelve): signing is the slowest part of a push. */
+async function reusedAuthorization(endpoint: string, vapid: VapidKeys): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const id = `${new URL(endpoint).origin}|${vapid.publicKey}|${vapid.subject}`;
+  const known = tokens.get(id);
+  if (known && known.until > now) return known.header;
+  const header = await vapidAuthorization(endpoint, vapid, now);
+  if (tokens.size > 100) tokens.clear();
+  tokens.set(id, { until: now + TOKEN_REUSE_S, header });
+  return header;
+}
+
 /** Sends one message; answers the push service's HTTP status (201 means accepted, 404 or 410 means the subscription is gone). */
 export async function sendWebPush(target: PushTarget, payload: string, options: PushOptions, vapid: VapidKeys): Promise<number> {
   const body = await encryptPayload(payload, target);
@@ -139,7 +154,7 @@ export async function sendWebPush(target: PushTarget, payload: string, options: 
     'content-type': 'application/octet-stream',
     ttl: String(Math.max(0, Math.round(options.ttl))),
     urgency: options.urgency,
-    authorization: await vapidAuthorization(target.endpoint, vapid),
+    authorization: await reusedAuthorization(target.endpoint, vapid),
   };
   if (options.topic) headers['topic'] = options.topic.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
   const controller = new AbortController();

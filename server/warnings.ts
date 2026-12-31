@@ -10,11 +10,12 @@ import { relayToken } from './cpcb-core.ts';
  *   large (about half a megabyte each), so a scheduled job keeps a compact
  *   index (alerts with thinned polygons) and each request only tests a point.
  *   SACHET is hosted by NIC, which may refuse foreign servers; when
- *   SACHET_RELAY_URL is set the download goes through the Mumbai relay.
+ *   CPCB_RELAY_URL is set the download goes through the Mumbai relay.
  * - United States: the National Weather Service answers point queries directly.
  *
- * Every text is cleaned and capped before it leaves this module, and any
- * failure means "no official warnings", never an error for the visitor.
+ * Every text is cleaned and capped before it leaves this module. A failure is
+ * never an error for the visitor, but it is told apart from "no warnings", so
+ * that a gap is not cached as if all were quiet.
  */
 
 const SACHET = 'https://sachet.ndma.gov.in';
@@ -26,6 +27,8 @@ const USER_AGENT = 'HalcyonWeather/2.0 (+https://halcyonweather.com; support@hal
 
 const MAX_FEED_IDS = 250;
 const MAX_NEW_PER_RUN = 60;
+/** Straight from SACHET each alert costs two requests (text and shape), and the Free plan allows 50 per run. */
+const MAX_NEW_DIRECT = 20;
 const MAX_RING_POINTS = 240;
 const STORE_KEY = 'sachet-index';
 /** The job runs every 10 minutes but stores an unchanged index only every 20, so this allows for one skipped write. */
@@ -33,6 +36,8 @@ const STALE_MS = 30 * 60_000;
 /** An index with no news is stored again only once the stored copy is this old (KV allows 1,000 writes a day). */
 const HEARTBEAT_MS = 15 * 60_000;
 const MEMORY_MS = 60_000;
+/** Visitors' requests start a refresh at most this often per instance. */
+const VISITOR_REFRESH_MS = 5 * 60_000;
 
 export interface CompactAlert extends Omit<OfficialWarning, 'source'> {
   /** CAP identifiers this alert replaces or cancels. */
@@ -280,7 +285,7 @@ export async function buildSachetIndex(previous: SachetIndex | null, fetchSachet
   const ids = feedIdentifiers(feed);
   const listed = new Set(ids);
   const seen = new Set((previous?.seen ?? []).filter((id) => listed.has(id)));
-  const fresh = ids.filter((id) => !seen.has(id)).slice(0, MAX_NEW_PER_RUN);
+  const fresh = ids.filter((id) => !seen.has(id)).slice(0, via === 'direct' ? MAX_NEW_DIRECT : MAX_NEW_PER_RUN);
 
   const caps = fresh.length ? await fetchSachet(fresh.map((id) => `${CAP_PATH}${id}`)) : {};
   // Every new alert listed but none downloadable: the site is refusing this network, not quiet.
@@ -310,8 +315,9 @@ export async function buildSachetIndex(previous: SachetIndex | null, fetchSachet
     if (rings.length) added.push({ ...cap.alert, rings, bbox: boundsOf(rings) });
   }
 
-  // Updates and cancellations retire the alerts they reference.
-  const retired = new Set([...parsed.values()].flatMap((cap) => cap.alert.references));
+  // Cancellations retire the alerts they reference, and so do updates that made it into the index:
+  // while an update's shape is missing, the alert it replaces is still the best warning there is.
+  const retired = new Set([...added.flatMap((alert) => alert.references), ...[...parsed.values()].filter((cap) => cap.msgType === 'Cancel').flatMap((cap) => cap.alert.references)]);
   const alerts = [...added, ...keep(previous?.alerts ?? [])].filter((a, i, all) => !retired.has(a.id) && all.findIndex((b) => b.id === a.id) === i).slice(0, MAX_FEED_IDS);
   return { updatedAt: nowMs, via, alerts, seen: [...seen], problem: null };
 }
@@ -363,6 +369,23 @@ export function refreshSachet({
   return refreshing;
 }
 
+let visitorRefreshAt = 0;
+
+/** A refresh started by a visitor's request because the stored index is old; null when one was started lately. */
+export function refreshSachetForVisitor(relay: { relayUrl?: string | undefined; relayKey?: string | undefined }, nowMs = Date.now()): Promise<SachetIndex> | null {
+  if (nowMs - visitorRefreshAt < VISITOR_REFRESH_MS) return null;
+  visitorRefreshAt = nowMs;
+  // The relay thins the shapes, which spares this request most of the work.
+  return refreshSachet({ ...relay, relayFirst: true });
+}
+
+/** Test hook. */
+export function resetSachetCache(): void {
+  memory = null;
+  refreshing = null;
+  visitorRefreshAt = 0;
+}
+
 /* ---------------- United States ---------------- */
 
 /** Rough boxes around the 50 states, Puerto Rico and the US Pacific territories. */
@@ -382,14 +405,16 @@ interface NwsFeature {
 
 const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
-/** Active NWS alerts at a point. */
-export async function nwsWarnings(lat: number, lon: number, nowSec = Date.now() / 1000): Promise<OfficialWarning[]> {
+/** Active NWS alerts at a point; null when the service could not be asked. */
+export async function nwsWarnings(lat: number, lon: number, nowSec = Date.now() / 1000): Promise<OfficialWarning[] | null> {
   try {
     const response = await fetch(`${NWS}?point=${lat.toFixed(4)},${lon.toFixed(4)}&status=actual`, {
       headers: { 'user-agent': USER_AGENT, accept: 'application/geo+json' },
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) return [];
+    // The boxes above reach into Canada and Mexico, where the service answers that it has no such point.
+    if (response.status === 400 || response.status === 404) return [];
+    if (!response.ok) return null;
     const body = (await response.json()) as { features?: NwsFeature[] };
     const out: OfficialWarning[] = [];
     for (const feature of (body.features ?? []).slice(0, 40)) {
@@ -414,7 +439,7 @@ export async function nwsWarnings(lat: number, lon: number, nowSec = Date.now() 
     }
     return out;
   } catch {
-    return [];
+    return null;
   }
 }
 

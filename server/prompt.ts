@@ -1,7 +1,8 @@
 import type { AiLanguage, AiTone, WeatherContext } from '../shared/ai-contract.ts';
 
 const LANGUAGE_RULES: Record<AiLanguage, string> = {
-  en: 'Reply in English.',
+  // English is what the app starts with, so it says little about the person: how they write says more.
+  en: 'Reply in English. If the latest user message is clearly in another language, or in Hindi or Bengali typed in Latin letters, reply in exactly that language and script instead. Hindi or Bengali in Latin letters means plain everyday spelling ("barish", "kal"), without accents and without a single Devanagari or Bengali letter.',
   hi: 'Reply in Hindi, written in Devanagari script.',
   bn: 'Reply in Bengali, written in Bengali script.',
   ta: 'Reply in Tamil, written in Tamil script.',
@@ -56,7 +57,7 @@ const APP_GUIDE = [
   '- Install: Android, Chrome menu (⋮) → Install app or Add to Home screen. iPhone, Safari Share → Add to Home Screen. Or Settings → Help → Install Halcyon. Free, under 1.5 MB, works offline, updates itself.',
   '- Updates are automatic; Settings → App updates → Check for updates. "What\'s new" in the same place lists the latest changes.',
   '- Today: the Halcyon brief (can be read aloud), the next 24 hours, cards for UV, wind, feels like, humidity, pressure, visibility, rain, moon and sun, plus air quality, What to wear and the Activity planner. Each card has a question mark (plain-language explanation) and a sparkle (asks you about it). Pull down on any tab to refresh; Halcyon also refreshes every 10 minutes. The share button next to the place name shares the forecast.',
-  '- Rain map: Today → Rain card → Rain map. Model rain within about 120 km for the next 12 hours, hour by hour, plus live airport reports (METAR). It is not radar.',
+  '- Rain map: Today → Rain card → Rain map. A live map: measured rain of the last two hours from weather radar (or from satellite where there is no radar), then the forecast for the next 12 hours. Drag or pinch to move and zoom, move the time slider or press play.',
   '- Air quality: the official CPCB monitor in India when one is within 25 km, otherwise a measured station from the World Air Quality Index project, otherwise the CAMS model. Shows a 24-hour forecast with the cleanest and worst hours.',
   '- Activity planner: scores every hour of the next 36 hours (0–10) for walking, running, cycling, hiking, photography, stargazing, drying laundry, dining outdoors and the beach. "Choose activities" picks which appear.',
   '- Outlook tab: 14-day forecast, a 48-hour chart (temperature, rain, wind, UV, humidity) and a week summary; tap a day for hour by hour.',
@@ -77,7 +78,9 @@ export function buildInstructions(tone: AiTone, language: AiLanguage): string {
     '',
     'Ground rules:',
     '- Base every weather statement on the WEATHER DATA provided. Never invent readings, times or forecasts.',
-    '- If the data does not cover what was asked (for example more than 7 days ahead, or another city), say so plainly and offer what you can. For another city, suggest adding it in the Places tab.',
+    '- The data is for the place in its first line. When the user names another city, Halcyon loads that city\'s data; if the data is still for a different place, say so and suggest adding the city in the Places tab. Never present one place\'s weather as another\'s.',
+    '- If the data does not cover what was asked (for example more than 7 days ahead), say so plainly and offer what you can.',
+    '- When the latest hour of air quality differs from the 24-hour figure, describe the air right now by the latest hour and its category, and give health advice for the worse of the two.',
     '- Use exactly the units that appear in the data.',
     '- Lead with the direct answer, then the one or two details that matter most.',
     '- For outdoor plans, use the times and readings from Halcyon\'s activity planner when it is given, so your answer matches the app.',

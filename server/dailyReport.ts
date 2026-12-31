@@ -1,15 +1,16 @@
-import { jsonStore, type JsonStore } from './blobs.ts';
+import { COPIED_KEY, jsonStore, oldKvStore, type JsonStore } from './blobs.ts';
 import type { Env } from './guard.ts';
 import { PUSH_STORE } from './push.ts';
-import { siteLogo, siteUrl, smtpConfig, smtpMailer, type Mailer, type SmtpConfig } from './report.ts';
+import { PER_SITE_PER_DAY, REPORT_STORE, siteLogo, siteUrl, smtpConfig, smtpMailer, type Mailer, type SmtpConfig } from './report.ts';
 import { LOGO_CID, escapeHtml, logoSource, shell } from './reportEmails.ts';
 import { USAGE_STORE, istDay, type CrashRecord } from './usage.ts';
 
 /**
  * The owner's morning email: yesterday's anonymous visitors, installs, alert
- * devices, reports and crashes, compared with the day before. Afterwards the
- * day's salt is deleted, which makes that day's visitor hashes impossible to
- * link to anyone, and old raw keys are cleared away.
+ * devices, reports and crashes, compared with the day before. As soon as the
+ * day is counted, and before the email, its salts are deleted, which makes
+ * that day's hashes impossible to link to anyone; afterwards entries past
+ * their time are cleared away.
  */
 
 export interface CrashSummary extends CrashRecord {
@@ -35,9 +36,12 @@ export interface DaySummary {
 }
 
 const DAY_MS = 86_400_000;
-const VISIT_KEEP_DAYS = 8;
-const CRASH_KEEP_DAYS = 30;
-const MAX_DELETES = 4000;
+/** For entries without an expiry of their own (days). */
+const OLD_KEYS_KEEP = { visit: 3, crash: 30, limit: 2 };
+/** Workers KV allows 1,000 deletes a day; what is left over goes the next morning. */
+const MAX_DELETES = 500;
+/** The Workers KV copy of the alert subscriptions stays this long after the move to the database, in case a release has to be undone. */
+const KV_COPY_KEEP_MS = 7 * DAY_MS;
 
 const bump = (record: Record<string, number>, key: string) => {
   record[key] = (record[key] ?? 0) + 1;
@@ -65,11 +69,12 @@ export async function summariseDay(day: string, store: JsonStore, extra: { alert
     crashes: [],
   };
 
-  // v/<day>/<hash>/<surface>_<platform>_<country>_<lang>_<alerts>_<version>
+  // v/<day>/<hash>, with <surface>_<platform>_<country>_<lang>_<alerts>_<version> as its value (once the last part of the key).
   const seen = new Set<string>();
-  for (const key of await store.list(`v/${day}/`)) {
-    const [, , hash, facts] = key.split('/');
-    if (!hash || !facts || seen.has(hash)) continue;
+  for (const [key, value] of await store.entries<unknown>(`v/${day}/`)) {
+    const [, , hash, inKey] = key.split('/');
+    const facts = inKey ?? value;
+    if (!hash || typeof facts !== 'string' || seen.has(hash)) continue;
     const [surface, platform, country, lang, alerts, version] = facts.split('_');
     if (!surface || !platform || !country || !lang || !version) continue;
     seen.add(hash);
@@ -83,12 +88,7 @@ export async function summariseDay(day: string, store: JsonStore, extra: { alert
   }
   summary.installs = new Set((await store.list(`i/${day}/`)).map((key) => key.split('/')[2])).size;
 
-  const crashKeys = await store.list(`x/${day}/`);
-  const crashes: CrashSummary[] = [];
-  await inBatches(crashKeys, 20, async (key) => {
-    const record = await store.get<CrashRecord>(key);
-    if (record) crashes.push({ ...record, id: key.split('/')[2] ?? key });
-  });
+  const crashes: CrashSummary[] = (await store.entries<CrashRecord>(`x/${day}/`)).map(([key, record]) => ({ ...record, id: key.split('/')[2] ?? key }));
   crashes.sort((a, b) => b.n - a.n);
   summary.crashEvents = crashes.reduce((total, c) => total + c.n, 0);
   summary.crashes = crashes.slice(0, 8);
@@ -238,11 +238,30 @@ export interface DailyDeps {
 const olderThan = (keyDay: string | undefined, day: string, days: number) =>
   Boolean(keyDay) && Date.parse(`${keyDay}T00:00:00Z`) < Date.parse(`${day}T00:00:00Z`) - days * DAY_MS;
 
+/** Deletes the salts of finished days: their hashes can then never be linked to anyone. */
+async function forgetSalts(stores: JsonStore[], today: string): Promise<void> {
+  for (const store of stores) await store.delete((await store.list('salt/')).filter((key) => olderThan(key.split('/')[1], today, 0)));
+}
+
+/** Entries written before they carried an expiry of their own, or left in Workers KV after the move to the database. */
+async function clearOldKeys(usage: JsonStore, reports: JsonStore, push: JsonStore | null, today: string): Promise<void> {
+  const old: [JsonStore, string][] = [];
+  const collect = async (store: JsonStore, prefix: string, days: number) => {
+    for (const key of await store.list(prefix)) if (olderThan(key.split('/')[1], today, days)) old.push([store, key]);
+  };
+  await collect(usage, 'v/', OLD_KEYS_KEEP.visit);
+  await collect(usage, 'i/', OLD_KEYS_KEEP.visit);
+  await collect(usage, 'x/', OLD_KEYS_KEEP.crash);
+  await collect(reports, 'limit/', OLD_KEYS_KEEP.limit);
+  if (push) for (const key of await push.list('sub/')) old.push([push, key]);
+  await inBatches(old.slice(0, MAX_DELETES), 25, ([store, key]) => store.delete(key));
+}
+
 export async function runDailyReport({
   env,
   store = jsonStore(USAGE_STORE),
   pushStore = jsonStore(PUSH_STORE),
-  reportStore = jsonStore('halcyon-reports'),
+  reportStore = jsonStore(REPORT_STORE),
   mailer = smtpMailer,
   logo = siteLogo,
   now = Date.now(),
@@ -256,11 +275,19 @@ export async function runDailyReport({
       .list('sub/')
       .then((keys) => keys.length)
       .catch(() => 0),
-    reportStore.get<number>(`limit/${new Date(now - DAY_MS).toISOString().slice(0, 10)}/all`).catch(() => null),
+    reportStore.get<number>(`limit/${day}/all`).catch(() => null),
   ]);
-  const summary = await summariseDay(day, store, { alertDevices, reports: reports ?? 0 });
-  const previous = await store.get<DaySummary>(`sum/${previousDay}`).catch(() => null);
+  const oldUsage = oldKvStore(USAGE_STORE);
+  const oldReports = oldKvStore(REPORT_STORE);
+  // Reports past the daily limit are counted too, but never sent.
+  const summary = await summariseDay(day, store, { alertDevices, reports: Math.min(reports ?? 0, PER_SITE_PER_DAY) });
+  const previous = await store
+    .get<DaySummary>(`sum/${previousDay}`)
+    .then((found) => found ?? oldUsage?.get<DaySummary>(`sum/${previousDay}`) ?? null)
+    .catch(() => null);
   await store.set(`sum/${day}`, summary);
+  // Before the email, so a mail server that does not answer cannot keep them alive.
+  await forgetSalts([store, reportStore, ...(oldUsage ? [oldUsage] : [])], today);
 
   let emailed = false;
   const smtp = smtpConfig(env);
@@ -280,13 +307,11 @@ export async function runDailyReport({
     }
   }
 
-  // Forget the salts of finished days: their visitor hashes can then never be linked to anyone.
-  const deletions: string[] = [];
-  for (const key of await store.list('salt/')) if (key.split('/')[1] !== today) deletions.push(key);
-  for (const key of await store.list('v/')) if (olderThan(key.split('/')[1], today, VISIT_KEEP_DAYS)) deletions.push(key);
-  for (const key of await store.list('i/')) if (olderThan(key.split('/')[1], today, VISIT_KEEP_DAYS)) deletions.push(key);
-  for (const key of await store.list('x/')) if (olderThan(key.split('/')[1], today, CRASH_KEEP_DAYS)) deletions.push(key);
-  await inBatches(deletions.slice(0, MAX_DELETES), 25, (key) => store.delete(key));
+  await store.purge();
+  await reportStore.purge();
+  const copiedAt = await pushStore.get<number>(COPIED_KEY);
+  const oldPush = copiedAt !== null && now - copiedAt > KV_COPY_KEEP_MS ? oldKvStore(PUSH_STORE) : null;
+  await clearOldKeys(oldUsage ?? store, oldReports ?? reportStore, oldPush, today);
 
   return { summary, emailed };
 }

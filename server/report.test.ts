@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReportRequest } from '../shared/report-contract.ts';
-import { jsonStore, resetMemoryStores } from './blobs.ts';
-import { handleReportRequest, makeTicket, smtpConfig, type Mailer, type OutgoingMail } from './report.ts';
+import { connectCloudflareStores, jsonStore, resetMemoryStores } from './blobs.ts';
+import { fakeD1, fakeKv } from './fakes.ts';
+import { canonicalAddress, handleReportRequest, makeTicket, PER_SITE_PER_DAY, REPORT_STORE, smtpConfig, type Mailer, type OutgoingMail } from './report.ts';
 import { confirmationEmail, displayName, escapeHtml, teamEmail } from './reportEmails.ts';
 
 const ORIGIN = 'https://halcyon.example';
@@ -209,6 +210,70 @@ describe('report endpoint', () => {
     expect(fourth.status).toBe(429);
     expect(mailer.sent).toHaveLength(6);
     expect((await run(request({ ...valid, email: 'someone@example.com' }), mailer)).status).toBe(200);
+  });
+});
+
+describe('report limits', () => {
+  afterEach(() => resetMemoryStores());
+  const send = (mailer: FakeMailer, email: string, now = NOW) => handleReportRequest(request({ ...valid, email }), { env: ENV, mailer: mailer.factory, logo: noLogo, now });
+  const accepted = (responses: Response[]) => responses.filter((r) => r.status === 200).length;
+
+  it.each([
+    ['Workers KV', () => connectCloudflareStores(fakeKv())],
+    ['D1', () => connectCloudflareStores(null, fakeD1())],
+  ])('hold when 100 reports arrive at once (%s)', async (_where, connect) => {
+    connect();
+    const mailer = fakeMailer();
+    expect(accepted(await Promise.all(Array.from({ length: 100 }, () => send(mailer, 'victim@example.com'))))).toBe(3);
+    expect(mailer.sent.filter((m) => m.to.address === 'victim@example.com')).toHaveLength(3);
+  });
+
+  it('treat every spelling of one mailbox as one address', async () => {
+    expect(canonicalAddress('Vic.Tim+7@GoogleMail.com')).toBe('victim@gmail.com');
+    expect(canonicalAddress('first.last+x+y@example.com')).toBe('first.last@example.com');
+    expect(canonicalAddress('+tag@example.com')).toBe('+tag@example.com');
+    const mailer = fakeMailer();
+    const responses: Response[] = [];
+    for (let i = 0; i < 20; i++) responses.push(await send(mailer, `victim+${i}@gmail.com`));
+    expect(accepted(responses)).toBe(3);
+  });
+
+  it('send nothing when the count cannot be saved', async () => {
+    connectCloudflareStores({
+      ...fakeKv(),
+      put: async () => {
+        throw new Error('KV put() limit exceeded for the day.');
+      },
+    });
+    const mailer = fakeMailer();
+    expect((await send(mailer, 'someone@example.com')).status).toBe(502);
+    expect(mailer.sent).toHaveLength(0);
+  });
+
+  it('do not let one address use up the whole site’s share', async () => {
+    const mailer = fakeMailer();
+    for (let i = 0; i < 20; i++) await send(mailer, 'victim@example.com');
+    expect(await jsonStore(REPORT_STORE).get('limit/2026-11-29/all')).toBe(3);
+    await jsonStore(REPORT_STORE).set('limit/2026-11-29/all', PER_SITE_PER_DAY);
+    expect((await send(mailer, 'other@example.com')).status).toBe(429);
+  });
+
+  it('count by the day in India, keep no readable address and expire', async () => {
+    const kv = fakeKv();
+    connectCloudflareStores(kv);
+    await send(fakeMailer(), 'someone@example.com', Date.UTC(2026, 10, 28, 19, 30)); // 01:00 on 29 Nov in India
+    const keys = [...kv.data.keys()].map((k) => k.replace(`${REPORT_STORE}/`, ''));
+    expect(keys).toHaveLength(3);
+    expect(keys).toEqual(expect.arrayContaining([expect.stringMatching(/^limit\/2026-11-29\/[0-9a-f]{32}$/), 'limit/2026-11-29/all', 'salt/2026-11-29']));
+    expect([...kv.ttl.values()].every((ttl) => ttl && ttl <= 2 * 86_400)).toBe(true);
+    // The hash depends on that day's random salt, so knowing an address does not reveal its counter.
+    const first = keys.find((k) => /[0-9a-f]{32}$/.test(k));
+    resetMemoryStores();
+    const other = fakeKv();
+    connectCloudflareStores(other);
+    await send(fakeMailer(), 'someone@example.com', Date.UTC(2026, 10, 28, 19, 30));
+    expect(other.data.size).toBe(3);
+    expect([...other.data.keys()].join()).not.toContain(first);
   });
 });
 

@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 import { NOTIFY_MAX_BYTES, subscribeSchema, unsubscribeSchema, type PushPayload, type SubscribeRequest } from '../shared/notify-contract.ts';
 import { safeParse } from '../shared/schema.ts';
 import { SITE_URL } from '../shared/site.ts';
-import { emptyAlertState, loadAlertData, planAlerts, type AlertData, type AlertState } from './alerts.ts';
-import { jsonStore, type JsonStore } from './blobs.ts';
+import { emptyAlertState, loadAlertData, PLACES_PER_CALL, planAlerts, stateChanged, withoutUndelivered, type AlertKind, type AlertSpot, type AlertState, type PlannedAlert } from './alerts.ts';
+import { copyFromKv, jsonStore, oldKvStore, type JsonStore } from './blobs.ts';
 import { nearestCpcb, readCpcb, withBudget, type CpcbStation } from './cpcb.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
 import { recordServerError } from './usage.ts';
-import { sendWebPush } from './webPush.ts';
+import { base64UrlDecode, sendWebPush } from './webPush.ts';
 import { fill, t } from '../src/i18n/active.ts';
 import { inUserLanguage } from './dictionaries.ts';
 
@@ -57,6 +57,26 @@ export function isPushEndpoint(endpoint: string): boolean {
   }
 }
 
+/** Keys a message can be encrypted for: an uncompressed P-256 point and a 16-byte secret. */
+export function validKeys({ p256dh, auth }: { p256dh: string; auth: string }): boolean {
+  try {
+    const point = base64UrlDecode(p256dh);
+    return point.length === 65 && point[0] === 4 && base64UrlDecode(auth).length === 16;
+  } catch {
+    return false;
+  }
+}
+
+/** Deletes subscriptions, and the copies Workers KV keeps for a week after the move to the database. */
+async function forget(keys: string[], store: JsonStore, old: JsonStore | null): Promise<void> {
+  await store.delete(keys);
+  if (!old) return;
+  for (const key of keys) if ((await old.get(key)) !== null) await old.delete(key);
+}
+
+/** Whether saving would change more than the time of the last sync (the app syncs at every launch). */
+const sameSubscription = (a: StoredSubscription, b: StoredSubscription) => JSON.stringify({ ...a, updatedAt: 0 }) === JSON.stringify({ ...b, updatedAt: 0 });
+
 export async function sendPush(
   record: Pick<StoredSubscription, 'subscription'>,
   payload: PushPayload,
@@ -79,7 +99,7 @@ export async function sendPush(
 
 /* ---------------- /api/notify ---------------- */
 
-export async function handleNotifyRequest(request: Request, { env, store = jsonStore(PUSH_STORE) }: { env: Env; store?: JsonStore }): Promise<Response> {
+export async function handleNotifyRequest(request: Request, { env, store = jsonStore(PUSH_STORE), old = oldKvStore(PUSH_STORE) }: { env: Env; store?: JsonStore; old?: JsonStore | null }): Promise<Response> {
   try {
     const vapid = vapidFrom(env);
     if (request.method === 'GET') return json(200, vapid ? { enabled: true, publicKey: vapid.publicKey } : { enabled: false });
@@ -98,7 +118,9 @@ export async function handleNotifyRequest(request: Request, { env, store = jsonS
     if (request.method === 'DELETE') {
       const parsed = safeParse(unsubscribeSchema, body);
       if (!parsed.ok) throw new GatewayError(400, 'bad_request', 'Provide the subscription endpoint.');
-      await store.delete(subscriptionKey(parsed.value.endpoint));
+      const key = subscriptionKey(parsed.value.endpoint);
+      // Looked up first: an unknown address must not cost one of the day's deletes.
+      if ((await store.get(key)) !== null || (await old?.get(key))) await forget([key], store, old);
       return json(200, { ok: true });
     }
 
@@ -107,9 +129,11 @@ export async function handleNotifyRequest(request: Request, { env, store = jsonS
     if (!parsed.ok) throw new GatewayError(400, 'bad_request', 'The alert settings are not valid.');
     const request_ = parsed.value;
     if (!isPushEndpoint(request_.subscription.endpoint)) throw new GatewayError(400, 'bad_request', 'This browser’s push service is not supported.');
+    if (!validKeys(request_.subscription.keys)) throw new GatewayError(400, 'bad_request', 'The push subscription is not valid.');
 
     const key = subscriptionKey(request_.subscription.endpoint);
-    const existing = await store.get<StoredSubscription>(key);
+    // The second look finds a subscription that has not been copied into the database yet.
+    const existing = (await store.get<StoredSubscription>(key)) ?? (await old?.get<StoredSubscription>(key)) ?? null;
     const now = Date.now();
     const record: StoredSubscription = {
       ...request_,
@@ -124,7 +148,7 @@ export async function handleNotifyRequest(request: Request, { env, store = jsonS
     };
 
     if (!existing) {
-      // Confirms delivery end to end, and drops a subscription that cannot receive.
+      // Confirms delivery end to end: only a subscription that really receives is stored.
       const result = await sendPush(
         record,
         inUserLanguage(record.language, () => ({ title: t().push.welcomeTitle, body: fill(t().push.welcomeBody, { place: record.place.name }), tag: 'welcome', url: '/?tab=today' })),
@@ -132,8 +156,10 @@ export async function handleNotifyRequest(request: Request, { env, store = jsonS
         vapid,
       );
       if (result === 'gone') throw new GatewayError(400, 'bad_request', 'This browser’s push subscription has expired. Turn alerts off and on again.');
+      // The app tries again at its next launch.
+      if (result === 'failed') throw new GatewayError(503, 'upstream_error', 'The push service did not accept the subscription. Please try again in a minute.');
     }
-    await store.set(key, record);
+    if (!existing || !sameSubscription(existing, record)) await store.set(key, record);
     return json(200, { ok: true });
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);
@@ -145,64 +171,106 @@ export async function handleNotifyRequest(request: Request, { env, store = jsonS
 /* ---------------- Scheduled run ---------------- */
 
 const RUN_BUDGET_MS = 22_000;
-
-async function mapLimit<T>(items: T[], limit: number, work: (item: T) => Promise<void>, deadline: number): Promise<void> {
-  let next = 0;
-  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length && Date.now() < deadline) {
-      const item = items[next++] as T;
-      await work(item);
-    }
-  });
-  await Promise.all(runners);
-}
+/** The Free plan refuses the 51st request a run makes to other services; a few are left unused. */
+const FETCH_BUDGET = 45;
+/** Places looked up per run. With more, runs take turns, so nobody is always last in line. */
+const PLACES_PER_RUN = 100;
+/** Messages sent side by side; what was delivered is saved after each group. */
+const WAVE = 6;
+/** Runs in a row a push service may refuse a subscriber before the subscription is deleted. */
+const MAX_FAILS = 20;
 
 export interface RunSummary {
   subscribers: number;
   sent: number;
   removed: number;
+  /** Messages the push service did not take; planned again by the next run. */
+  failed: number;
+  /** Messages left for the next run because this one had no requests or time left. */
+  waiting: number;
+  /** Places without a forecast this time, or left for the next run. */
+  placesSkipped: number;
+}
+
+interface Due {
+  key: string;
+  record: StoredSubscription;
+  before: AlertState;
+  state: AlertState;
+  notifications: PlannedAlert[];
+}
+
+const isBrief = (n: PlannedAlert) => n.kind === 'morning' || n.kind === 'evening';
+const newRun = (): RunSummary => ({ subscribers: 0, sent: 0, removed: 0, failed: 0, waiting: 0, placesSkipped: 0 });
+
+/** Subscribers by place, and the places this run looks up. */
+function placesForRun(records: [string, StoredSubscription][], now: number) {
+  const byPlace = new Map<string, [string, StoredSubscription][]>();
+  for (const entry of records) {
+    const { latitude, longitude } = entry[1].place;
+    const id = `${latitude.toFixed(2)},${longitude.toFixed(2)}`;
+    byPlace.set(id, [...(byPlace.get(id) ?? []), entry]);
+  }
+  const all = [...byPlace.keys()].sort().map((id) => byPlace.get(id) ?? []);
+  if (all.length <= PLACES_PER_RUN) return { places: all, left: 0 };
+  const start = (Math.floor(now / 900) * PLACES_PER_RUN) % all.length;
+  return { places: [...all.slice(start), ...all.slice(0, start)].slice(0, PLACES_PER_RUN), left: all.length - PLACES_PER_RUN };
 }
 
 /**
- * Every 15 minutes: checks each subscriber's place (locations are fetched
- * once and shared) and sends what the planner decides.
+ * Every 15 minutes: checks each subscriber's place (looked up once and shared,
+ * many places per request) and sends what the planner decides, warnings before
+ * briefs. An alert that was not delivered is never recorded as sent, so the
+ * next run plans it again.
  */
 export async function runAlerts(
   env: Env,
-  { store = jsonStore(PUSH_STORE), now = Date.now() / 1000, load = loadAlertData }: { store?: JsonStore; now?: number; load?: typeof loadAlertData } = {},
+  { store, now = Date.now() / 1000, load = loadAlertData }: { store?: JsonStore; now?: number; load?: typeof loadAlertData } = {},
 ): Promise<RunSummary> {
   const deadline = Date.now() + RUN_BUDGET_MS;
+  const summary = newRun();
+  const vapid = vapidFrom(env);
+  if (!vapid) return summary;
+
+  const old = store ? null : oldKvStore(PUSH_STORE);
+  if (!store) await copyFromKv(PUSH_STORE, 'sub/').catch((error: unknown) => recordServerError('push-copy', error));
+  const subscriptions = store ?? jsonStore(PUSH_STORE);
+
   const cpcbKey = env.CPCB_API_KEY?.trim();
   // The cpcb-refresh job keeps the shared snapshot fresh; alerts only read it.
   const stations: CpcbStation[] | null = cpcbKey ? ((await withBudget(readCpcb(), 4000))?.snapshot?.stations ?? null) : null;
 
-  const vapid = vapidFrom(env);
-  const summary: RunSummary = { subscribers: 0, sent: 0, removed: 0 };
-  if (!vapid) return summary;
-
-  const keys = await store.list('sub/');
-  const records = (await Promise.all(keys.map(async (key) => [key, await store.get<StoredSubscription>(key)] as const))).filter(
-    (entry): entry is readonly [string, StoredSubscription] => entry[1] !== null,
-  );
+  const records = await subscriptions.entries<StoredSubscription>('sub/');
   summary.subscribers = records.length;
+  const { places, left } = placesForRun(records, now);
+  summary.placesSkipped = left;
 
-  const groups = new Map<string, (readonly [string, StoredSubscription])[]>();
-  for (const entry of records) {
-    const id = `${entry[1].place.latitude.toFixed(2)},${entry[1].place.longitude.toFixed(2)}`;
-    groups.set(id, [...(groups.get(id) ?? []), entry]);
-  }
+  const groups: (typeof places)[] = [];
+  for (let i = 0; i < places.length; i += PLACES_PER_CALL) groups.push(places.slice(i, i + PLACES_PER_CALL));
+  let fetches = groups.length * 2;
+  const loaded = await Promise.all(
+    groups.map((group) =>
+      load(
+        group.map((members): AlertSpot => {
+          const { latitude, longitude, countryCode } = (members[0] as [string, StoredSubscription])[1].place;
+          return { latitude, longitude, official: countryCode?.toUpperCase() === 'IN' ? nearestCpcb(latitude, longitude, stations, now) : null };
+        }),
+      ),
+    ),
+  );
 
-  await mapLimit(
-    [...groups.values()],
-    4,
-    async (members) => {
-      const first = members[0]?.[1];
-      if (!first) return;
-      const { latitude, longitude, countryCode } = first.place;
-      const official = countryCode?.toUpperCase() === 'IN' ? nearestCpcb(latitude, longitude, stations, now) : null;
-      const data: AlertData | null = await load(latitude, longitude, official);
-      if (!data) return;
+  const due: Due[] = [];
+  /** State that changed without a message, such as clean air again. */
+  const quiet: [string, AlertState][] = [];
+  groups.forEach((group, g) => {
+    group.forEach((members, at) => {
+      const data = loaded[g]?.[at];
+      if (!data) {
+        summary.placesSkipped += 1;
+        return;
+      }
       for (const [key, record] of members) {
+        const before = record.state ?? emptyAlertState();
         // Written in the language the subscriber reads Halcyon in.
         const { notifications, state } = inUserLanguage(record.language, () => planAlerts({
           placeName: record.place.name,
@@ -210,28 +278,63 @@ export async function runAlerts(
           prefs: record.prefs,
           temperatureUnit: record.temperatureUnit,
           aqiScale: record.aqiScale,
-          state: record.state ?? emptyAlertState(),
+          state: before,
           data,
           now,
         }));
-        let gone = false;
-        for (const n of notifications) {
-          const result = await sendPush(record, { title: n.title, body: n.body, tag: n.tag, url: n.url }, { ttl: n.ttl, urgency: n.urgency, topic: n.tag }, vapid);
-          if (result === 'sent') summary.sent++;
-          if (result === 'gone') {
-            gone = true;
-            break;
-          }
-        }
-        if (gone) {
-          await store.delete(key);
-          summary.removed++;
-        } else if (JSON.stringify(state) !== JSON.stringify(record.state)) {
-          await store.set(key, { ...record, state });
-        }
+        if (notifications.length) due.push({ key, record, before, state, notifications });
+        else if (stateChanged(before, state)) quiet.push([key, state]);
       }
-    },
-    deadline,
-  );
+    });
+  });
+
+  // Warnings first, then briefs; subscribers who refused the last pushes come after everyone else.
+  const rank = (d: Due) => (d.notifications.every(isBrief) ? 1 : 0) + ((d.before.fails ?? 0) > 0 ? 2 : 0);
+  due.sort((a, b) => rank(a) - rank(b));
+
+  const refused: Due[] = [];
+  for (let i = 0; i < due.length; i += WAVE) {
+    const delivered: [string, AlertState][] = [];
+    const gone: string[] = [];
+    await Promise.all(
+      due.slice(i, i + WAVE).map(async (d) => {
+        if (fetches + d.notifications.length > FETCH_BUDGET || Date.now() > deadline) {
+          summary.waiting += d.notifications.length;
+          return;
+        }
+        fetches += d.notifications.length;
+        const missed: AlertKind[] = [];
+        for (const n of d.notifications) {
+          const result = await sendPush(d.record, { title: n.title, body: n.body, tag: n.tag, url: n.url }, { ttl: n.ttl, urgency: n.urgency, topic: n.tag }, vapid);
+          if (result === 'gone') {
+            gone.push(d.key);
+            return;
+          }
+          if (result === 'sent') summary.sent += 1;
+          else missed.push(n.kind);
+        }
+        summary.failed += missed.length;
+        if (missed.length === d.notifications.length) {
+          refused.push(d);
+          return;
+        }
+        const { fails: _fails, ...state } = withoutUndelivered(d.before, d.state, missed);
+        delivered.push([d.key, state]);
+      }),
+    );
+    // Only the counters are saved: a place or choice changed meanwhile stays, and a subscription deleted meanwhile is not brought back.
+    await subscriptions.setField('state', delivered);
+    if (gone.length) await forget(gone, subscriptions, old);
+    summary.removed += gone.length;
+  }
+
+  // When nothing at all got through, the fault is not with one subscriber.
+  if (summary.sent > 0 && refused.length) {
+    const lost = refused.filter((d) => (d.before.fails ?? 0) + 1 >= MAX_FAILS).map((d) => d.key);
+    if (lost.length) await forget(lost, subscriptions, old);
+    summary.removed += lost.length;
+    for (const d of refused) if (!lost.includes(d.key)) quiet.push([d.key, { ...d.before, fails: (d.before.fails ?? 0) + 1 }]);
+  }
+  await subscriptions.setField('state', quiet);
   return summary;
 }

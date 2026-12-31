@@ -11,15 +11,16 @@ import {
 import { safeParse } from '../shared/schema.ts';
 import { jsonStore, type JsonStore } from './blobs.ts';
 import { GatewayError, errorResponse } from './errors.ts';
-import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
+import { assertAllowedOrigin, assertJsonRequest, clientKey, readBodyWithLimit, type Env } from './guard.ts';
 
 /**
  * Anonymous usage counts and crash reports.
  *
- * A visit is stored as a key made of a one-way hash and a few coarse facts
+ * A visit is stored under a one-way hash, with a few coarse facts as its value
  * (surface, platform, country, language, alerts on, version). The hash mixes
- * the visitor's IP address and browser family with a random salt that exists
- * for one day only, so the same device is counted once per day, nobody can be
+ * the visitor's connection (IPv4 address, or the /64 network of an IPv6 one)
+ * and browser family with a random salt that belongs to one day only, so the
+ * same device is counted once per day however often it asks, nobody can be
  * recognised from one day to the next, and nothing can be traced back to a
  * person. The IP address itself is never stored.
  *
@@ -28,6 +29,16 @@ import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } f
  */
 
 export const USAGE_STORE = 'halcyon-usage';
+
+/** How long each kind of entry is kept, in seconds. The daily report reads yesterday's. */
+export const KEEP = {
+  salt: { ttl: 26 * 3600 },
+  visit: { ttl: 3 * 86_400 },
+  /** Cleared away within 30 days of the last time the error happened. */
+  crash: { ttl: 29 * 86_400 },
+  reportLimit: { ttl: 2 * 86_400 },
+} as const;
+
 /** At most this many crash fingerprints are kept per day. */
 const MAX_FINGERPRINTS = 300;
 
@@ -79,18 +90,18 @@ const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padSt
 /** SHA-256 as hex, with the Web Crypto API that both Node and browsers provide. */
 export const sha256 = async (text: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
 
-/** Today's random salt, created on the first visit of the day. It is deleted after the day ends. */
+/** The day's random salt, created on its first use. The morning job deletes it once the day is over. */
 export async function daySalt(store: JsonStore, day: string): Promise<string> {
   const key = `salt/${day}`;
   const existing = await store.get<string>(key);
   if (typeof existing === 'string' && existing.length >= 32) return existing;
   const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
-  if (await store.setIfNew(key, fresh)) return fresh;
+  if (await store.setIfNew(key, fresh, KEEP.salt)) return fresh;
   const winner = await store.get<string>(key);
   return typeof winner === 'string' ? winner : fresh;
 }
 
-const visitorHash = async (salt: string, ip: string, family: string) => (await sha256(`${salt}|${ip}|${family}`)).slice(0, 20);
+const visitorHash = async (salt: string, ip: string, family: string) => (await sha256(`${salt}|${clientKey(ip)}|${family}`)).slice(0, 20);
 
 export interface UsageDeps {
   env: Env;
@@ -128,16 +139,17 @@ export async function handlePulse(request: Request, { env, store = jsonStore(USA
 
     const day = istDay(now);
     const salt = await daySalt(store, day);
-    const hash = await visitorHash(salt, ip || 'unknown', browserFamily(userAgent));
+    const hash = await visitorHash(salt, ip, browserFamily(userAgent));
     if (pulse.kind === 'install') {
-      await store.set(`i/${day}/${hash}`, 1);
+      await store.setIfNew(`i/${day}/${hash}`, 1, KEEP.visit);
       return noContent();
     }
     const cc = country && /^[A-Z]{2}$/.test(country) ? country : 'XX';
     const lang = LANG_PATTERN.test(pulse.lang) ? pulse.lang : 'xx';
-    // Every attribute is from a fixed list or a strict pattern, so the key cannot carry anything else.
+    // Every attribute is from a fixed list or a strict pattern, so the entry cannot carry anything else.
     const facts = [pulse.surface, pulse.platform, cc, lang, pulse.alerts ? '1' : '0', pulse.version].join('_');
-    await store.set(`v/${day}/${hash}/${facts}`, 1);
+    // The key is the visitor alone: a repeat with other facts is still the same visit and writes nothing.
+    await store.setIfNew(`v/${day}/${hash}`, facts, KEEP.visit);
     return noContent();
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);
@@ -195,7 +207,7 @@ export async function recordCrash(store: JsonStore, crash: Omit<CrashRequest, 's
         first: now,
         last: now,
       };
-  await store.set(key, record);
+  await store.set(key, record, KEEP.crash);
 }
 
 /** POST /api/crash: an error that happened in someone's copy of Halcyon. */

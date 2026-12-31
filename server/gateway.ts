@@ -1,18 +1,36 @@
 import { AI_LIMITS, aiRequestSchema, type AiStatus } from '../shared/ai-contract.ts';
 import { safeParse } from '../shared/schema.ts';
+import { hasDatabase, jsonStore } from './blobs.ts';
 import { GatewayError, SECURITY_HEADERS, errorResponse, json } from './errors.ts';
-import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, SlidingWindowLimiter, type Env } from './guard.ts';
+import { assertAllowedOrigin, assertJsonRequest, clientKey, readBodyWithLimit, SlidingWindowLimiter, type Env } from './guard.ts';
 import { buildInstructions, renderContext } from './prompt.ts';
-import { recordServerError } from './usage.ts';
+import { recordServerError, USAGE_STORE } from './usage.ts';
 import { resolveProvider } from './providers/index.ts';
 
 const UPSTREAM_TIMEOUT_MS = 50_000;
 
-// Second line of defence behind Cloudflare's rate-limiting rule: short burst + daily ceiling.
+// Second line of defence behind the Worker's rate-limit binding: short burst + daily ceiling, per instance.
 const limiter = new SlidingWindowLimiter([
   { limit: 8, windowMs: 60_000 },
   { limit: 120, windowMs: 24 * 60 * 60_000 },
 ]);
+
+/**
+ * Questions answered per day for the whole site, so that one script cannot use
+ * up the provider's own daily quota. AI_DAILY_LIMIT changes it.
+ */
+const DEFAULT_DAILY_LIMIT = 900;
+
+async function assertDailyCeiling(env: Env): Promise<void> {
+  if (!hasDatabase()) return;
+  const limit = Number(env.AI_DAILY_LIMIT) || DEFAULT_DAILY_LIMIT;
+  const day = new Date().toISOString().slice(0, 10);
+  // A count that cannot be saved never stops an answer; the per-visitor limits still hold.
+  const used = await jsonStore(USAGE_STORE)
+    .bump(`ai/${day}`, { ttl: 2 * 86_400 })
+    .catch(() => 0);
+  if (used > limit) throw new GatewayError(429, 'rate_limited', 'Halcyon AI has reached its limit for today. Please try again tomorrow.', 3600);
+}
 
 export interface GatewayOptions {
   env: Env;
@@ -37,7 +55,7 @@ export async function handleAiRequest(request: Request, { env, clientIp }: Gatew
       throw new GatewayError(503, 'not_configured', 'Cloud AI is not configured on this deployment.');
     }
 
-    limiter.check(clientIp || 'anonymous');
+    limiter.check(clientKey(clientIp ?? ''));
 
     const raw = await readBodyWithLimit(request, AI_LIMITS.maxBodyBytes);
     let payload: unknown;
@@ -53,6 +71,7 @@ export async function handleAiRequest(request: Request, { env, clientIp }: Gatew
     if (messages.at(-1)?.role !== 'user') {
       throw new GatewayError(400, 'bad_request', 'The conversation must end with a user message.');
     }
+    await assertDailyCeiling(env);
 
     // Abort the upstream call on timeout or when the visitor closes the app.
     const upstream = new AbortController();

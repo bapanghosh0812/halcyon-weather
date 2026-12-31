@@ -129,6 +129,21 @@ export function buildMessage(from: MailAddress, mail: MailMessage, { date = new 
   ].join('\r\n');
 }
 
+/** A mail server that goes quiet must not hold a visitor's report or the morning job. */
+const STEP_TIMEOUT_MS = 12_000;
+
+async function inTime<T>(step: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('smtp timeout')), STEP_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([step, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** One SMTP session: log in once, then send any number of messages. */
 export class SmtpSession {
   private buffer = '';
@@ -139,7 +154,12 @@ export class SmtpSession {
   }
 
   static async open(server: SmtpServer, open: SocketOpener): Promise<SmtpSession> {
-    const session = new SmtpSession(await open(server.host, server.port));
+    const opening = open(server.host, server.port);
+    const socket = await inTime(opening).catch((error: unknown) => {
+      void opening.then((late) => late.close()).catch(() => undefined);
+      throw error;
+    });
+    const session = new SmtpSession(socket);
     try {
       await session.expect(220);
       await session.command('EHLO halcyonweather.com', 250);
@@ -163,14 +183,14 @@ export class SmtpSession {
         if (got !== code && !(code === 250 && got === 251)) throw new Error(`smtp ${got}`);
         return reply;
       }
-      const chunk = await this.socket.read();
+      const chunk = await inTime(this.socket.read());
       if (!chunk) throw new Error('smtp connection closed');
       this.buffer += this.decoder.decode(chunk, { stream: true });
     }
   }
 
   private async command(line: string, code: number): Promise<string> {
-    await this.socket.write(encoder.encode(`${line}\r\n`));
+    await inTime(this.socket.write(encoder.encode(`${line}\r\n`)));
     return this.expect(code);
   }
 

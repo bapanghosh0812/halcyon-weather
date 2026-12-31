@@ -5,7 +5,7 @@ import type { AiProvider, CompletionRequest } from './types.ts';
 const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 
 /** Strongest model first; the others absorb per-model rate limits or retirements. */
-export const GROQ_DEFAULT_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
+export const GROQ_DEFAULT_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
 
 interface GroqChunk {
   choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
@@ -18,10 +18,15 @@ function upstreamError(status: number): GatewayError {
   return new GatewayError(502, 'upstream_error', 'The AI service could not answer this time.');
 }
 
-/** Reasoning models think quietly at low effort; their reasoning is never returned. */
+/** Reasoning models think quietly at low effort, or not at all; their reasoning is never returned. */
 function modelOptions(model: string): Record<string, unknown> {
-  return model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low', include_reasoning: false } : {};
+  if (model.startsWith('openai/gpt-oss')) return { reasoning_effort: 'low', include_reasoning: false };
+  if (model.startsWith('qwen/')) return { reasoning_effort: 'none', reasoning_format: 'hidden' };
+  return {};
 }
+
+/** Without its options, Qwen writes its thinking into the answer, so it is never asked that way. */
+const plainRetry = (model: string) => !model.startsWith('qwen/');
 
 export function createGroqProvider(apiKey: string, preferredModel?: string): AiProvider {
   const models = preferredModel ? [preferredModel, ...GROQ_DEFAULT_MODELS.filter((m) => m !== preferredModel)] : GROQ_DEFAULT_MODELS;
@@ -70,10 +75,10 @@ export function createGroqProvider(apiKey: string, preferredModel?: string): AiP
           }
 
           // A 400 may mean this model rejects the reasoning options: retry once without them.
-          if (response.status === 400 && Object.keys(options).length > 0) continue;
+          if (response.status === 400 && Object.keys(options).length > 0 && plainRetry(model)) continue;
           lastError = upstreamError(response.status);
           // Rate limit, retired model or outage: move on to the next model.
-          if (response.status === 404 || response.status === 429 || response.status >= 500) break;
+          if (response.status === 400 || response.status === 404 || response.status === 429 || response.status >= 500) break;
           throw lastError;
         }
       }

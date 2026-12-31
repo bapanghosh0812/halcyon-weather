@@ -13,6 +13,8 @@ export const stationWeatherSchema = object({
   name: string({ min: 1, max: 80 }),
   distanceKm: number({ min: 0, max: 100 }),
   observedAt: number({ min: 0 }),
+  /** Metres above sea level. */
+  elevation: optional(number({ min: -500, max: 9000 })),
   temperature: number({ min: -90, max: 60 }),
   dewPoint: maybe,
   windSpeed: maybe,
@@ -80,6 +82,8 @@ export const stationResponseSchema = object({
   /** Only when `weather` is null: the nearest station that has reported in the last 12 hours (many airports close at night). */
   nearestWeather: optional(nullable(weatherStationSchema)),
   warnings: optional(array(officialWarningSchema, { max: 40 })),
+  /** Only when asked for with `monitors=1`: official CPCB monitors within 25 km, worst air first. */
+  monitors: optional(array(officialAirSchema, { max: 20 })),
 });
 
 export type StationWeather = Infer<typeof stationWeatherSchema>;

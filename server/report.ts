@@ -1,4 +1,4 @@
-import { createHash, randomInt } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { EMAIL_PATTERN, REPORT_MAX_BYTES, reportRequestSchema, type ReportResponse } from '../shared/report-contract.ts';
 import { safeParse } from '../shared/schema.ts';
 import { SITE_URL } from '../shared/site.ts';
@@ -7,7 +7,7 @@ import { GatewayError, errorResponse, json } from './errors.ts';
 import { assertAllowedOrigin, assertJsonRequest, readBodyWithLimit, type Env } from './guard.ts';
 import { LOGO_CID, confirmationEmail, displayName, logoSource, teamEmail, type MailContent } from './reportEmails.ts';
 import { buildMessage, SmtpSession, type SocketOpener } from './smtp.ts';
-import { recordServerError } from './usage.ts';
+import { daySalt, istDay, KEEP, recordServerError, sha256 } from './usage.ts';
 
 /**
  * /api/report: issue reports from the app, delivered by email through the
@@ -15,11 +15,14 @@ import { recordServerError } from './usage.ts';
  * full report; the reporter receives a branded confirmation with a reference.
  *
  * Nothing is stored except per-day counters that keep the form from being
- * used to flood a mailbox.
+ * used to flood a mailbox. The one for an address sits under a hash mixed with
+ * that day's random salt, which is deleted the next morning.
  */
 
+export const REPORT_STORE = 'halcyon-reports';
 const PER_ADDRESS_PER_DAY = 3;
-const PER_SITE_PER_DAY = 300;
+/** Each report sends two emails, so this also protects the mailbox's own daily limit. */
+export const PER_SITE_PER_DAY = 100;
 const MIN_FILL_MS = 3000;
 
 export interface SmtpConfig {
@@ -135,7 +138,29 @@ export async function siteLogo(site: string): Promise<Uint8Array | null> {
     return null;
   }
 }
-const hashAddress = (email: string) => createHash('sha256').update(email).digest('hex').slice(0, 32);
+
+/** One mailbox under all its spellings: without a +tag, and without the dots Gmail ignores. */
+export function canonicalAddress(email: string): string {
+  const at = email.lastIndexOf('@');
+  const local = email.slice(0, at).toLowerCase().replace(/(?<=.)\+.*$/, '');
+  const domain = email.slice(at + 1).toLowerCase();
+  return domain === 'gmail.com' || domain === 'googlemail.com' ? `${local.replace(/\./g, '')}@gmail.com` : `${local}@${domain}`;
+}
+
+/**
+ * Counts the report before anything is sent, so reports arriving side by side
+ * cannot slip past the limit. When the count cannot be saved this throws, and
+ * nothing is sent.
+ */
+async function countReport(store: JsonStore, email: string, day: string): Promise<void> {
+  const hash = (await sha256(`${await daySalt(store, day)}|${canonicalAddress(email)}`)).slice(0, 32);
+  if ((await store.bump(`limit/${day}/${hash}`, KEEP.reportLimit)) > PER_ADDRESS_PER_DAY) {
+    throw new GatewayError(429, 'rate_limited', 'You have already sent a few reports today. We will reply to those first.');
+  }
+  if ((await store.bump(`limit/${day}/all`, KEEP.reportLimit)) > PER_SITE_PER_DAY) {
+    throw new GatewayError(429, 'rate_limited', 'We are receiving a lot of reports today. Please try again tomorrow.');
+  }
+}
 
 export interface ReportDeps {
   env: Env;
@@ -147,7 +172,7 @@ export interface ReportDeps {
 
 export async function handleReportRequest(
   request: Request,
-  { env, store = jsonStore('halcyon-reports'), mailer = smtpMailer, logo = siteLogo, now = Date.now() }: ReportDeps,
+  { env, store = jsonStore(REPORT_STORE), mailer = smtpMailer, logo = siteLogo, now = Date.now() }: ReportDeps,
 ): Promise<Response> {
   try {
     const smtp = smtpConfig(env);
@@ -175,14 +200,8 @@ export async function handleReportRequest(
     }
     if (!smtp) throw new GatewayError(503, 'not_configured', 'Reporting is not available right now. Please try again later.');
 
-    const day = new Date(now).toISOString().slice(0, 10);
-    const addressKey = `limit/${day}/${hashAddress(report.email)}`;
-    const siteKey = `limit/${day}/all`;
-    const [byAddress, bySite] = await Promise.all([store.get<number>(addressKey).catch(() => null), store.get<number>(siteKey).catch(() => null)]);
-    if ((byAddress ?? 0) >= PER_ADDRESS_PER_DAY) {
-      throw new GatewayError(429, 'rate_limited', 'You have already sent a few reports today. We will reply to those first.');
-    }
-    if ((bySite ?? 0) >= PER_SITE_PER_DAY) throw new GatewayError(429, 'rate_limited', 'We are receiving a lot of reports today. Please try again tomorrow.');
+    // India time, the same day the morning report covers.
+    await countReport(store, report.email, istDay(now));
 
     const site = siteUrl(env);
     const name = displayName(report.name);
@@ -205,7 +224,6 @@ export async function handleReportRequest(
       connection.close();
     }
 
-    await Promise.all([store.set(addressKey, (byAddress ?? 0) + 1), store.set(siteKey, (bySite ?? 0) + 1)]).catch(() => undefined);
     return json(200, { ok: true, ticket, confirmationSent } satisfies ReportResponse);
   } catch (error) {
     if (error instanceof GatewayError) return errorResponse(error);

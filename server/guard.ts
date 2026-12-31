@@ -73,13 +73,34 @@ export async function readBodyWithLimit(request: Request, maxBytes: number): Pro
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder('utf-8', { fatal: true }).decode(merged);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(merged);
+  } catch {
+    throw new GatewayError(400, 'bad_request', 'The request body is not valid text.');
+  }
 }
 
 /**
- * Best-effort sliding-window limiter held in the warm Worker instance.
- * Cloudflare's rate-limiting rule on /api/* is the primary control; this
- * second layer adds a daily ceiling per client.
+ * What counts as one connection: an IPv4 address, or the first half (/64) of
+ * an IPv6 address, because a single home line has billions of those.
+ */
+export function clientKey(ip: string): string {
+  const address = ip.trim().toLowerCase().split('%')[0] ?? '';
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/.exec(address)?.[1];
+  if (v4) return v4;
+  if (!address.includes(':')) return address || 'unknown';
+  const [head = '', tail] = address.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const zeros = tail === undefined ? [] : Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0');
+  const groups = [...left, ...zeros, ...right].slice(0, 4).map((group) => (Number.parseInt(group, 16) || 0).toString(16));
+  return `${groups.join(':')}::/64`;
+}
+
+/**
+ * Best-effort sliding-window limiter held in the memory of one Worker
+ * instance, which forgets it on a restart. The rate-limit bindings in
+ * worker/app.ts are the first control; this one also covers local development.
  */
 export class SlidingWindowLimiter {
   private readonly hits = new Map<string, number[]>();

@@ -151,7 +151,8 @@ const pageUrl = (apiKey: string, page: number) =>
 /**
  * Downloads every station in the network (about 4,000 rows). The first page
  * reports the total; the remaining pages are fetched in parallel, so the
- * whole download takes about as long as two requests.
+ * whole download takes about as long as two requests. A missing page fails the
+ * whole download: without its worst pollutant a station would look cleaner than it is.
  */
 export async function fetchCpcbStations(apiKey: string): Promise<CpcbStation[] | null> {
   lastProblem = null;
@@ -163,8 +164,11 @@ export async function fetchCpcbStations(apiKey: string): Promise<CpcbStation[] |
   const total = toNumber(first.total) ?? first.records.length;
   const pages = Math.min(MAX_PAGES, Math.ceil(total / PAGE_SIZE));
   const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => getJson(pageUrl(apiKey, i + 1), 15_000) as Promise<Page>));
-  const records = [first, ...rest].flatMap((page) => (page && Array.isArray(page.records) ? page.records : []));
-  return stationsFromRecords(records);
+  if (rest.some((page) => !Array.isArray(page?.records))) {
+    lastProblem ??= 'data.gov.in left out a page';
+    return null;
+  }
+  return stationsFromRecords([first, ...rest].flatMap((page) => page?.records as unknown[]));
 }
 
 function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -179,11 +183,14 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): num
 export function nearestCpcb(lat: number, lon: number, stations: CpcbStation[] | null, now = Date.now() / 1000): CpcbReading | null {
   if (!stations) return null;
   let best: CpcbReading | null = null;
+  // Compared unrounded: two monitors can both read "2 km".
+  let closest = Infinity;
   for (const s of stations) {
     // Too old, or stamped in the future by a station clock that is off.
     if (now - s.updatedAt > MAX_AGE_S || s.updatedAt - now > 3600) continue;
     const d = distanceKm(lat, lon, s.latitude, s.longitude);
-    if (d > MAX_KM || (best && d >= best.distanceKm)) continue;
+    if (d > MAX_KM || d >= closest) continue;
+    closest = d;
     best = { name: s.name, distanceKm: Math.round(d * 10) / 10, observedAt: s.updatedAt, aqi: s.aqi, dominant: s.dominant };
   }
   return best;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildMessage, encodeHeader, SmtpSession, type MailSocket } from './smtp.ts';
 
 /** A pretend mail server that answers each command the way Gmail does and records what it was sent. */
@@ -76,6 +76,29 @@ describe('smtp', () => {
     const failure = await SmtpSession.open(server, async () => fake.socket).catch((e: Error) => e.message);
     expect(failure).toBe('smtp 535');
     expect(fake.isClosed()).toBe(true);
+  });
+
+  it('gives up on a mail server that goes quiet, and closes the connection', async () => {
+    vi.useFakeTimers();
+    try {
+      let closed = 0;
+      const silent: MailSocket = { read: () => new Promise(() => undefined), write: async () => undefined, close: () => void closed++ };
+      const quiet = SmtpSession.open(server, async () => silent).catch((e: Error) => e.message);
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await quiet).toBe('smtp timeout');
+      expect(closed).toBe(1);
+
+      // The connection itself takes too long: closed as soon as it does open.
+      let open: (socket: MailSocket) => void = () => undefined;
+      const slow = SmtpSession.open(server, () => new Promise((resolve) => (open = resolve))).catch((e: Error) => e.message);
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await slow).toBe('smtp timeout');
+      open(silent);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(closed).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('builds a message with an inline logo and non-English text', () => {

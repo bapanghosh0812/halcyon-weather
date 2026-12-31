@@ -5,6 +5,25 @@ import { fileURLToPath } from 'node:url';
 /** Cloudflare KV namespace "halcyon-store" (not a secret: it only names the storage inside this account). */
 export const KV_ID = process.env.HALCYON_KV_ID || '7899c165566f4b28b0d66794f21200e3';
 
+/**
+ * Cloudflare D1 database "halcyon" for counts, alert subscriptions and report
+ * limits (not a secret either). Empty until the database exists; the Worker
+ * then keeps them in KV, which allows only 1,000 writes a day.
+ */
+export const D1_ID = process.env.HALCYON_D1_ID || '';
+
+/**
+ * Requests per connection and minute on each /api/ address, counted at every
+ * Cloudflare location. Many mobile users in India share one address, so these
+ * are not lower. The namespace ids only have to be unique in the account.
+ */
+export const RATE_LIMITS = [
+  { name: 'RL_READ', namespace_id: '7001', simple: { limit: 60, period: 60 } },
+  { name: 'RL_WRITE', namespace_id: '7002', simple: { limit: 10, period: 60 } },
+  { name: 'RL_AI', namespace_id: '7003', simple: { limit: 8, period: 60 } },
+  { name: 'RL_REPORT', namespace_id: '7004', simple: { limit: 3, period: 60 } },
+];
+
 /** Keep in step with CRONS in worker/app.ts. */
 export const CRONS = ['*/10 * * * *', '*/15 * * * *', '5,20,35,50 * * * *', '30 3 * * *'];
 
@@ -15,7 +34,8 @@ export const CRONS = ['*/10 * * * *', '*/15 * * * *', '5,20,35,50 * * * *', '30 
  */
 export const WORKER_ROUTES = ['/api/*', '!/weather*', '!/aqi*', '!/sitemap*', '!/robots.txt', '!/towns/*', '!/assets/*'];
 
-export function workerConfig() {
+/** @param {{ d1?: string }} [options] */
+export function workerConfig({ d1 = D1_ID } = {}) {
   return {
     name: 'halcyon-weather',
     main: 'worker/index.ts',
@@ -32,10 +52,31 @@ export function workerConfig() {
       run_worker_first: WORKER_ROUTES,
     },
     kv_namespaces: [{ binding: 'STORE', id: KV_ID }],
+    ...(d1 ? { d1_databases: [{ binding: 'DB', database_name: 'halcyon', database_id: d1 }] } : {}),
+    ratelimits: RATE_LIMITS,
     triggers: { crons: CRONS },
     vars: { SITE_URL: 'https://halcyonweather.com' },
-    observability: { enabled: true },
+    // Errors and the summary line of each job only: one log entry per request would keep a visitor's
+    // IP address next to the coordinates they asked about.
+    observability: { enabled: true, redact_query_string: true, logs: { enabled: true, invocation_logs: false } },
   };
+}
+
+/**
+ * What dist/status.json tells the app: which server features have their keys,
+ * and the public key alerts subscribe with; never any other key. Null when the
+ * build settings hold no keys at all (the Worker may still have its own), so
+ * the app asks the API instead.
+ * @param {Record<string, string | undefined>} env
+ */
+export function statusFile(env) {
+  const has = (name) => Boolean(env[name]?.trim());
+  // The same choice as server/providers/index.ts: a key under the general name counts when its provider is recognised.
+  const ai = has('GROQ_API_KEY') || has('GEMINI_API_KEY') || has('ANTHROPIC_API_KEY') || /^(gsk_|sk-ant-|AIza)/.test(env.AI_API_KEY?.trim() ?? '');
+  const report = has('SMTP_USER') && has('SMTP_PASS');
+  const notify = has('VAPID_PUBLIC_KEY') && has('VAPID_PRIVATE_KEY');
+  if (!ai && !report && !notify) return null;
+  return { ai, report, notify, ...(notify ? { vapidPublicKey: env.VAPID_PUBLIC_KEY.trim() } : {}) };
 }
 
 export function writeConfig() {
