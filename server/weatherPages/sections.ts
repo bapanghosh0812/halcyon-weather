@@ -180,7 +180,7 @@ const POLLUTANTS: { key: keyof NonNullable<PageContent['pollutants']>; name: str
 function rainSentence({ t, fmt, c, name }: Ctx): string {
   const { wettest } = c;
   // No chances from this source: the wettest hour's own condition answers.
-  if (wettest.rain < 0) return `${name}, ${fmt.hour(wettest.t)}: ${condition(t, wettest.code, true)}`;
+  if (wettest.rain < 0) return `${name}, ${fmt.hour(wettest.t)}: ${condition(t, wettest.code, wettest.day)}`;
   const vars = { city: name, time: fmt.hour(wettest.t), chance: fmt.percent(wettest.rain) };
   if (wettest.rain >= 50) return fill(t.aRainLikely, vars);
   if (wettest.rain >= 25) return fill(t.aRainMaybe, vars);
@@ -232,8 +232,7 @@ export function nowSection(ctx: Ctx): string {
   ${icon(c.code, c.isDay, 84)}
   <p class="cond">${esc(cond)}</p>
   <p>${esc(fill(t.feels, { feels: fmt.temp(c.feelsLike), humidity: fmt.percent(c.humidity), wind: fmt.wind(c.wind) }))}</p>
-  <p>${esc(c.rainToday < 0 ? `${fmt.temp(c.high)} / ${fmt.temp(c.low)}` : fill(t.range, { high: fmt.temp(c.high), low: fmt.temp(c.low), chance: fmt.percent(c.rainToday) }))}</p>
-  <p class="source">${esc(c.station ? fill(t.fromStation, { station: c.station.name, distance: fmt.distance(c.station.distanceKm) }) : t.fromModel)}</p>
+${c.wholeDay ? `  <p>${esc(c.rainToday < 0 ? `${fmt.temp(c.high)} / ${fmt.temp(c.low)}` : fill(t.range, { high: fmt.temp(c.high), low: fmt.temp(c.low), chance: fmt.percent(c.rainToday) }))}</p>\n` : ''}  <p class="source">${esc(c.station ? fill(t.fromStation, { station: c.station.name, distance: fmt.distance(c.station.distanceKm) }) : t.fromModel)}</p>
 </section>`;
 }
 
@@ -273,7 +272,7 @@ ${tomorrowSection(ctx)}
 <ol class="days">${c.days
     .map(
       (d, i) =>
-        `<li><strong>${esc(i === 0 ? t.today : fmt.day(d.t))}</strong>${icon(d.code, true, 30)}<span class="what">${esc(condition(t, d.code, true))} · <span class="drop${d.rain >= 30 ? ' wet' : ''}">${d.rain < 0 ? (d.sum >= 0.5 ? esc(fmt.rain(d.sum)) : '') : `${esc(t.thRain)} ${esc(fmt.percent(d.rain))}${d.sum >= 0.5 ? `, ${esc(fmt.rain(d.sum))}` : ''}`}</span></span><span class="low">${esc(fmt.temp(d.min))}</span>${bar(d)}<span class="high">${esc(fmt.temp(d.max))}</span></li>`,
+        `<li><strong>${esc(i === 0 ? t.today : fmt.day(d.t))}</strong>${icon(d.code, true, 30)}<span class="what">${esc(condition(t, d.code, true))} · <span class="drop${d.rain >= 30 ? ' wet' : ''}">${d.rain < 0 ? (d.sum >= 0.5 ? esc(fmt.rain(d.sum)) : '') : `${esc(t.thRain)} ${esc(fmt.percent(d.rain))}${d.sum >= 0.5 ? `, ${esc(fmt.rain(d.sum))}` : ''}`}</span></span>${i === 0 && !c.wholeDay ? '<span class="low">–</span><span class="bar"></span><span class="high">–</span>' : `<span class="low">${esc(fmt.temp(d.min))}</span>${bar(d)}<span class="high">${esc(fmt.temp(d.max))}</span>`}</li>`,
     )
     .join('')}</ol></section>
 ${airSection(ctx)}

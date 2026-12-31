@@ -49,6 +49,8 @@ export interface PageContent {
   station: { name: string; distanceKm: number } | null;
   high: number;
   low: number;
+  /** False when the forecast began too late in the day (the second source) to know the day's high and low. */
+  wholeDay: boolean;
   rainToday: number;
   hours: HourRow[];
   wettest: HourRow;
@@ -179,6 +181,7 @@ export function pageContent(city: Pick<City, 'latitude' | 'longitude' | 'country
     station: fresh ? { name: fresh.name, distanceKm: fresh.distanceKm } : null,
     high: today.max,
     low: today.min,
+    wholeDay: fmt.hourOfDay(today.t) <= 5,
     rainToday: today.rain,
     hours,
     wettest,
