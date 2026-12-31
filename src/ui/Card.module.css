@@ -141,6 +141,7 @@
 }
 
 .unit {
+  margin-inline-start: 3px;
   color: var(--text-2);
   font-family: var(--font-ui);
   font-size: var(--card-note);
@@ -150,7 +151,7 @@
 
 .stacked .unit {
   display: block;
-  margin-top: 3px;
+  margin: 3px 0 0;
   line-height: 1.2;
 }
 

@@ -2,99 +2,105 @@
   display: grid;
   /* One column that never grows past the screen, however large the reader's text is. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--s2);
-  padding: var(--s1) 2px var(--s4);
+  padding: 0 2px var(--s2);
   touch-action: pan-y;
-  animation: rise 900ms var(--ease-out) both;
+  animation: rise 700ms var(--ease-out) both;
 }
 
 .topline {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s3);
+  gap: var(--s2);
+}
+
+.placeLine {
+  min-width: 0;
+  font-size: inherit;
 }
 
 .place {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  max-width: calc(100% - 56px);
-  padding: 0 14px 0 12px;
-  border-radius: var(--r-pill);
-  background: var(--fill-2);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  font-weight: 600;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
 }
 
 .placeIcon {
+  flex: none;
   width: 16px;
   height: 16px;
-  flex: none;
   color: var(--accent-text);
 }
 
 .placeName {
   overflow: hidden;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: min(1.75rem, 8.4vw);
+  font-weight: 460;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .chevron {
-  width: 16px;
-  height: 16px;
   flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
   color: var(--text-3);
 }
 
 .share {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -10px;
   color: var(--text-2);
 }
 
 .share svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 .when {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
-  padding-inline-start: 4px;
+  gap: 0 var(--s3);
   color: var(--text-2);
   font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .region {
   color: var(--text-3);
 }
 
-.reading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin-top: var(--s2);
-}
-
 .temp {
   display: flex;
   align-items: flex-start;
+  width: fit-content;
+  margin-top: 14px;
+  margin-inline-start: -0.03em;
   font-family: var(--font-numeric);
-  font-weight: 250;
-  /* Large text still scales the number, but never wider than the screen. */
-  font-size: min(var(--fs-hero), 30vw);
-  line-height: 0.9;
-  letter-spacing: -0.06em;
+  font-weight: 220;
+  /* Large text still scales the number, but it leaves the sun its half of the sky. */
+  font-size: min(8.75rem, 36vw);
+  line-height: 0.88;
+  letter-spacing: -0.07em;
   text-shadow: var(--hero-shadow);
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* "104" and "-12" are half as wide again. */
+.temp[data-long] {
+  font-size: min(6.75rem, 27vw);
 }
 
 .value {
@@ -102,63 +108,84 @@
 }
 
 .degree {
-  margin-left: 0.04em;
-  font-size: 0.46em;
+  margin-left: 0.07em;
+  font-size: 0.42em;
   font-weight: 300;
-  line-height: 1.15;
+  line-height: 1.12;
   letter-spacing: 0;
   color: var(--accent-text);
 }
 
 .unit {
-  align-self: flex-start;
-  margin: 0.32em 0 0 0.06em;
+  margin: 0.62em 0 0 0.18em;
   font-family: var(--font-ui);
-  font-size: 0.17em;
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1;
   letter-spacing: 0;
   color: var(--text-2);
 }
 
-.condition {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding-bottom: 6px;
-}
-
-.conditionLabel {
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-weight: 560;
-  text-align: center;
-}
-
 .headline {
-  max-width: 30ch;
-  margin-top: var(--s2);
-  font-size: 1.1875rem;
-  font-weight: 480;
-  line-height: 1.35;
-  letter-spacing: -0.005em;
-  text-wrap: pretty;
+  max-width: 28ch;
+  margin-top: 12px;
+  font-size: 1.25rem;
+  font-weight: 540;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* High, low and feels like as one sentence. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s4);
+  margin-top: 6px;
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.facts svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+  stroke-width: 2.4;
+}
+
+.foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: 6px;
 }
 
 .live {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-3);
+  flex: 1 1 0;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-2);
   font-size: var(--fs-xs);
+  line-height: 24px;
 }
 
 .live::before {
   content: '';
+  flex: none;
   width: 6px;
   height: 6px;
-  flex: none;
-  align-self: flex-start;
-  margin-top: 0.45em;
+  margin-top: 9px;
+  margin-inline-start: 3px;
   border-radius: 50%;
   background: var(--good);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 25%, transparent);
@@ -174,6 +201,27 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--warn) 25%, transparent);
 }
 
+/* Shortened to its line until it is tapped; nothing is hidden from screen readers. */
+.source {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  line-height: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sourceText {
+  color: var(--text-3);
+}
+
+.sourceOpen {
+  line-height: 1.5;
+  padding: 3px 0;
+  white-space: normal;
+}
+
 @keyframes livePulse {
   50% {
     opacity: 0.35;
@@ -181,69 +229,43 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .live[data-state='busy']::before {
-    animation: none;
-  }
-}
-
-.facts {
-  display: flex;
-  gap: var(--s6);
-  margin: var(--s2) 0 0;
-}
-
-.facts div {
-  display: grid;
-}
-
-.facts dt {
-  color: var(--text-3);
-  font-size: var(--fs-xs);
-  font-weight: 560;
-}
-
-.facts dd {
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 560;
-  font-variant-numeric: tabular-nums;
-}
-
 .dots {
   display: flex;
-  justify-content: center;
-  gap: 0;
-  margin-top: var(--s3);
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-end: -8px;
 }
 
 .dot {
-  width: 24px;
-  height: 24px;
   display: grid;
   place-items: center;
+  width: 24px;
+  height: 24px;
 }
 
 .dot::before {
   content: '';
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--text-4);
+  border-radius: 3px;
+  background: var(--text-3);
+  opacity: 0.55;
   transition:
-    background-color var(--dur-base),
-    transform var(--dur-base);
+    width var(--dur-base) var(--ease-out),
+    opacity var(--dur-base);
 }
 
 .dotActive::before {
-  background: var(--text);
-  transform: scale(1.15);
+  width: 16px;
+  background: var(--accent-text);
+  opacity: 1;
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;

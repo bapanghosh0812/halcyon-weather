@@ -712,8 +712,8 @@ export const en = {
   },
 
   tips: {
-    askSparkle: 'Tap the sparkle on any card to ask Halcyon about it.',
-    explain: 'Tap the question mark on a card for a plain-language explanation.',
+    askSparkle: 'Open any card and slide a finger along its chart: the value follows, hour by hour.',
+    explain: 'Tap any card to see its next hours, the days ahead and what it means.',
     pull: 'Pull down on any tab to refresh. Halcyon also updates itself every 10 minutes.',
     dayDetail: 'Open Outlook and tap a day to see it hour by hour.',
     offline: 'Halcyon AI answers common questions offline, right on your device.',
@@ -770,6 +770,8 @@ export const en = {
     sunrise: 'Sunrise',
     sunset: 'Sunset',
     ofLight: '{duration} of light',
+    aboveHorizon: '{angle} above the horizon',
+    belowHorizon: 'Below the horizon',
   },
 
   planner: {
@@ -1109,7 +1111,7 @@ export const en = {
     example1: '“Do I need an umbrella this evening?”',
     example2: '“When’s the best hour for a run?”',
     example3: '“Is tonight clear enough for stars?”',
-    fine2: 'Look for the question mark on any card for a plain-language explanation, and the sparkle to ask about it.',
+    fine2: 'Tap any card for its next hours, the week ahead and a plain explanation. You can ask Halcyon about it there too.',
     title3: 'Where should we look?',
     text3: 'Your location gives the most precise forecast. It’s rounded to about 100 m and used only to fetch your weather.',
     temperatureIn: 'Temperature in',
@@ -1701,7 +1703,7 @@ export const en = {
       rainMap: 'On Today, find the Rain tile and tap Rain map. It shows the rain that radar or satellite measured over the last two hours, then where it is expected over the next 12 hours. Drag or pinch to move and zoom, and press play to watch it move.',
       planner: 'On Today, the Activity planner scores the next day and a half for walks, runs, rides, hikes, photos, stargazing, laundry, eating outdoors and the beach. Tap a plan for its hour-by-hour chart, and tap Choose activities to pick which plans appear.',
       outlook: 'The Outlook tab has the 14-day forecast, a 48-hour chart you can switch between temperature, rain, wind, UV and humidity, and a short summary of the week. Tap any day to see it hour by hour.',
-      cards: 'Every card on Today has two small buttons: the question mark explains the reading in plain words, and the sparkle asks me about it. Pull down on any tab to refresh; Halcyon also refreshes by itself every 10 minutes.',
+      cards: 'Every card on Today opens with a tap: its next hours, the week ahead, a plain explanation, and a question you can send me. Pull down on any tab to refresh; Halcyon also refreshes by itself every 10 minutes.',
       share: 'On Today, tap the share button next to the place name. It sends the current temperature and today’s summary through your phone’s share menu, or copies it when sharing isn’t available.',
       offline: 'Yes. Once Halcyon has opened, it works offline: your last forecast stays on the device and I keep answering common questions right on your phone. Fresh data loads as soon as you reconnect.',
       sources: 'Forecasts come from Open-Meteo, which blends national weather models; “now” is corrected with the nearest airport weather station. Air quality comes from official CPCB monitors in India, measured stations through the World Air Quality Index project, or the CAMS atmospheric model.',

@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Touchez l’étincelle d’une fiche pour interroger Halcyon à son sujet.',
-    explain: 'Touchez le point d’interrogation d’une fiche pour une explication simple.',
+    askSparkle: 'Ouvrez une fiche et faites glisser le doigt sur son graphique : la valeur suit, heure par heure.',
+    explain: 'Touchez une fiche pour voir ses prochaines heures, les jours à venir et ce qu’elle signifie.',
     pull: 'Tirez n’importe quel onglet vers le bas pour actualiser. Halcyon s’actualise aussi tout seul toutes les 10 minutes.',
     dayDetail: 'Ouvrez Prévisions et touchez un jour pour le voir heure par heure.',
     offline: 'Halcyon AI répond aux questions courantes hors ligne, directement sur votre appareil.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Lever du soleil',
     sunset: 'Coucher du soleil',
     ofLight: '{duration} de jour',
+    aboveHorizon: '{angle} au-dessus de l’horizon',
+    belowHorizon: 'Sous l’horizon',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '« Ai-je besoin d’un parapluie ce soir ? »',
     example2: '« Quel est le meilleur moment pour courir ? »',
     example3: '« Le ciel sera-t-il dégagé pour les étoiles ce soir ? »',
-    fine2: 'Cherchez le point d’interrogation sur chaque fiche pour une explication simple, et l’étincelle pour poser une question à son sujet.',
+    fine2: 'Touchez une fiche pour voir ses prochaines heures, la semaine à venir et une explication simple. Vous pouvez aussi y interroger Halcyon.',
     title3: 'Où devons-nous regarder ?',
     text3: 'Votre position donne les prévisions les plus précises. Elle est arrondie à environ 100 m et sert uniquement à récupérer votre météo.',
     temperatureIn: 'Température en',

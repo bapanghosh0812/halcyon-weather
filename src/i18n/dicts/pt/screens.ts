@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Toque no brilho de qualquer cartão para perguntar ao Halcyon sobre ele.',
-    explain: 'Toque no ponto de interrogação de um cartão para uma explicação simples.',
+    askSparkle: 'Abra qualquer cartão e deslize o dedo pelo gráfico: o valor acompanha, hora a hora.',
+    explain: 'Toque em qualquer cartão para ver as próximas horas, os dias seguintes e o que ele significa.',
     pull: 'Puxe qualquer aba para baixo para atualizar. O Halcyon também se atualiza sozinho a cada 10 minutos.',
     dayDetail: 'Abra Previsão e toque num dia para vê-lo hora a hora.',
     offline: 'O Halcyon AI responde perguntas comuns sem conexão, no seu próprio aparelho.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Nascer do sol',
     sunset: 'Pôr do sol',
     ofLight: '{duration} de luz',
+    aboveHorizon: '{angle} acima do horizonte',
+    belowHorizon: 'Abaixo do horizonte',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '“Preciso de guarda-chuva hoje à noite?”',
     example2: '“Qual é a melhor hora para correr?”',
     example3: '“O céu vai estar limpo para ver estrelas hoje?”',
-    fine2: 'Procure o ponto de interrogação em cada cartão para uma explicação simples, e o brilho para perguntar sobre ele.',
+    fine2: 'Toque em qualquer cartão para ver as próximas horas, a semana e uma explicação simples. Ali você também pode perguntar ao Halcyon.',
     title3: 'Onde devemos olhar?',
     text3: 'Sua localização dá a previsão mais precisa. Ela é arredondada para cerca de 100 m e usada só para buscar a sua previsão.',
     temperatureIn: 'Temperatura em',

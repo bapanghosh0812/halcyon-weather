@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Tippe auf das Funkeln einer Kachel, um Halcyon dazu zu fragen.',
-    explain: 'Tippe auf das Fragezeichen einer Kachel für eine einfache Erklärung.',
+    askSparkle: 'Öffne eine Kachel und fahre mit dem Finger über ihr Diagramm: Der Wert folgt Stunde für Stunde.',
+    explain: 'Tippe auf eine Kachel, um die nächsten Stunden, die kommenden Tage und ihre Bedeutung zu sehen.',
     pull: 'Zieh einen beliebigen Tab nach unten, um zu aktualisieren. Halcyon aktualisiert sich außerdem alle 10 Minuten von selbst.',
     dayDetail: 'Öffne Vorhersage und tippe auf einen Tag, um ihn Stunde für Stunde zu sehen.',
     offline: 'Halcyon AI beantwortet häufige Fragen auch offline, direkt auf deinem Gerät.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Sonnenaufgang',
     sunset: 'Sonnenuntergang',
     ofLight: '{duration} Tageslicht',
+    aboveHorizon: '{angle} über dem Horizont',
+    belowHorizon: 'Unter dem Horizont',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '„Brauche ich heute Abend einen Schirm?“',
     example2: '„Wann laufe ich am besten?“',
     example3: '„Ist der Himmel heute Nacht klar genug für Sterne?“',
-    fine2: 'Achte auf das Fragezeichen jeder Kachel für eine einfache Erklärung und auf das Funkeln, um dazu nachzufragen.',
+    fine2: 'Tippe auf eine Kachel für die nächsten Stunden, die kommende Woche und eine einfache Erklärung. Dort kannst du Halcyon auch danach fragen.',
     title3: 'Wo sollen wir hinschauen?',
     text3: 'Dein Standort liefert die genaueste Vorhersage. Er wird auf etwa 100 m gerundet und nur zum Abrufen deines Wetters verwendet.',
     temperatureIn: 'Temperatur in',

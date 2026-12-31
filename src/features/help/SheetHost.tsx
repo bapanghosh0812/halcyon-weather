@@ -9,7 +9,7 @@ import { toast } from '@/ui/toast-store.ts';
 
 // Every sheet is its own file, fetched the first time it opens (and kept for offline use by the service worker).
 const sheets = () => import('./Sheets.tsx');
-const MetricSheet = lazyRetry(() => sheets().then((m) => ({ default: m.MetricSheet })));
+const MetricSheet = lazyRetry(() => import('../today/MetricSheet.tsx').then((m) => ({ default: m.MetricSheet })));
 const HelpSheet = lazyRetry(() => sheets().then((m) => ({ default: m.HelpSheet })));
 const GlossarySheet = lazyRetry(() => sheets().then((m) => ({ default: m.GlossarySheet })));
 const PrivacySheet = lazyRetry(() => sheets().then((m) => ({ default: m.PrivacySheet })));
@@ -26,7 +26,7 @@ const LanguageSheet = lazyRetry(() => import('../settings/LanguageSheet.tsx').th
 function sheetBody(sheet: Sheet, onClose: () => void): ReactNode {
   switch (sheet.kind) {
     case 'metric':
-      return <MetricSheet metric={sheet.metric} onClose={onClose} />;
+      return <MetricSheet metric={sheet.metric} at={sheet.at} onClose={onClose} />;
     case 'day':
       return <DaySheet dayIndex={sheet.dayIndex} onClose={onClose} />;
     case 'help':

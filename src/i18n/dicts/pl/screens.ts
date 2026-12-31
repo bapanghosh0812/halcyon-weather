@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Dotknij iskierki na dowolnym kafelku, by zapytać o niego Halcyon.',
-    explain: 'Dotknij znaku zapytania na kafelku, by dostać proste wyjaśnienie.',
+    askSparkle: 'Otwórz dowolny kafelek i przesuń palcem po wykresie: wartość podąża za nim godzina po godzinie.',
+    explain: 'Dotknij dowolnego kafelka, by zobaczyć najbliższe godziny, kolejne dni i co to oznacza.',
     pull: 'Przeciągnij dowolną kartę w dół, by odświeżyć. Halcyon odświeża się też sam co 10 minut.',
     dayDetail: 'Otwórz Prognozę i dotknij dnia, by zobaczyć go godzina po godzinie.',
     offline: 'Halcyon AI odpowiada na częste pytania offline, na twoim urządzeniu.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Wschód słońca',
     sunset: 'Zachód słońca',
     ofLight: '{duration} światła dziennego',
+    aboveHorizon: '{angle} nad horyzontem',
+    belowHorizon: 'Pod horyzontem',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '„Czy wieczorem potrzebuję parasola?”',
     example2: '„Kiedy najlepiej pobiegać?”',
     example3: '„Czy dziś w nocy niebo będzie czyste do obserwacji gwiazd?”',
-    fine2: 'Szukaj znaku zapytania na każdym kafelku, by dostać proste wyjaśnienie, i iskierki, by o niego zapytać.',
+    fine2: 'Dotknij dowolnego kafelka, by zobaczyć najbliższe godziny, nadchodzący tydzień i proste wyjaśnienie. Tam też możesz zapytać Halcyon.',
     title3: 'Gdzie mamy patrzeć?',
     text3: 'Lokalizacja daje najdokładniejszą prognozę. Jest zaokrąglana do około 100 m i służy tylko do pobrania pogody.',
     temperatureIn: 'Temperatura w',

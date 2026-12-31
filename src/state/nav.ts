@@ -20,7 +20,8 @@ export type MetricKey =
   | 'alerts';
 
 export type Sheet =
-  | { kind: 'metric'; metric: MetricKey }
+  /** `at` (Unix seconds) is the hour its chart starts on, when it was opened from that hour. */
+  | { kind: 'metric'; metric: MetricKey; at?: number }
   | { kind: 'day'; dayIndex: number }
   | { kind: 'help' }
   | { kind: 'glossary' }

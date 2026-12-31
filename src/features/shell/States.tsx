@@ -54,28 +54,6 @@ export function LoadErrorState({ message, onRetry }: { message: string; onRetry:
   );
 }
 
-export function TodaySkeleton() {
-  const w = useT().shell;
-  return (
-    <div className={styles.skeleton} aria-busy="true" aria-label={w.loadingForecast}>
-      <Skeleton width={150} height={38} radius={20} />
-      <Skeleton width={190} height={14} />
-      <div className={styles.skeletonHero}>
-        <Skeleton width={170} height={120} radius={18} />
-        <Skeleton width={74} height={74} radius={37} />
-      </div>
-      <Skeleton width="80%" height={20} />
-      <Skeleton width="60%" height={20} />
-      <Skeleton height={150} radius={24} />
-      <Skeleton height={180} radius={24} />
-      <div className={styles.skeletonGrid}>
-        <Skeleton height={150} radius={18} />
-        <Skeleton height={150} radius={18} />
-      </div>
-    </div>
-  );
-}
-
 export function OutlookSkeleton() {
   const w = useT().shell;
   return (

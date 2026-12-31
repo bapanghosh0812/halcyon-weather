@@ -133,7 +133,7 @@ export function ScrubChart({ label, points, index, onIndex, kind = 'line', min, 
       </div>
       <div className={styles.ticks} aria-hidden="true">
         {ticks.map((tick) => (
-          <span key={tick.index} dir="auto" style={{ left: `${x(tick.index)}%` }} data-edge={tick.index === 0 ? 'start' : undefined}>
+          <span key={tick.index} dir="auto" style={{ left: `${x(tick.index)}%` }} data-edge={tick.index === 0 ? 'start' : tick.index === n - 1 ? 'end' : undefined}>
             {tick.label}
           </span>
         ))}

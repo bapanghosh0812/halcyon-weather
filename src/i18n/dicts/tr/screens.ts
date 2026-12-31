@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Herhangi bir karttaki ışıltıya dokunarak Halcyon’a o kartla ilgili soru sorun.',
-    explain: 'Basit bir açıklama için karttaki soru işaretine dokunun.',
+    askSparkle: 'Herhangi bir kartı açıp parmağınızı grafikte kaydırın: değer saat saat sizi izler.',
+    explain: 'Herhangi bir karta dokunarak sonraki saatleri, gelecek günleri ve ne anlama geldiğini görün.',
     pull: 'Yenilemek için herhangi bir sekmeyi aşağı çekin. Halcyon ayrıca her 10 dakikada bir kendini yeniler.',
     dayDetail: 'Tahmin’i açın ve saat saat görmek için bir güne dokunun.',
     offline: 'Halcyon AI sık sorulan soruları çevrimdışıyken de, doğrudan cihazınızda yanıtlar.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Gün doğumu',
     sunset: 'Gün batımı',
     ofLight: '{duration} gün ışığı',
+    aboveHorizon: 'Ufkun {angle} üstünde',
+    belowHorizon: 'Ufkun altında',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '“Bu akşam şemsiyeye ihtiyacım var mı?”',
     example2: '“Koşu için en iyi saat ne?”',
     example3: '“Bu gece yıldızlar için gökyüzü açık olacak mı?”',
-    fine2: 'Basit bir açıklama için her karttaki soru işaretini, soru sormak için ışıltıyı arayın.',
+    fine2: 'Herhangi bir karta dokunarak sonraki saatleri, gelecek haftayı ve basit bir açıklamayı görün. Oradan Halcyon’a da sorabilirsiniz.',
     title3: 'Nereye bakalım?',
     text3: 'Konumunuz en doğru tahmini verir. Yaklaşık 100 m’ye yuvarlanır ve yalnızca hava durumunuzu almak için kullanılır.',
     temperatureIn: 'Sıcaklık birimi',

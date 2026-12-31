@@ -2,12 +2,12 @@
   display: grid;
   gap: var(--s3);
   width: 100%;
-  padding: var(--s4);
-  border-radius: var(--r-panel);
-  background: var(--glass);
+  padding: var(--card-pad);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--rain) 12%, var(--card-bg));
   box-shadow:
-    var(--glass-highlight),
-    inset 0 0 0 1px var(--hairline);
+    inset 0 0 0 1px color-mix(in srgb, var(--rain) 34%, transparent),
+    var(--card-shadow);
   color: var(--text);
   text-align: start;
 }
@@ -40,6 +40,10 @@
 }
 
 .detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s3);
   color: var(--text-2);
   font-size: var(--fs-sm);
   line-height: 1.4;
@@ -50,10 +54,9 @@
   flex: none;
   align-items: center;
   gap: 2px;
-  max-width: 40%;
-  color: var(--text-2);
+  color: var(--text);
   font-size: var(--fs-sm);
-  font-weight: 560;
+  font-weight: 620;
 }
 
 .map svg {
@@ -76,7 +79,7 @@
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 5px;
-  height: 44px;
+  height: 36px;
 }
 
 .slot {

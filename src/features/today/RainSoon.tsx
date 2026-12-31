@@ -30,11 +30,13 @@ export function RainSoonCard({ a }: { a: Analysis }) {
         <Icon aria-hidden="true" className={styles.icon} />
         <span className={styles.words}>
           <span className={styles.title}>{title}</span>
-          {detail ? <span className={styles.detail}>{detail}</span> : null}
-        </span>
-        <span className={styles.map}>
-          {w.openMap}
-          <ChevronRight aria-hidden="true" />
+          <span className={styles.detail}>
+            <span>{detail}</span>
+            <span className={styles.map}>
+              {w.openMap}
+              <ChevronRight aria-hidden="true" />
+            </span>
+          </span>
         </span>
       </span>
       {/* Time runs from left to right, as on every chart in the app. */}

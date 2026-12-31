@@ -106,7 +106,11 @@
 }
 
 /* The first word stands at the edge, not half outside. */
-.ticks span[data-edge] {
+.ticks span[data-edge='start'] {
   left: 0 !important;
   transform: none;
+}
+
+.ticks span[data-edge='end'] {
+  transform: translateX(-100%);
 }

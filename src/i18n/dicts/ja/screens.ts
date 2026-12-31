@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'カードのきらめきアイコンをタップすると、その内容について Halcyon に聞けます。',
-    explain: 'カードの「？」をタップすると、わかりやすい説明が表示されます。',
+    askSparkle: 'カードを開いてグラフを指でなぞると、1時間ごとの値が指についてきます。',
+    explain: 'カードをタップすると、この先の数時間と数日、そしてその意味がわかります。',
     pull: 'どのタブでも下に引っぱると更新できます。Halcyon は10分ごとにも自動で更新します。',
     dayDetail: '予報タブで日付をタップすると、1時間ごとの予報が見られます。',
     offline: 'Halcyon AI はよくある質問なら、端末上でオフラインでも答えます。',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: '日の出',
     sunset: '日の入り',
     ofLight: '昼の長さ {duration}',
+    aboveHorizon: '地平線の上 {angle}',
+    belowHorizon: '地平線の下',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '「今夜は傘が必要？」',
     example2: '「ランニングにいちばんいい時間は？」',
     example3: '「今夜は星が見えるくらい晴れる？」',
-    fine2: 'カードの「？」でわかりやすい説明を、きらめきアイコンでその内容について質問できます。',
+    fine2: 'カードをタップすると、この先の数時間と1週間、わかりやすい説明が見られます。そこから Halcyon に質問もできます。',
     title3: 'どこの天気を見ましょう？',
     text3: '現在地を使うと最も正確な予報になります。約100 mに丸められ、天気の取得だけに使われます。',
     temperatureIn: '温度の単位',

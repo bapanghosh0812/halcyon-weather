@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: '点任意卡片上的闪光图标，就能向 Halcyon 询问相关内容。',
-    explain: '点卡片上的问号，查看通俗易懂的解释。',
+    askSparkle: '打开任意卡片，用手指在图表上滑动，数值会逐小时跟随变化。',
+    explain: '点任意卡片，查看接下来的几小时、未来几天以及它的含义。',
     pull: '在任意标签页下拉即可刷新。Halcyon 也会每10分钟自动更新。',
     dayDetail: '打开展望，点任意一天即可查看逐小时预报。',
     offline: 'Halcyon AI 可以离线回答常见问题，直接在你的设备上运行。',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: '日出',
     sunset: '日落',
     ofLight: '日照{duration}',
+    aboveHorizon: '地平线上方 {angle}',
+    belowHorizon: '地平线以下',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '“今晚需要带伞吗？”',
     example2: '“什么时候跑步最好？”',
     example3: '“今晚的天空能看清星星吗？”',
-    fine2: '在任意卡片上找问号查看通俗解释，点闪光图标即可就此提问。',
+    fine2: '点任意卡片，查看接下来的几小时、未来一周和通俗解释。在那里还可以直接问 Halcyon。',
     title3: '要看哪里的天气？',
     text3: '你的位置能带来最精确的预报。坐标会取整到约100米，并且只用于获取你的天气。',
     temperatureIn: '温度单位',

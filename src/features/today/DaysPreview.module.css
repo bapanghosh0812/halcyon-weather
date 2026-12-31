@@ -1,0 +1,86 @@
+.all {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin: -12px 0;
+  color: var(--text-2);
+  font-size: var(--card-note);
+  font-weight: 560;
+  text-align: end;
+}
+
+.all:hover {
+  color: var(--text);
+}
+
+.all svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.days {
+  display: grid;
+  /* Six in a row; with large text they go on in a second one. */
+  grid-template-columns: repeat(auto-fit, minmax(2.55rem, 1fr));
+  gap: var(--s2) 0;
+  margin: 0 calc(var(--s2) * -1) calc(var(--s2) * -1);
+}
+
+.day {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 6px 0 var(--s2);
+  border-radius: var(--r-control);
+  font-size: var(--card-note);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-base);
+}
+
+.day:hover {
+  background: var(--fill);
+}
+
+.day:active {
+  background: var(--fill-2);
+}
+
+.name {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.rain {
+  min-height: 1.4em;
+  color: var(--rain);
+  font-size: var(--fs-xs);
+  font-weight: 640;
+  line-height: 1.4;
+}
+
+.high {
+  font-size: var(--fs-md);
+  font-weight: 640;
+}
+
+.scale {
+  position: relative;
+  width: 5px;
+  height: 52px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+}
+
+.scale span {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: inherit;
+}
+
+.low {
+  color: var(--text-2);
+  font-weight: 540;
+}

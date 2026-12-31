@@ -38,6 +38,7 @@
 
 .grip {
   display: grid;
+  flex: none;
   place-items: center;
   height: 22px;
   cursor: grab;
@@ -53,6 +54,7 @@
 
 .header {
   display: flex;
+  flex: none;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s4);
@@ -101,6 +103,7 @@
 }
 
 .footer {
+  flex: none;
   padding: var(--s3) var(--s5) calc(var(--s4) + var(--safe-bottom));
   border-top: 1px solid var(--hairline);
 }

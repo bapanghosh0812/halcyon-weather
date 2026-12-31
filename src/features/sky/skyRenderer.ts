@@ -1,16 +1,18 @@
 import type { ConditionKind } from '@/core/weather/codes.ts';
+import { CLOUD_H, CLOUD_W, cloudField, paintClouds, type CloudLook } from './clouds.ts';
 
 export interface SkyScene {
   kind: ConditionKind;
   /** 0–1 star visibility */
   stars: number;
-  /** 0–1 cloud cover */
-  cloud: number;
+  /** The clouds to paint, or null for a sky without any. */
+  clouds: CloudLook | null;
   /** km/h, drives rain slant and cloud drift */
   wind: number;
+  /** Where the wind blows on screen: −1 to the left (east), 1 to the right (west). */
+  drift: number;
   /** mm/h, drives rain density */
   precipitation: number;
-  night: boolean;
   /** Light (Day) theme: particles are drawn in darker tones. */
   day: boolean;
 }
@@ -27,9 +29,8 @@ interface Star {
 interface Drop {
   x: number;
   y: number;
-  len: number;
-  speed: number;
-  alpha: number;
+  /** 0 far away, 1 close: how long, fast, thick and bright it is. */
+  depth: number;
 }
 
 interface Flake {
@@ -39,15 +40,6 @@ interface Flake {
   speed: number;
   sway: number;
   phase: number;
-}
-
-interface Puff {
-  x: number;
-  y: number;
-  rx: number;
-  ry: number;
-  speed: number;
-  alpha: number;
 }
 
 const TOUCHES = ['pointerdown', 'pointermove', 'keydown'] as const;
@@ -61,6 +53,14 @@ const DRIFTING_FPS = 12;
 const IDLE_MS = 40_000;
 /** While a finger scrolls, the phone's time belongs to the scrolling. */
 const SCROLL_PAUSE_MS = 140;
+/** Drops are drawn in this many depths, each in one stroke. */
+const DEPTHS = 3;
+
+/** Work that can wait until the browser has nothing better to do. */
+const whenIdle = (work: () => void) => {
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(work, { timeout: 1500 });
+  else setTimeout(work, 200);
+};
 
 /**
  * A small, allocation-free canvas renderer for atmospheric particles.
@@ -72,6 +72,10 @@ const SCROLL_PAUSE_MS = 140;
 export class SkyRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly clouds: HTMLCanvasElement;
+  private cloudKey = '';
+  private cloudWidth = 1;
+  private cloudAt = 0;
   private scene: SkyScene;
   private animate: boolean;
   private width = 0;
@@ -82,8 +86,8 @@ export class SkyRenderer {
   private stars: Star[] = [];
   private drops: Drop[] = [];
   private flakes: Flake[] = [];
-  private puffs: Puff[] = [];
   private flash = 0;
+  private drawn = true;
   private nextFlash = 0;
   private lastTouched = performance.now();
   private scrolledAt = 0;
@@ -100,11 +104,12 @@ export class SkyRenderer {
     this.onTouched();
   };
 
-  constructor(canvas: HTMLCanvasElement, scene: SkyScene, animate: boolean) {
+  constructor(canvas: HTMLCanvasElement, clouds: HTMLCanvasElement, scene: SkyScene, animate: boolean) {
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.canvas = canvas;
     this.ctx = ctx;
+    this.clouds = clouds;
     this.scene = scene;
     this.animate = animate;
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -112,6 +117,7 @@ export class SkyRenderer {
     document.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
     for (const type of TOUCHES) document.addEventListener(type, this.onTouched, { passive: true });
     this.resize();
+    this.paintClouds();
   }
 
   resize(): void {
@@ -122,6 +128,7 @@ export class SkyRenderer {
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.cloudWidth = Math.max(1, this.clouds.offsetWidth / 2);
     this.populate();
     if (!this.animate) this.draw(0);
   }
@@ -131,10 +138,10 @@ export class SkyRenderer {
       scene.kind !== this.scene.kind ||
       scene.day !== this.scene.day ||
       Math.abs(scene.stars - this.scene.stars) > 0.08 ||
-      Math.abs(scene.cloud - this.scene.cloud) > 0.1 ||
       Math.abs(scene.precipitation - this.scene.precipitation) > 0.5;
     this.scene = scene;
     this.animate = animate;
+    this.paintClouds();
     if (changed) {
       this.populate();
       this.draw(performance.now());
@@ -166,14 +173,7 @@ export class SkyRenderer {
       : scene.kind === 'drizzle'
         ? 55
         : Math.round(Math.min(280, 70 + scene.precipitation * 45) * Math.min(1.5, area));
-    const drizzle = scene.kind === 'drizzle';
-    this.drops = Array.from({ length: dropCount }, () => ({
-      x: rand(-40, w + 40),
-      y: rand(-h, h),
-      len: drizzle ? rand(5, 9) : rand(13, 24),
-      speed: drizzle ? rand(320, 480) : rand(850, 1300),
-      alpha: drizzle ? rand(0.18, 0.32) : rand(0.16, 0.38),
-    }));
+    this.drops = Array.from({ length: dropCount }, () => ({ x: rand(-40, w + 40), y: rand(-h, h), depth: Math.random() }));
 
     const snowCount = scene.kind === 'snow' ? Math.round(110 * Math.min(1.5, area)) : scene.kind === 'sleet' ? 30 : 0;
     this.flakes = Array.from({ length: snowCount }, () => ({
@@ -185,23 +185,41 @@ export class SkyRenderer {
       phase: rand(0, Math.PI * 2),
     }));
 
-    const puffCount = Math.round(scene.cloud * 6);
-    this.puffs = Array.from({ length: puffCount }, (_, i) => ({
-      x: rand(-w * 0.3, w),
-      y: rand(h * 0.04, h * 0.42) + i * 8,
-      rx: rand(w * 0.35, w * 0.7),
-      ry: rand(40, 90),
-      speed: rand(3, 9),
-      alpha: (scene.day ? rand(0.18, 0.32) : scene.night ? rand(0.035, 0.07) : rand(0.05, 0.11)) * (scene.kind === 'storm' ? 0.6 : 1),
-    }));
-
     this.nextFlash = performance.now() + rand(2500, 7000);
+  }
+
+  /** Paints the clouds once, off the critical path, whenever the sky they belong to has changed. */
+  private paintClouds(): void {
+    const look = this.scene.clouds;
+    const key = look ? JSON.stringify([look.cover.toFixed(1), look.lit.map((c) => c >> 4), look.shade.map((c) => c >> 4), look.litAlpha]) : '';
+    if (key === this.cloudKey) return;
+    this.cloudKey = key;
+    this.clouds.dataset.shown = 'false';
+    if (!look) return;
+    whenIdle(() => {
+      const ctx = this.clouds.getContext('2d');
+      if (!ctx || key !== this.cloudKey) return;
+      const picture = ctx.createImageData(CLOUD_W, CLOUD_H);
+      paintClouds(cloudField(), look, picture.data);
+      this.clouds.width = CLOUD_W * 2;
+      this.clouds.height = CLOUD_H;
+      ctx.putImageData(picture, 0, 0);
+      ctx.putImageData(picture, CLOUD_W, 0);
+      this.cloudWidth = Math.max(1, this.clouds.offsetWidth / 2);
+      this.clouds.dataset.shown = 'true';
+      this.start();
+    });
+  }
+
+  /** The slant of the rain, from the wind and the way it blows. */
+  private get slant(): number {
+    return Math.min(1, this.scene.wind / 45) * 0.32 * this.scene.drift;
   }
 
   /** Frames a second this scene is worth; 0 when nothing in it moves. */
   private get fps(): number {
     if (this.drops.length || this.flakes.length || this.scene.kind === 'storm') return FALLING_FPS;
-    return this.stars.length || this.puffs.length ? DRIFTING_FPS : 0;
+    return this.stars.length || this.scene.clouds ? DRIFTING_FPS : 0;
   }
 
   start(): void {
@@ -241,14 +259,16 @@ export class SkyRenderer {
 
   private step(dt: number, time: number): void {
     const { width: w, height: h, scene } = this;
-    const slant = Math.max(-1, Math.min(1, scene.wind / 45)) * 0.32;
+    const slant = this.slant;
+    const fall = scene.kind === 'drizzle' ? 300 : 760;
 
     for (const d of this.drops) {
-      d.y += d.speed * dt;
-      d.x += d.speed * slant * dt;
+      const speed = fall * (1 + d.depth * 0.8);
+      d.y += speed * dt;
+      d.x += speed * slant * dt;
       if (d.y > h + 30) {
         d.y = rand(-80, -10);
-        d.x = rand(-60, w + 20);
+        d.x = rand(-60, w + 60);
       }
     }
     for (const f of this.flakes) {
@@ -259,9 +279,10 @@ export class SkyRenderer {
         f.x = rand(0, w);
       }
     }
-    for (const p of this.puffs) {
-      p.x += (p.speed + scene.wind * 0.12) * dt;
-      if (p.x - p.rx > w) p.x = -p.rx;
+    if (scene.clouds) {
+      this.cloudAt += (2.2 + scene.wind * 0.13) * scene.drift * dt;
+      const at = ((this.cloudAt % this.cloudWidth) + this.cloudWidth) % this.cloudWidth;
+      this.clouds.style.transform = `translate3d(${(at - this.cloudWidth).toFixed(2)}px, 0, 0)`;
     }
 
     if (scene.kind === 'storm') {
@@ -277,6 +298,10 @@ export class SkyRenderer {
 
   private draw(time: number): void {
     const { ctx, width: w, height: h, scene } = this;
+    // Clouds alone are their own layer: this canvas stays empty and is not touched.
+    const anything = this.stars.length + this.drops.length + this.flakes.length + this.flash > 0;
+    if (!anything && !this.drawn) return;
+    this.drawn = anything;
     ctx.clearRect(0, 0, w, h);
 
     if (this.stars.length) {
@@ -291,45 +316,36 @@ export class SkyRenderer {
       }
     }
 
-    for (const p of this.puffs) {
-      const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.rx);
-      const tint = scene.night && !scene.day ? '196, 206, 235' : '255, 255, 255';
-      gradient.addColorStop(0, `rgba(${tint}, ${p.alpha})`);
-      gradient.addColorStop(1, `rgba(${tint}, 0)`);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = gradient;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.scale(1, p.ry / p.rx);
-      ctx.translate(-p.x, -p.y);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.rx, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
     if (this.drops.length) {
-      const slant = Math.max(-1, Math.min(1, scene.wind / 45)) * 0.32;
+      const slant = this.slant;
+      const drizzle = scene.kind === 'drizzle';
       ctx.strokeStyle = scene.day ? 'rgb(62, 104, 168)' : 'rgb(200, 222, 255)';
-      ctx.lineWidth = scene.kind === 'drizzle' ? 1 : 1.15;
       ctx.lineCap = 'round';
-      for (const d of this.drops) {
-        ctx.globalAlpha = d.alpha;
+      for (let depth = 0; depth < DEPTHS; depth++) {
+        const near = depth / (DEPTHS - 1);
+        const len = drizzle ? 4 + near * 6 : 9 + near * 17;
+        ctx.lineWidth = (drizzle ? 0.7 : 0.8) + near * 0.7;
+        ctx.globalAlpha = (scene.day ? 0.2 : 0.15) + near * 0.2;
         ctx.beginPath();
-        ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.len * slant, d.y - d.len);
+        for (const d of this.drops) {
+          if (Math.min(DEPTHS - 1, Math.floor(d.depth * DEPTHS)) !== depth) continue;
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - len * slant, d.y - len);
+        }
         ctx.stroke();
       }
     }
 
     if (this.flakes.length) {
       ctx.fillStyle = scene.day ? 'rgb(140, 160, 192)' : '#ffffff';
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
       for (const f of this.flakes) {
-        ctx.globalAlpha = 0.55 + f.r * 0.12;
-        ctx.beginPath();
-        ctx.arc(f.x + Math.sin(f.phase) * f.sway * 0.3, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+        const x = f.x + Math.sin(f.phase) * f.sway * 0.3;
+        ctx.moveTo(x + f.r, f.y);
+        ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
       }
+      ctx.fill();
     }
 
     if (this.flash > 0) {

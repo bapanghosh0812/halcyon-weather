@@ -43,14 +43,15 @@ export function DetailSection({ title, children }: { title: string; children: Re
 }
 
 /** The lowest and the highest of the hours on the chart, side by side. */
-export function Extremes({ items }: { items: readonly { label: string; value: string; when: string }[] }) {
+export function Extremes({ items }: { items: readonly { label: string; value: string; when?: string }[] }) {
   return (
     <dl className={styles.extremes}>
       {items.map((item) => (
         <div key={item.label}>
           <dt>{item.label}</dt>
           <dd>
-            {item.value} <span>{item.when}</span>
+            {item.value}
+            {item.when ? <span> {item.when}</span> : null}
           </dd>
         </div>
       ))}

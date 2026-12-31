@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Chạm vào biểu tượng lấp lánh trên thẻ bất kỳ để hỏi Halcyon về thẻ đó.',
-    explain: 'Chạm vào dấu hỏi trên thẻ để xem giải thích đơn giản.',
+    askSparkle: 'Mở thẻ bất kỳ rồi lướt ngón tay trên biểu đồ: giá trị đổi theo từng giờ.',
+    explain: 'Chạm vào thẻ bất kỳ để xem những giờ tới, những ngày sau và ý nghĩa của nó.',
     pull: 'Kéo bất kỳ tab nào xuống để làm mới. Halcyon cũng tự làm mới mỗi 10 phút.',
     dayDetail: 'Mở Dự báo và chạm vào một ngày để xem từng giờ.',
     offline: 'Halcyon AI trả lời câu hỏi thường gặp ngay cả khi ngoại tuyến, trên chính thiết bị của bạn.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Mặt trời mọc',
     sunset: 'Mặt trời lặn',
     ofLight: '{duration} ánh sáng ban ngày',
+    aboveHorizon: '{angle} trên đường chân trời',
+    belowHorizon: 'Dưới đường chân trời',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '“Tối nay có cần mang ô không?”',
     example2: '“Mấy giờ chạy bộ là đẹp nhất?”',
     example3: '“Đêm nay trời có quang để ngắm sao không?”',
-    fine2: 'Tìm dấu hỏi trên mỗi thẻ để xem giải thích đơn giản, và biểu tượng lấp lánh để hỏi về thẻ đó.',
+    fine2: 'Chạm vào thẻ bất kỳ để xem những giờ tới, tuần tới và giải thích đơn giản. Tại đó bạn cũng có thể hỏi Halcyon.',
     title3: 'Chúng ta nên xem ở đâu?',
     text3: 'Vị trí của bạn cho dự báo chính xác nhất. Vị trí được làm tròn khoảng 100 m và chỉ dùng để lấy thời tiết cho bạn.',
     temperatureIn: 'Nhiệt độ theo',

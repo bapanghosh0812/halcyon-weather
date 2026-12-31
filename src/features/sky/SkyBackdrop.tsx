@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import { computeSky } from '@/core/astro/sky.ts';
 import { conditionKind } from '@/core/weather/codes.ts';
 import { useReducedMotion, useResolvedTheme } from '@/hooks/useDevice.ts';
+import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
+import { MoonDisc } from '../icons/MoonDisc.tsx';
+import { cloudLook } from './clouds.ts';
+import { bodyInSky, paintedCover } from './heavens.ts';
 import { SkyRenderer, type SkyScene } from './skyRenderer.ts';
 import styles from './SkyBackdrop.module.css';
 
@@ -19,7 +23,10 @@ export function SkyBackdrop() {
   const reduced = useReducedMotion();
   const theme = useResolvedTheme();
   const skyRef = useRef<HTMLDivElement>(null);
+  const heavensRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cloudsRef = useRef<HTMLCanvasElement>(null);
+  const onToday = useNav((s) => s.tab === 'today');
   const rendererRef = useRef<SkyRenderer | null>(null);
   const animate = skyMode === 'live' && !reduced;
 
@@ -38,18 +45,34 @@ export function SkyBackdrop() {
     });
   }, [analysis, current, kind, theme]);
 
-  const scene: SkyScene = useMemo(
-    () => ({
+  const body = useMemo(
+    () => (analysis && current ? bodyInSky(analysis.now, analysis.forecast.latitude, analysis.forecast.longitude, current.cloudCover, kind) : null),
+    [analysis, current, kind],
+  );
+
+  const scene: SkyScene = useMemo(() => {
+    const cover = current ? paintedCover(current.cloudCover, kind, current.weatherCode === 0) : 0;
+    const altitude = analysis?.sunAltitude ?? 0;
+    // East is on the left, as where the sun comes up, so a west wind blows towards the left.
+    const towardsWest = -Math.sin((((current?.windDirection ?? 90) + 180) * Math.PI) / 180);
+    return {
       kind,
       stars: palette.stars,
-      cloud: (current?.cloudCover ?? 10) / 100,
+      clouds:
+        cover > 0.08
+          ? cloudLook({
+              cover,
+              day: theme === 'day',
+              daylight: Math.round(Math.min(1, Math.max(0, (altitude + 8) / 16)) * 4) / 4,
+              dark: kind === 'storm' || kind === 'heavy-rain' || kind === 'rain' || kind === 'sleet',
+            })
+          : null,
       wind: current?.windSpeed ?? 0,
+      drift: Math.abs(towardsWest) < 0.35 ? (towardsWest < 0 ? -0.35 : 0.35) : towardsWest,
       precipitation: current?.precipitation ?? 0,
-      night: palette.isNight,
       day: theme === 'day',
-    }),
-    [kind, palette.stars, palette.isNight, current?.cloudCover, current?.windSpeed, current?.precipitation, theme],
-  );
+    };
+  }, [analysis?.sunAltitude, current, kind, palette.stars, theme]);
 
   // Publish the palette as CSS custom properties (and tint the browser chrome).
   useEffect(() => {
@@ -59,8 +82,6 @@ export function SkyBackdrop() {
     root.setProperty('--sky-horizon', palette.horizon);
     root.setProperty('--sky-glow', palette.glow);
     root.setProperty('--sky-glow-strength', palette.glowStrength.toFixed(3));
-    root.setProperty('--sky-glow-x', `${(palette.glowX * 100).toFixed(1)}%`);
-    root.setProperty('--sky-glow-y', `${(palette.glowY * 100).toFixed(1)}%`);
     root.setProperty('--sky-haze', palette.haze.toFixed(3));
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette.top);
     // The first colours appear at once; only later changes glide. Otherwise Day opens with dark words on the night sky.
@@ -72,9 +93,10 @@ export function SkyBackdrop() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const clouds = cloudsRef.current;
+    if (!canvas || !clouds) return;
     try {
-      rendererRef.current = new SkyRenderer(canvas, scene, animate);
+      rendererRef.current = new SkyRenderer(canvas, clouds, scene, animate);
       rendererRef.current.start();
     } catch {
       rendererRef.current = null;
@@ -94,11 +116,34 @@ export function SkyBackdrop() {
     rendererRef.current?.update(scene, animate);
   }, [scene, animate]);
 
+  // Sun, moon and clouds belong to the hero: they sink away with it, so no card is ever read against the sun.
+  useEffect(() => {
+    const onScroll = (event: Event) => {
+      const heavens = heavensRef.current;
+      const screen = event.target;
+      // Only Today itself: neither the ribbon of hours in it, nor a sheet above it, nor another tab.
+      if (!heavens || !(screen instanceof HTMLElement) || screen.tagName !== 'SECTION' || useNav.getState().tab !== 'today') return;
+      const gone = Math.min(1, Math.max(0, screen.scrollTop / 300));
+      heavens.style.opacity = (1 - gone).toFixed(2);
+      heavens.style.transform = reduced ? '' : `translate3d(0, ${(-0.5 * Math.min(300, screen.scrollTop)).toFixed(0)}px, 0)`;
+    };
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, [reduced]);
+
+  const falling = scene.kind !== 'clear' && scene.kind !== 'partly' && scene.kind !== 'cloudy' && scene.kind !== 'fog';
+  const place = { '--body-x': (body?.x ?? palette.glowX).toFixed(3), '--body-h': (body?.height ?? 0).toFixed(3), '--body-strength': (body?.strength ?? 0).toFixed(2) } as CSSProperties;
+
   return (
-    <div ref={skyRef} className={styles.sky} aria-hidden="true">
+    <div ref={skyRef} className={styles.sky} aria-hidden="true" style={place} data-body={body?.kind} data-away={onToday ? undefined : ''}>
       <div className={styles.gradient} />
       <div className={styles.glow} />
-      <canvas ref={canvasRef} className={styles.canvas} />
+      {/* Stars stand behind the clouds, rain and snow fall in front of them. */}
+      <canvas ref={canvasRef} className={falling ? `${styles.canvas} ${styles.front}` : styles.canvas} />
+      <div ref={heavensRef} className={styles.heavens}>
+        {body ? <div className={`${styles.body} ${styles[body.kind]}`}>{body.kind === 'moon' && analysis ? <MoonDisc phase={analysis.moon.phase} southern={analysis.forecast.latitude < 0} /> : null}</div> : null}
+        <canvas ref={cloudsRef} className={styles.clouds} data-shown="false" />
+      </div>
       <div className={styles.haze} />
       <div className={styles.scrim} />
     </div>

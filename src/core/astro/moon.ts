@@ -1,6 +1,6 @@
 import type { Dict } from '../../i18n/en.ts';
 import { t } from '../../i18n/active.ts';
-import { declination, rightAscension, siderealTime, sunCoords, toDays } from './sun.ts';
+import { declination, halfTurn, rightAscension, siderealTime, sunCoords, toDays } from './sun.ts';
 
 const RAD = Math.PI / 180;
 
@@ -80,4 +80,10 @@ export function moonAltitude(unixSeconds: number, latitude: number, longitude: n
   const m = moonCoords(d);
   const h = siderealTime(d, lw) - m.ra;
   return Math.asin(Math.sin(phi) * Math.sin(m.dec) + Math.cos(phi) * Math.cos(m.dec) * Math.cos(h)) / RAD;
+}
+
+/** How far the moon is past its highest point, in degrees: negative while it climbs, positive while it sinks. */
+export function moonHourAngle(unixSeconds: number, longitude: number): number {
+  const d = toDays(unixSeconds * 1000);
+  return halfTurn((siderealTime(d, RAD * -longitude) - moonCoords(d).ra) / RAD);
 }

@@ -1,24 +1,32 @@
 import { FRESH_REPORT_S } from '@/core/insights/observe.ts';
-import { ChevronDown, MapPin, Navigation, Share2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Navigation, Share2 } from 'lucide-react';
 import { SITE_URL } from '@shared/site.ts';
-import { useRef, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { useWeather } from '@/app/WeatherProvider.tsx';
 import type { Analysis } from '@/core/insights/analyze.ts';
-import { conditionLabel, iconFor } from '@/core/weather/codes.ts';
+import { conditionLabel } from '@/core/weather/codes.ts';
 import { relativeFromNow } from '@/core/weather/time.ts';
 import { convert, round } from '@/core/weather/units.ts';
-import { useHaptics, useOnline, useReducedMotion } from '@/hooks/useDevice.ts';
+import { useHaptics, useOnline } from '@/hooks/useDevice.ts';
 import { useNow } from '@/hooks/useNow.ts';
 import { useNav } from '@/state/nav.ts';
 import { useAllPlaces, usePlaces } from '@/state/places.ts';
 import { usePrefs } from '@/state/prefs.ts';
+import { RollingNumber } from '@/ui/RollingNumber.tsx';
 import { toast } from '@/ui/toast-store.ts';
-import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import styles from './Hero.module.css';
 import { shareCardFile } from './shareCard.ts';
 import { fill, inSentence, num, shortList, t } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
+/** More saved places than this get a line of dots of their own. */
+const DOTS_BESIDE = 5;
+
+/**
+ * The first thing on screen: where, how warm, what the sky is doing. The sky
+ * itself, with the sun or moon where it really stands, is drawn behind it
+ * (see features/sky), so there is no icon here to say it a second time.
+ */
 export function Hero({ a }: { a: Analysis }) {
   const c = a.forecast.current;
   const unit = usePrefs((s) => s.units.temperature);
@@ -27,7 +35,6 @@ export function Hero({ a }: { a: Analysis }) {
   const setActive = usePlaces((s) => s.setActive);
   const setTab = useNav((s) => s.setTab);
   const haptic = useHaptics();
-  const reduced = useReducedMotion();
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const w = useT();
 
@@ -35,6 +42,9 @@ export function Hero({ a }: { a: Analysis }) {
   const index = places.findIndex((p) => p.id === (activeId ?? a.place.id));
   const temp = round(convert.temperature(c.temperature, unit));
   const label = conditionLabel(c.weatherCode, c.isDay);
+  const headline = a.briefing.headline;
+  // "Sunny for the rest of the day" already says it is sunny.
+  const said = headline.toLocaleLowerCase().includes(label.toLocaleLowerCase());
 
   const go = (delta: number) => {
     if (places.length < (index < 0 ? 1 : 2)) return;
@@ -89,67 +99,77 @@ export function Hero({ a }: { a: Analysis }) {
     }
   };
 
+  const dots =
+    places.length > 1 ? (
+      <div className={styles.dots} role="group" aria-label={w.hero.savedPlaces}>
+        {places.map((p, i) => (
+          <button
+            key={p.id}
+            type="button"
+            className={i === index ? `${styles.dot} ${styles.dotActive}` : styles.dot}
+            aria-label={fill(w.hero.show, { place: p.name })}
+            aria-current={i === index ? 'true' : undefined}
+            onClick={() => setActive(p.id)}
+          />
+        ))}
+      </div>
+    ) : null;
+
   return (
     <header className={styles.hero} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       <div className={styles.topline}>
-        <button type="button" className={styles.place} onClick={() => setTab('places')} aria-label={fill(w.hero.location, { place: a.place.name })}>
-          {a.place.id === 'gps' ? <Navigation aria-hidden="true" className={styles.placeIcon} /> : <MapPin aria-hidden="true" className={styles.placeIcon} />}
-          <span className={styles.placeName}>{a.place.name}</span>
-          <ChevronDown aria-hidden="true" className={styles.chevron} />
-        </button>
+        <h1 className={styles.placeLine}>
+          <button type="button" className={styles.place} onClick={() => setTab('places')} aria-label={fill(w.hero.location, { place: a.place.name })}>
+            {a.place.id === 'gps' ? <Navigation aria-hidden="true" className={styles.placeIcon} /> : null}
+            <span className={styles.placeName}>{a.place.name}</span>
+            <ChevronDown aria-hidden="true" className={styles.chevron} />
+          </button>
+        </h1>
         <button type="button" className={styles.share} onClick={share} aria-label={w.hero.share}>
           <Share2 aria-hidden="true" />
         </button>
       </div>
       <p className={styles.when}>
-        {shortList([a.clock.weekday(a.now), a.fmt.time(a.now)])}
+        <span>{shortList([a.clock.weekday(a.now), a.fmt.time(a.now)])}</span>
         {a.place.region || a.place.country ? <span className={styles.region}>{shortList([a.place.region, a.place.country])}</span> : null}
       </p>
 
-      <div className={styles.reading} data-shimmer="">
-        <p className={styles.temp} dir="ltr" aria-label={fill(w.hero.tempLabel, { temp, unit: unit === 'f' ? w.hero.fahrenheit : w.hero.celsius, cond: label })}>
-          <span className={styles.value}>{temp}</span>
-          <span className={styles.degree}>°</span>
-          <span className={styles.unit}>{unit === 'f' ? 'F' : 'C'}</span>
-        </p>
-        <div className={styles.condition}>
-          <WeatherIcon icon={iconFor(c.weatherCode, c.isDay)} size={76} animated={!reduced} />
-          <span className={styles.conditionLabel}>{label}</span>
-        </div>
+      <p
+        className={styles.temp}
+        dir="ltr"
+        data-long={String(temp).length > 2 || undefined}
+        aria-label={fill(w.hero.tempLabel, { temp, unit: unit === 'f' ? w.hero.fahrenheit : w.hero.celsius, cond: label })}
+        data-shimmer=""
+      >
+        <span className={styles.value}>
+          <RollingNumber value={temp} />
+        </span>
+        <span className={styles.degree}>°</span>
+        <span className={styles.unit}>{unit === 'f' ? 'F' : 'C'}</span>
+      </p>
+
+      <p className={styles.headline}>{headline}</p>
+      <ul className={styles.facts}>
+        {said ? null : <li>{label}</li>}
+        <li>
+          <ArrowUp aria-hidden="true" />
+          <span className="visually-hidden">{w.common.high} </span>
+          {a.fmt.temp(a.today.tempMax)}
+        </li>
+        <li>
+          <ArrowDown aria-hidden="true" />
+          <span className="visually-hidden">{w.common.low} </span>
+          {a.fmt.temp(a.today.tempMin)}
+        </li>
+        <li>
+          {w.common.feelsLike} {a.fmt.temp(c.feelsLike)}
+        </li>
+      </ul>
+      <div className={styles.foot}>
+        <LiveLine a={a} />
+        {places.length <= DOTS_BESIDE ? dots : null}
       </div>
-
-      <p className={styles.headline}>{a.briefing.headline}</p>
-      <LiveLine a={a} />
-
-      <dl className={styles.facts}>
-        <div>
-          <dt>{w.common.high}</dt>
-          <dd>{a.fmt.temp(a.today.tempMax)}</dd>
-        </div>
-        <div>
-          <dt>{w.common.low}</dt>
-          <dd>{a.fmt.temp(a.today.tempMin)}</dd>
-        </div>
-        <div>
-          <dt>{w.common.feelsLike}</dt>
-          <dd>{a.fmt.temp(c.feelsLike)}</dd>
-        </div>
-      </dl>
-
-      {places.length > 1 ? (
-        <div className={styles.dots} role="group" aria-label={w.hero.savedPlaces}>
-          {places.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              className={i === index ? `${styles.dot} ${styles.dotActive}` : styles.dot}
-              aria-label={fill(w.hero.show, { place: p.name })}
-              aria-current={i === index ? 'true' : undefined}
-              onClick={() => setActive(p.id)}
-            />
-          ))}
-        </div>
-      ) : null}
+      {places.length > DOTS_BESIDE ? dots : null}
     </header>
   );
 }
@@ -165,6 +185,7 @@ function LiveLine({ a }: { a: Analysis }) {
   const age = updatedAt ? nowMs - updatedAt : Infinity;
   const state = !online ? 'offline' : isFetching ? 'busy' : age > 30 * 60_000 ? 'stale' : 'live';
   const w = useT().hero;
+  const [open, setOpen] = useState(false);
   const status =
     state === 'busy'
       ? w.updating
@@ -173,19 +194,26 @@ function LiveLine({ a }: { a: Analysis }) {
           ? fill(w.offlineUpdated, { time: relativeFromNow(updatedAt, nowMs) })
           : w.offlineLongAgo
         : fill(w.updated, { time: updatedAt ? relativeFromNow(Math.min(updatedAt, nowMs), nowMs) : t().time.justNow });
+  const source = a.observation
+    ? // An older report only corrects the forecast, so it is not called live.
+      fill(nowMs / 1000 - a.observation.observedAt > FRESH_REPORT_S ? w.measuredFrom : w.liveFrom, {
+        station: stationLabel(a.observation.stationName),
+        distance: num(a.observation.distanceKm),
+        time: relativeFromNow(a.observation.observedAt * 1000, nowMs),
+      })
+    : a.nearestStation
+      ? fill(w.stationQuiet, { station: stationLabel(a.nearestStation.name), time: relativeFromNow(a.nearestStation.observedAt * 1000, nowMs) })
+      : null;
   return (
     <p className={styles.live} data-state={state} role="status" aria-live="polite">
-      {status}
-      {a.observation
-        ? // An older report only corrects the forecast, so it is not called live.
-          ` ${fill(nowMs / 1000 - a.observation.observedAt > FRESH_REPORT_S ? w.measuredFrom : w.liveFrom, {
-            station: stationLabel(a.observation.stationName),
-            distance: num(a.observation.distanceKm),
-            time: relativeFromNow(a.observation.observedAt * 1000, nowMs),
-          })}`
-        : a.nearestStation
-          ? ` ${fill(w.stationQuiet, { station: stationLabel(a.nearestStation.name), time: relativeFromNow(a.nearestStation.observedAt * 1000, nowMs) })}`
-          : ''}
+      {/* One line; where the numbers come from is a tap away. */}
+      {source ? (
+        <button type="button" className={open ? `${styles.source} ${styles.sourceOpen}` : styles.source} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {status} <span className={styles.sourceText}>{source}</span>
+        </button>
+      ) : (
+        <span>{status}</span>
+      )}
     </p>
   );
 }

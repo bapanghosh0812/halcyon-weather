@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Ketuk kilau di kartu mana pun untuk bertanya pada Halcyon tentangnya.',
-    explain: 'Ketuk tanda tanya di kartu untuk penjelasan sederhana.',
+    askSparkle: 'Buka kartu mana pun lalu geser jari di grafiknya: nilainya mengikuti, jam demi jam.',
+    explain: 'Ketuk kartu mana pun untuk melihat jam-jam berikutnya, hari-hari mendatang, dan artinya.',
     pull: 'Tarik tab mana pun ke bawah untuk menyegarkan. Halcyon juga menyegarkan sendiri tiap 10 menit.',
     dayDetail: 'Buka Prakiraan dan ketuk satu hari untuk melihatnya per jam.',
     offline: 'Halcyon AI menjawab pertanyaan umum secara offline, langsung di perangkatmu.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Matahari terbit',
     sunset: 'Matahari terbenam',
     ofLight: '{duration} cahaya siang',
+    aboveHorizon: '{angle} di atas cakrawala',
+    belowHorizon: 'Di bawah cakrawala',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '“Perlu payung malam ini?”',
     example2: '“Jam berapa paling enak untuk lari?”',
     example3: '“Apakah langit cerah untuk melihat bintang malam ini?”',
-    fine2: 'Cari tanda tanya di setiap kartu untuk penjelasan sederhana, dan kilau untuk bertanya tentangnya.',
+    fine2: 'Ketuk kartu mana pun untuk melihat jam-jam berikutnya, sepekan ke depan, dan penjelasan sederhana. Di sana kamu juga bisa bertanya pada Halcyon.',
     title3: 'Kita lihat ke mana?',
     text3: 'Lokasimu memberi prakiraan paling akurat. Dibulatkan sekitar 100 m dan hanya dipakai untuk mengambil data cuacamu.',
     temperatureIn: 'Suhu dalam',

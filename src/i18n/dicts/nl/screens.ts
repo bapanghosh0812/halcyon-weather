@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Tik op de fonkeling van een tegel om Halcyon er iets over te vragen.',
-    explain: 'Tik op het vraagteken van een tegel voor een eenvoudige uitleg.',
+    askSparkle: 'Open een tegel en schuif met je vinger over de grafiek: de waarde volgt, uur na uur.',
+    explain: 'Tik op een tegel voor de komende uren, de dagen erna en wat het betekent.',
     pull: 'Trek een willekeurig tabblad omlaag om te vernieuwen. Halcyon werkt zichzelf ook elke 10 minuten bij.',
     dayDetail: 'Open Verwachting en tik op een dag om die per uur te bekijken.',
     offline: 'Halcyon AI beantwoordt veelgestelde vragen ook offline, op je eigen apparaat.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Zonsopkomst',
     sunset: 'Zonsondergang',
     ofLight: '{duration} daglicht',
+    aboveHorizon: '{angle} boven de horizon',
+    belowHorizon: 'Onder de horizon',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '‘Heb ik vanavond een paraplu nodig?’',
     example2: '‘Wanneer kan ik het best hardlopen?’',
     example3: '‘Is de lucht vannacht helder genoeg voor sterren?’',
-    fine2: 'Zoek op elke tegel het vraagteken voor een eenvoudige uitleg, en de fonkeling om er iets over te vragen.',
+    fine2: 'Tik op een tegel voor de komende uren, de week vooruit en een eenvoudige uitleg. Daar kun je Halcyon er ook iets over vragen.',
     title3: 'Waar moeten we kijken?',
     text3: 'Je locatie geeft de nauwkeurigste verwachting. Die wordt afgerond op ongeveer 100 m en alleen gebruikt om je weer op te halen.',
     temperatureIn: 'Temperatuur in',

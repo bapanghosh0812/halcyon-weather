@@ -1,0 +1,13 @@
+.dark {
+  fill: var(--moon-dark);
+  stroke: var(--hairline-strong);
+  stroke-width: 0.8;
+}
+
+.lit {
+  fill: var(--moon-lit);
+}
+
+.seas {
+  fill: rgb(60 70 110 / 0.1);
+}

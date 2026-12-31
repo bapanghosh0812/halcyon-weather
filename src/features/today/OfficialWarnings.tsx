@@ -1,66 +1,38 @@
 import { ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
 import type { Analysis } from '@/core/insights/analyze.ts';
-import { fill } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
-import styles from './OfficialWarnings.module.css';
+import { useNav } from '@/state/nav.ts';
+import { Card, CardNote } from '@/ui/Card.tsx';
+import styles from './Insights.module.css';
 
-const SAME_DAY = 20 * 3600;
+const GRAVE = ['Extreme', 'Severe'];
 
 /**
  * Warnings issued by government agencies for this spot (IMD and state
  * disaster authorities through NDMA in India, the NWS in the US, other national
- * weather services through the WMO), shown above Halcyon's own advisories and
- * exactly as the agency wrote them.
+ * weather services through the WMO), above everything of Halcyon's own. The
+ * first is here in short, in the agency's own words; a tap opens all of them
+ * in full, with who issued them and until when.
  */
 export function OfficialWarnings({ a }: { a: Analysis }) {
-  const words = useT();
-  const w = words.warnings;
-  const [open, setOpen] = useState(false);
+  const openSheet = useNav((s) => s.openSheet);
+  const w = useT().warnings;
   const list = a.officialWarnings;
-  if (list.length === 0) return null;
-  const shown = open ? list : list.slice(0, 2);
-  const until = (expires: number) => (expires - a.now < SAME_DAY ? a.fmt.time(expires) : `${a.clock.weekdayShort(expires)} ${a.fmt.time(expires)}`);
-
+  const first = list[0];
+  if (!first) return null;
   return (
-    <section className={styles.box} aria-label={w.title}>
-      <h2 className={styles.title}>
-        <ShieldAlert aria-hidden="true" className={styles.icon} />
-        {w.title}
-      </h2>
-      <ul className={styles.list}>
-        {shown.map((warning) => (
-          <li key={warning.id} className={styles.item} data-severity={warning.severity.toLowerCase()}>
-            {/* The agency's own words, in the language it published them in. */}
-            <p className={styles.event} lang={warning.language}>
-              {warning.event}
-            </p>
-            <p className={styles.headline} lang={warning.language}>
-              {warning.headline}
-            </p>
-            {warning.instruction ? (
-              <p className={styles.instruction} lang={warning.language}>
-                {warning.instruction}
-              </p>
-            ) : null}
-            {warning.area ? (
-              <p className={styles.instruction} dir="auto">
-                {warning.area}
-              </p>
-            ) : null}
-            <p className={styles.meta}>
-              {warning.severity !== 'Unknown' ? <span>{w.levels[warning.severity]}</span> : null}
-              <span>{fill(w.issuedBy, { sender: warning.sender })}</span>
-              <span>{fill(w.until, { time: until(warning.expires) })}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
-      {list.length > shown.length || open ? (
-        <button type="button" className={styles.more} aria-expanded={open} aria-label={open ? words.common.close : undefined} onClick={() => setOpen(!open)}>
-          {open ? '−' : `+${list.length - shown.length}`}
-        </button>
-      ) : null}
-    </section>
+    <Card
+      title={w.title}
+      tone={GRAVE.includes(first.severity) ? 'danger' : 'warning'}
+      icon={<ShieldAlert />}
+      onOpen={() => openSheet({ kind: 'metric', metric: 'alerts' })}
+      aside={list.length > 1 ? <span className={styles.more}>+{list.length - 1}</span> : null}
+      className={styles.alert}
+    >
+      <div lang={first.language}>
+        <CardNote strong>{first.event}</CardNote>
+        <p className={styles.twoLines}>{first.headline}</p>
+      </div>
+    </Card>
   );
 }

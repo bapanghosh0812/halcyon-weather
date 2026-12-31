@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: 'Tocca la scintilla di un riquadro per chiedere a Halcyon qualcosa al riguardo.',
-    explain: 'Tocca il punto interrogativo di un riquadro per una spiegazione semplice.',
+    askSparkle: 'Apri un riquadro e fai scorrere il dito sul grafico: il valore ti segue, ora per ora.',
+    explain: 'Tocca un riquadro per vedere le prossime ore, i giorni seguenti e che cosa significa.',
     pull: 'Trascina in basso qualsiasi scheda per aggiornare. Halcyon si aggiorna anche da solo ogni 10 minuti.',
     dayDetail: 'Apri Previsioni e tocca un giorno per vederlo ora per ora.',
     offline: 'Halcyon AI risponde alle domande più comuni anche offline, direttamente sul tuo dispositivo.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: 'Alba',
     sunset: 'Tramonto',
     ofLight: '{duration} di luce',
+    aboveHorizon: '{angle} sopra l’orizzonte',
+    belowHorizon: 'Sotto l’orizzonte',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '«Mi serve l’ombrello stasera?»',
     example2: '«Qual è l’ora migliore per correre?»',
     example3: '«Stanotte il cielo sarà sereno per le stelle?»',
-    fine2: 'Cerca il punto interrogativo su ogni riquadro per una spiegazione semplice, e la scintilla per farne una domanda.',
+    fine2: 'Tocca un riquadro per vedere le prossime ore, la settimana e una spiegazione semplice. Da lì puoi anche chiedere a Halcyon.',
     title3: 'Dove dobbiamo guardare?',
     text3: 'La tua posizione dà le previsioni più precise. Viene arrotondata a circa 100 m e usata solo per scaricare il tuo meteo.',
     temperatureIn: 'Temperatura in',

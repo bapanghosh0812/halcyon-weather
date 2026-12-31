@@ -1,0 +1,132 @@
+.moon {
+  width: 96px;
+  height: 96px;
+}
+
+.night {
+  width: 28px;
+  height: 28px;
+}
+
+.summary {
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.read {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding-inline-start: 1.1em;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  list-style: disc;
+}
+
+.read li::marker {
+  color: var(--accent-text);
+}
+
+.why {
+  margin-top: var(--s4);
+  color: var(--text-2);
+  line-height: 1.55;
+}
+
+.questions {
+  margin-top: var(--s5);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* What to wear */
+.parts {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s5);
+}
+
+.parts > li + li {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--hairline);
+}
+
+.partHead span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.partFacts {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+
+.items li {
+  display: grid;
+  gap: 1px;
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  background: var(--fill-2);
+  font-size: var(--fs-sm);
+  font-weight: 560;
+}
+
+.items small {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 450;
+}
+
+/* Warnings: a stripe on the reading side, coloured by how severe the agency says it is. */
+.warningsTitle {
+  margin-bottom: var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.warnings {
+  display: grid;
+  gap: var(--s4);
+}
+
+section + .warnings {
+  margin-top: var(--s5);
+}
+
+.warnings li {
+  display: grid;
+  gap: 5px;
+  padding-inline-start: var(--s4);
+  border-inline-start: 3px solid var(--warn);
+  line-height: 1.5;
+}
+
+.warnings li[data-severity='extreme'],
+.warnings li[data-severity='severe'] {
+  border-inline-start-color: var(--danger);
+}
+
+.warnings li[data-severity='minor'],
+.warnings li[data-severity='unknown'] {
+  border-inline-start-color: var(--accent-text);
+}
+
+.event {
+  font-weight: 640;
+}
+
+.fine {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

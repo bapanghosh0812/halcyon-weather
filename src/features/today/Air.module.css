@@ -1,0 +1,136 @@
+/* The scale's own colours, lifted or sunk just enough to read as words. */
+.value {
+  color: var(--aqi);
+  color: color-mix(in oklab, var(--aqi) 72%, #ffffff);
+}
+
+.small {
+  font-weight: 640;
+}
+
+:root[data-theme='day'] .value {
+  color: color-mix(in oklab, var(--aqi) 66%, #13203f);
+}
+
+:root[data-theme='day'] .small {
+  color: color-mix(in oklab, var(--aqi) 54%, #13203f);
+}
+
+.scale {
+  position: relative;
+  height: 6px;
+  border-radius: var(--r-pill);
+}
+
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--marker);
+  box-shadow: 0 0 0 3px var(--ring);
+  transform: translate(-50%, -50%);
+}
+
+/* The card on Today */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-bottom: 14px;
+}
+
+.words {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.waiting {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 112px;
+}
+
+.after {
+  margin-top: var(--s3);
+}
+
+/* The detail sheet */
+.now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-bottom: var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.now strong {
+  color: var(--text);
+  font-weight: 640;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.source {
+  margin-top: var(--s3);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.pollutants {
+  display: grid;
+  gap: 12px;
+}
+
+.pollutants li {
+  display: grid;
+  grid-template-columns: minmax(3.4rem, auto) 1fr minmax(2.4rem, auto);
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--fs-sm);
+}
+
+.pName {
+  color: var(--text-2);
+  font-weight: 560;
+}
+
+.pBar {
+  position: relative;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+}
+
+/* The World Health Organization's guideline stands in the middle. */
+.pBar::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block: -4px;
+  width: 1px;
+  background: var(--text-3);
+}
+
+.pBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.pValue {
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

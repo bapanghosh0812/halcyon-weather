@@ -63,19 +63,6 @@
   gap: var(--s3);
 }
 
-.skeletonHero {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin: var(--s3) 0;
-}
-
-.skeletonGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s3);
-}
-
 .footnote {
   display: grid;
   gap: 4px;

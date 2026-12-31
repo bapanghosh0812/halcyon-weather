@@ -175,8 +175,8 @@ export const screens: Pick<
   },
 
   tips: {
-    askSparkle: '카드의 반짝이 아이콘을 누르면 그 내용에 대해 Halcyon에게 물을 수 있어요.',
-    explain: '카드의 물음표를 누르면 쉬운 설명을 볼 수 있어요.',
+    askSparkle: '카드를 열고 그래프를 손가락으로 따라가 보세요. 시간마다 값이 함께 움직여요.',
+    explain: '카드를 누르면 앞으로의 몇 시간과 며칠, 그리고 그 뜻을 볼 수 있어요.',
     pull: '어느 탭에서든 아래로 당기면 새로고침돼요. Halcyon은 10분마다 자동으로도 업데이트해요.',
     dayDetail: '예보 탭에서 날짜를 누르면 시간별로 볼 수 있어요.',
     offline: 'Halcyon AI는 자주 묻는 질문에 오프라인에서도 기기에서 바로 답해요.',
@@ -233,6 +233,8 @@ export const screens: Pick<
     sunrise: '일출',
     sunset: '일몰',
     ofLight: '낮 길이 {duration}',
+    aboveHorizon: '지평선 위 {angle}',
+    belowHorizon: '지평선 아래',
   },
 
   planner: {
@@ -367,7 +369,7 @@ export const screens: Pick<
     example1: '“오늘 저녁에 우산이 필요할까?”',
     example2: '“달리기 가장 좋은 시간은?”',
     example3: '“오늘 밤 별이 보일 만큼 맑을까?”',
-    fine2: '카드의 물음표로 쉬운 설명을, 반짝이 아이콘으로 그 내용에 대해 질문할 수 있어요.',
+    fine2: '카드를 누르면 앞으로의 몇 시간과 한 주, 쉬운 설명을 볼 수 있어요. 거기서 Halcyon에게 물어볼 수도 있어요.',
     title3: '어디 날씨를 볼까요?',
     text3: '내 위치를 쓰면 가장 정확한 예보를 받을 수 있어요. 약 100 m 단위로 반올림되고 날씨를 가져오는 데만 쓰여요.',
     temperatureIn: '온도 단위',

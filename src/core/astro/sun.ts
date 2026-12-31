@@ -48,6 +48,15 @@ export function sunAltitude(unixSeconds: number, latitude: number, longitude: nu
   return Math.asin(Math.sin(phi) * Math.sin(c.dec) + Math.cos(phi) * Math.cos(c.dec) * Math.cos(h)) / RAD;
 }
 
+/** How far the sun is past its highest point, in degrees: negative in the morning, positive in the afternoon. */
+export function sunHourAngle(unixSeconds: number, longitude: number): number {
+  const d = toDays(unixSeconds * 1000);
+  return halfTurn((siderealTime(d, RAD * -longitude) - sunCoords(d).ra) / RAD);
+}
+
+/** Any angle in degrees as −180 to 180. */
+export const halfTurn = (degrees: number): number => ((((degrees + 180) % 360) + 360) % 360) - 180;
+
 /** Sun azimuth in degrees clockwise from north. */
 export function sunAzimuth(unixSeconds: number, latitude: number, longitude: number): number {
   const lw = RAD * -longitude;

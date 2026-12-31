@@ -1,223 +1,176 @@
-.big {
-  font-family: var(--font-numeric);
-  font-size: 2.5rem;
-  font-weight: 300;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: lining-nums;
-}
-
-.mid {
-  font-family: var(--font-numeric);
-  font-size: 1.75rem;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.unit {
-  margin-inline-start: 2px;
-  font-family: var(--font-ui);
-  font-size: var(--fs-md);
-  font-weight: 560;
-  letter-spacing: 0;
-  color: var(--text-2);
-}
-
-.label {
-  margin-top: var(--s2);
-  font-weight: 600;
-}
-
-.note {
-  margin-top: 4px;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-.subtle {
-  margin-top: 2px;
-  color: var(--text-3);
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-}
-
-.text {
-  margin-top: var(--s2);
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  line-height: 1.45;
-}
-
-.split {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-.meter {
-  position: relative;
-  width: 8px;
-  height: 44px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--fill-2);
-}
-
-.meter span {
-  position: absolute;
-  inset: auto 0 0;
-  border-radius: var(--r-pill);
-  background: linear-gradient(0deg, var(--rain), rgb(142 197 255 / 0.5));
-}
-
-.uvBar {
-  position: relative;
-  height: 6px;
-  margin: var(--s3) 0 var(--s1);
-  border-radius: var(--r-pill);
-  background: linear-gradient(90deg, #7fd1a0 0%, #f0d26e 30%, #f5a65d 55%, #ef7470 75%, #b680d8 100%);
-}
-
-.uvMarker {
-  position: absolute;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--marker);
-  box-shadow:
-    0 0 0 3px var(--ring),
-    0 1px 4px var(--shadow);
-  transform: translate(-50%, -50%);
-}
-
-.compassWrap {
+/*
+ * Value and drawing share one height on every instrument, so the words below
+ * them start on one line across a row.
+ */
+.strip,
+.round {
   display: grid;
-  place-items: center;
-  margin: -4px 0 0;
+  min-height: 80px;
 }
 
-.compass {
+.strip {
+  grid-template-rows: auto 1fr;
+  align-items: end;
+  gap: 6px;
+}
+
+.round {
+  grid-template-columns: minmax(0, 1fr) min(76px, 52%);
+  align-items: start;
+  gap: var(--s1);
+}
+
+.strip .drawing {
+  display: grid;
+  align-items: center;
+  height: 40px;
+}
+
+.words {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  margin-top: 10px;
+}
+
+.dial {
   width: 100%;
-  max-width: 132px;
   height: auto;
+  max-height: 80px;
   overflow: visible;
 }
 
-.dialRing {
+.face {
   fill: var(--dial-face);
-  stroke: var(--hairline);
+  stroke: var(--hairline-strong);
   stroke-width: 1;
 }
 
 .tick {
   stroke: var(--tick);
-  stroke-width: 1;
+  stroke-width: 1.1;
 }
 
 .tickMajor {
   stroke: var(--tick-major);
-  stroke-width: 1.6;
+  stroke-width: 2;
   stroke-linecap: round;
 }
 
-.cardinal {
-  fill: var(--text-3);
+.north {
+  fill: var(--text-2);
   font-family: var(--font-ui);
-  font-size: 9px;
-  font-weight: 600;
-}
-
-.cardinalNorth {
-  composes: cardinal;
-  fill: var(--accent-text);
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .needle {
-  stroke: var(--tick);
-  stroke-width: 1.2;
+  stroke: var(--accent-text);
+  stroke-width: 2.6;
+  stroke-linecap: round;
 }
 
 .needleHead {
   fill: var(--accent-text);
 }
 
-.needleTail {
-  fill: var(--text);
+.water {
+  fill: var(--rain);
+  opacity: 0.85;
 }
 
-.hub {
-  fill: var(--hub);
-  stroke: var(--hairline);
+.uvScale,
+.warmth {
+  position: relative;
+  height: 8px;
+  margin-inline: 2px;
+  border-radius: var(--r-pill);
 }
 
-.hubValue {
-  fill: var(--text);
-  font-family: var(--font-numeric);
-  font-size: 16px;
-  font-weight: 500;
+.uvScale {
+  background: linear-gradient(90deg, #7fd1a0 0%, #f0d26e 30%, #f5a65d 55%, #ef7470 75%, #b680d8 100%);
 }
 
-.hubUnit {
-  fill: var(--text-3);
-  font-family: var(--font-ui);
-  font-size: 7.5px;
-  font-weight: 600;
+.marker,
+.ring {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
 }
 
-.baroNeedle {
-  stroke: var(--accent-text);
-  stroke-width: 2;
-  stroke-linecap: round;
+.marker {
+  background: var(--marker);
+  box-shadow:
+    0 0 0 3px var(--ring),
+    0 1px 4px var(--shadow);
 }
 
-.trend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-  font-weight: 600;
+.ring {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--marker);
 }
 
-.trend svg {
-  width: 16px;
-  height: 16px;
-  color: var(--accent-text);
+.spark {
+  position: relative;
+  height: 36px;
 }
 
-.moonRow {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-}
-
-.moon {
-  width: 56px;
-  height: 56px;
-  flex: none;
-}
-
-.moonDark {
-  fill: var(--moon-dark);
-  stroke: var(--hairline);
-}
-
-.moonLit {
-  fill: var(--moon-lit);
-}
-
-.sunArc {
+.spark svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  max-height: 132px;
+  height: 100%;
   overflow: visible;
 }
 
-.arcPath {
+.spark path {
   fill: none;
-  stroke-width: 1.6;
-  stroke-dasharray: 2 5;
+  stroke: var(--chart-line);
+  stroke-width: 2;
   stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sparkDot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--ring);
+  transform: translate(-50%, -50%);
+}
+
+.hills {
+  width: 100%;
+  height: 40px;
+  border-radius: 4px;
+}
+
+.hills path {
+  fill: var(--text);
+}
+
+.arc {
+  width: 100%;
+  height: 40px;
+  overflow: visible;
+}
+
+.arcPath,
+.arcDone {
+  fill: none;
+  stroke: var(--tick);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.arcDone {
+  stroke: var(--accent-text);
 }
 
 .horizon {
@@ -227,7 +180,7 @@
 
 .sunHalo {
   fill: var(--accent-text);
-  opacity: 0.22;
+  opacity: 0.24;
 }
 
 .sunDot {
@@ -238,83 +191,83 @@
   fill: var(--text-3);
 }
 
-.sunFacts {
+/* Rain */
+.rainRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s5);
+}
+
+.rainWords {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.rainChart {
+  margin-top: 14px;
+}
+
+.rainBars {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: var(--s3);
-  margin-top: var(--s2);
-  /* The box runs left to right in every language; a right-to-left label inside it still belongs under its end of the arc. */
-  text-align: left;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  height: 52px;
 }
 
-.sunFacts div {
+.rainBars > span {
+  display: flex;
+  align-items: flex-end;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.rainBars > span > span {
+  width: 100%;
+  border-radius: 3px;
+  background: var(--rain);
+}
+
+.rainAxis {
   display: grid;
-}
-
-.factCentre {
-  text-align: center;
-}
-
-.factEnd {
-  text-align: right;
-}
-
-.factLabel {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 6px;
   color: var(--text-3);
   font-size: var(--fs-xs);
-  font-weight: 560;
-}
-
-.factValue {
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.golden {
-  margin-top: var(--s3);
-  padding-top: var(--s3);
-  border-top: 1px solid var(--hairline);
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-/* Opens the rain map from the Rain tile. */
+/* The way into the rain map: 44 px to the finger, 32 to the eye. */
 .mapLink {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  width: calc(100% + 2 * var(--s2));
-  margin: var(--s3) calc(-1 * var(--s2)) calc(-1 * var(--s1));
-  padding: 9px var(--s2);
-  border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--rain) 12%, transparent);
+  gap: 6px;
+  min-height: 32px;
+  margin: -6px -6px -6px 0;
+  margin-inline: 0 -6px;
+  padding: 4px 13px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--rain) 16%, transparent);
   color: var(--text);
   font-size: var(--fs-sm);
   font-weight: 620;
-  text-align: start;
-  transition: background 0.15s ease;
+}
+
+.mapLink::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 
 .mapLink:hover {
-  background: color-mix(in srgb, var(--rain) 20%, transparent);
-}
-
-.mapLink:active {
-  background: color-mix(in srgb, var(--rain) 26%, transparent);
+  background: color-mix(in srgb, var(--rain) 24%, transparent);
 }
 
 .mapLink svg {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   color: var(--rain);
-  stroke-width: 1.9;
-}
-
-.mapLink span {
-  flex: 1;
-}
-
-.mapLink .mapChevron {
-  color: var(--text-3);
 }
