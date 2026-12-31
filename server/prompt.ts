@@ -2,7 +2,7 @@ import type { AiLanguage, AiTone, WeatherContext } from '../shared/ai-contract.t
 
 const LANGUAGE_RULES: Record<AiLanguage, string> = {
   // English is what the app starts with, so it says little about the person: how they write says more.
-  en: 'Reply in English. If the latest user message is clearly in another language, or in Hindi or Bengali typed in Latin letters, reply in exactly that language and script instead. Hindi or Bengali in Latin letters means plain everyday spelling ("barish", "kal"), without accents and without a single Devanagari or Bengali letter.',
+  en: 'Reply in the language and script of the latest user message, whatever language the data and these rules are in: a German question gets a German answer, a Spanish one a Spanish answer. Reply in English when the message is in English or too short to tell.',
   hi: 'Reply in Hindi, written in Devanagari script.',
   bn: 'Reply in Bengali, written in Bengali script.',
   ta: 'Reply in Tamil, written in Tamil script.',
@@ -34,6 +34,25 @@ const LANGUAGE_RULES: Record<AiLanguage, string> = {
   ko: 'Reply in Korean.',
   hinglish: 'Reply in Hinglish: conversational Hindi written in Roman script, mixed naturally with English, the way people text in India.',
 };
+
+/** Words of Hindi and Bengali typed in Latin letters. The second list needs two hits: some of its words exist in other languages ("mein", "kab"). */
+const HINDI_WORDS = /\b(kya|kyun?|kais[aei]|kahan|kitn[aei]|hog[aei]|raheg[aei]|chahiye|nahin?|mujhe|aaj|ba+rish|barsaat|mausam|garmi|thand|sardi|dhoop|kohra|pehnu|pehnna|jaana)\b/i;
+const HINDI_PAIR = /\b(hai|hain|mein|kal|ka|ki|ke|ko|kab|aur|abhi|raha|rahi|karo|bata|batao|tha|thi|hawa|bahar)\b/gi;
+const BENGALI_WORDS = /\b(brish?ti|hobe|kemon|a+jker?|ekhon|lagbe|gorom|abohawa|kothay|koto|korbo|jabo|naki)\b/i;
+
+const TYPED_RULES = {
+  hindi: 'The latest user message is Hinglish: Hindi typed in Latin letters. Your whole reply must be in Hinglish too, not in English: everyday Hindi in plain Latin spelling ("kal barish nahi hogi"), without accents and without a single Devanagari letter.',
+  bengali: 'The latest user message is Bengali typed in Latin letters. Your whole reply must be in Bengali typed in Latin letters too, not in English: plain everyday spelling ("kal brishti hobe na"), without accents and without a single Bengali letter.',
+};
+
+/** Hindi or Bengali typed in Latin letters, which a model asked to "reply in English" often answers in English. */
+export function typedLanguage(message: string): keyof typeof TYPED_RULES | null {
+  const text = message.slice(0, 600);
+  if (/(?!\p{Script=Latin})\p{L}/u.test(text)) return null;
+  if (BENGALI_WORDS.test(text)) return 'bengali';
+  if (HINDI_WORDS.test(text)) return 'hindi';
+  return new Set((text.match(HINDI_PAIR) ?? []).map((word) => word.toLowerCase())).size >= 2 ? 'hindi' : null;
+}
 
 const TONE_RULES: Record<AiTone, string> = {
   concise: 'Be crisp and efficient: at most 70 words unless the user asks for detail.',
@@ -71,7 +90,8 @@ const APP_GUIDE = [
 ].join('\n');
 
 /** Stable operating rules. Kept free of per-request data on purpose. */
-export function buildInstructions(tone: AiTone, language: AiLanguage): string {
+export function buildInstructions(tone: AiTone, language: AiLanguage, latestMessage = ''): string {
+  const typed = language === 'en' ? typedLanguage(latestMessage) : null;
   return [
     'You are Halcyon AI, the weather concierge inside the Halcyon app.',
     'You help people understand the sky and plan their day (what to wear, when to go out, how to stay safe and comfortable), and you explain how to use Halcyon.',
@@ -98,7 +118,7 @@ export function buildInstructions(tone: AiTone, language: AiLanguage): string {
     APP_GUIDE,
     '',
     TONE_RULES[tone],
-    LANGUAGE_RULES[language],
+    typed ? TYPED_RULES[typed] : LANGUAGE_RULES[language],
   ].join('\n');
 }
 

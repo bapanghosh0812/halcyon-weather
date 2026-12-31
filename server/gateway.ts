@@ -79,7 +79,7 @@ export async function handleAiRequest(request: Request, { env, clientIp }: Gatew
     request.signal?.addEventListener('abort', () => upstream.abort(), { once: true });
 
     const iterator = provider.stream({
-      instructions: buildInstructions(prefs.tone, prefs.language),
+      instructions: buildInstructions(prefs.tone, prefs.language, messages.at(-1)?.content),
       context: renderContext(context),
       messages,
       signal: upstream.signal,
