@@ -10,11 +10,14 @@ const iso = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOStr
 
 /** A row in the columns of aviationweather.gov's file: raw text, then 43 more, the height last. */
 const row = (id: string, lat: number, lon: number, minutesAgo: number, temp = '20', weather = '') => {
-  const cells = [id, iso(minutesAgo), String(lat), String(lon), temp, '14', 'VRB', '2', '', '6+', '29.97', ...new Array<string>(10).fill(''), weather, ...new Array<string>(21).fill(''), '88'];
+  const cells = [id, iso(minutesAgo), String(lat), String(lon), temp, '14', 'VRB', '2', '', '6+', '29.97', ...new Array<string>(9).fill(''), weather, 'BKN', ...new Array<string>(21).fill(''), '88'];
   return `"METAR ${id} 311230Z, with a comma",${cells.join(',')}`;
 };
+/** The first line of the real file, up to the columns that are read. */
+const HEADER =
+  'raw_text,station_id,observation_time,latitude,longitude,temp_c,dewpoint_c,wind_dir_degrees,wind_speed_kt,wind_gust_kt,visibility_statute_mi,altim_in_hg,sea_level_pressure_mb,corrected,auto,auto_station,maintenance_indicator_on,no_signal,lightning_sensor_off,freezing_rain_sensor_off,present_weather_sensor_off,wx_string,sky_cover';
 const filler = Array.from({ length: 1000 }, (_, i) => row(`X${i}`, -60 + (i % 100), -170 + (i % 300), 5));
-const csv = (...rows: string[]) => ['raw_text,station_id,observation_time', ...rows, ...filler].join('\n');
+const csv = (...rows: string[]) => [HEADER, ...rows, ...filler].join('\n');
 
 beforeEach(() => {
   resetMemoryStores();
@@ -34,6 +37,8 @@ describe('the worldwide airport file', () => {
     ]);
     expect(airportName('ZZZZ')).toBe('ZZZZ');
     expect(parseMetarCsv('No errors\n5 results').ids.size).toBe(0);
+    // Without the column names nothing is guessed.
+    expect(parseMetarCsv(row('VEDG', 23.6, 87.2, 5)).ids.size).toBe(0);
   });
 
   it('is refused when it is cut short', () => {

@@ -38,6 +38,12 @@ export interface MetarSnapshot {
 export function parseMetarCsv(csv: string): { rows: Record<string, string>; ids: Set<string> } {
   const lists: Record<string, string[]> = {};
   const ids = new Set<string>();
+  // The columns are found by the names in the file's first line, so a new column never shifts the values.
+  const names = /^raw_text,.*$/m.exec(csv.slice(0, 2000))?.[0].split(',').slice(1) ?? [];
+  const latitudeAt = names.indexOf('latitude');
+  const pressureAt = names.indexOf('altim_in_hg');
+  const weatherAt = names.indexOf('wx_string');
+  if (names[0] !== 'station_id' || latitudeAt < 0 || pressureAt < latitudeAt || weatherAt < pressureAt) return { rows: {}, ids };
   for (let start = 0, end; start < csv.length; start = end + 1) {
     end = csv.indexOf('\n', start);
     if (end < 0) end = csv.length;
@@ -45,19 +51,18 @@ export function parseMetarCsv(csv: string): { rows: Record<string, string>; ids:
     if (csv.charCodeAt(start) !== 34) continue;
     const first = csv.indexOf('",', start + 1) + 2;
     if (first < 2 || first >= end) continue;
-    // Column 0 is the station, 2 the latitude, 11 the first after the pressure, 21 the weather.
     let comma = first - 1;
     let id = '';
     let latitude = NaN;
     let pressureEnd = 0;
     let weather = '';
-    for (let column = 0; column <= 21; column++) {
+    for (let column = 0; column <= weatherAt; column++) {
       const next = csv.indexOf(',', comma + 1);
       if (next < 0 || next > end) break;
       if (column === 0) id = csv.slice(first, next);
-      else if (column === 2) latitude = parseFloat(csv.slice(comma + 1, next));
-      else if (column === 10) pressureEnd = next;
-      else if (column === 21) weather = csv.slice(comma + 1, next);
+      else if (column === latitudeAt) latitude = parseFloat(csv.slice(comma + 1, next));
+      else if (column === pressureAt) pressureEnd = next;
+      else if (column === weatherAt) weather = csv.slice(comma + 1, next);
       comma = next;
     }
     if (!id || !pressureEnd || !Number.isFinite(latitude)) continue;
