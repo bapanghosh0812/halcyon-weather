@@ -24,7 +24,7 @@ An installable, offline-first weather app that turns hyper-local forecasts into 
 ![PWA](https://img.shields.io/badge/PWA-installable-0b1430?logo=pwa&logoColor=f2c98b)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-0b1430?logo=cloudflare&logoColor=f2c98b)
 ![Web Push](https://img.shields.io/badge/Alerts-Web%20Push-0b1430?logo=googlechrome&logoColor=f2c98b)
-![Tests](https://img.shields.io/badge/tests-861%20passing-0b1430)
+![Tests](https://img.shields.io/badge/tests-862%20passing-0b1430)
 ![License](https://img.shields.io/badge/license-MIT-0b1430)
 
 </div>
@@ -616,7 +616,7 @@ data.gov.in only accepts Indian networks, so the official India AQI is downloade
 
 ## Quality
 
-- **861 unit tests** across 66 suites: the Worker (routing, rate limits, cache keys, security headers, storage, schedules and deploy configuration); Web Push encryption checked byte for byte against RFC 8291's worked example; the SMTP client; the weather pages in all 30 languages (every text and placeholder, right to left, canonical, `hreflang`, structured data, sitemaps within the file format's limits); radar and satellite frames, map projection and the rain outlook; hourly series in part-hour time zones and days across clock changes; the insight engine, the planner, warnings and the air-quality forecast; the on-device assistant (topics, days, hours and other cities); app dictionaries in 30 languages; offline and update behaviour; schema hardening; astronomy checked against published times; and accuracy (CPCB sub-indices against the published examples).
+- **862 unit tests** across 66 suites: the Worker (routing, rate limits, cache keys, security headers, storage, schedules and deploy configuration); Web Push encryption checked byte for byte against RFC 8291's worked example; the SMTP client; the weather pages in all 30 languages (every text and placeholder, right to left, canonical, `hreflang`, structured data, sitemaps within the file format's limits); radar and satellite frames, map projection and the rain outlook; hourly series in part-hour time zones and days across clock changes; the insight engine, the planner, warnings and the air-quality forecast; the on-device assistant (topics, days, hours and other cities); app dictionaries in 30 languages; offline and update behaviour; schema hardening; astronomy checked against published times; and accuracy (CPCB sub-indices against the published examples).
 - **Continuous integration** on every push and pull request: typecheck, lint, tests, production build and dependency audit.
 - **Strict TypeScript** across client, shared code and server.
 - **Performance**: vendor code is split into stable chunks for long-term caching, tabs and languages load when they are first needed, fonts are self-hosted and subset by Unicode range, cards need no blur, the live sky draws only the frames it needs, and the analysis runs once per minute for the whole app.
