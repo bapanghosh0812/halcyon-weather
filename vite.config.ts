@@ -66,7 +66,8 @@ export default defineConfig({
         // so installing the app never downloads all 30.
         // Share images and the large install icons are fetched by browsers and social apps themselves,
         // so they stay out of the offline copy too (about 600 KB less on a slow connection).
-        globIgnores: ['**/assets/lang-*.js', '**/assets/words-*.js', '**/page.js', '**/seo.css', '**/404.html', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
+        // The street map's library is large and of no use offline: only people who open the map fetch it.
+        globIgnores: ['**/assets/lang-*.js', '**/assets/words-*.js', '**/assets/maplibre*', '**/page.js', '**/seo.css', '**/404.html', '**/og-image*.png', '**/pwa-512x512.png', '**/maskable-icon-*.png', '**/monochrome-icon-*.png', '**/apple-touch-icon-*.png'],
         // Pages are stored under the addresses they are opened by, so nothing is fetched through a redirect.
         manifestTransforms: [
           (entries) => ({ manifest: entries.map((entry) => ({ ...entry, url: entry.url.replace(/(^|\/)index\.html$/, '') || '/' })), warnings: [] }),
@@ -84,6 +85,12 @@ export default defineConfig({
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/lang-[\w-]+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'halcyon-languages', expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+          {
+            // The street map's library, kept once the map has been opened.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/maplibre[\w.-]+$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'halcyon-map', expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 180 }, cacheableResponse: { statuses: [200] } },
           },
           {
             // Town names on the rain map and the usual temperatures around a place.
@@ -137,6 +144,8 @@ export default defineConfig({
           if (/[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/.test(id)) return undefined;
           if (id.includes('@tanstack')) return 'query';
           if (id.includes('lucide-react')) return 'icons';
+          // The rain map's library, fetched when the map is opened.
+          if (id.includes('maplibre-gl')) return 'maplibre';
           return 'vendor';
         },
       },

@@ -1,50 +1,8 @@
 import type { RainKind } from '@shared/rain-contract.ts';
 import { GRID_SIZE, isThunderCode, snowField, type RainGrid } from '@/core/weather/rain.ts';
-import { loadTile, type RainFrame } from '@/core/weather/radar.ts';
+import { loadTile, readTile, type RainFrame } from '@/core/weather/radar.ts';
+import { lookup, mosaic, paintField, rainField, rgba, SNOW_RAMP } from './field.ts';
 import { kmPerPixel, tilesFor, toScreen, type TileSpot, type View } from './mercator.ts';
-
-type Rgba = [number, number, number, number];
-
-/** Millimetres per hour → colour: the radar pictures' own scale, so measured and forecast rain read the same. */
-export const RAIN_RAMP: [number, Rgba][] = [
-  [0.1, [136, 221, 238, 0.55]],
-  [0.5, [0, 163, 224, 0.72]],
-  [1.5, [0, 119, 170, 0.82]],
-  [4, [0, 85, 136, 0.88]],
-  [8, [255, 238, 0, 0.9]],
-  [14, [255, 170, 0, 0.92]],
-  [28, [255, 68, 0, 0.94]],
-  [55, [153, 0, 0, 0.95]],
-];
-
-/** Snow on its own lavender scale, so it reads apart from rain on light and dark themes alike. */
-export const SNOW_RAMP: [number, Rgba][] = [
-  [0.1, [205, 190, 255, 0.5]],
-  [1, [175, 150, 250, 0.7]],
-  [5, [145, 110, 235, 0.82]],
-  [20, [115, 70, 205, 0.9]],
-];
-
-export const rgba = ([r, g, b, a]: Rgba) => `rgb(${r} ${g} ${b} / ${a})`;
-
-/** Colour for an amount, blending in log space between stops; null below the lowest stop. */
-export function rampColor(stops: [number, Rgba][], mm: number): Rgba | null {
-  const first = stops[0] as [number, Rgba];
-  if (!(mm >= first[0] * 0.6)) return null;
-  if (mm < first[0]) {
-    // Fade in just below the first stop so edges are soft rather than stepped.
-    const [r, g, b, a] = first[1];
-    return [r, g, b, (a * (mm - first[0] * 0.6)) / (first[0] * 0.4)];
-  }
-  for (let i = 0; i < stops.length - 1; i++) {
-    const [lo, cLo] = stops[i] as [number, Rgba];
-    const [hi, cHi] = stops[i + 1] as [number, Rgba];
-    if (mm > hi) continue;
-    const t = Math.log(mm / lo) / Math.log(hi / lo);
-    return cLo.map((v, k) => v + ((cHi[k] as number) - v) * t) as Rgba;
-  }
-  return (stops[stops.length - 1] as [number, Rgba])[1];
-}
 
 /* ---------------- Colours of the theme ---------------- */
 
@@ -116,39 +74,15 @@ const paintLand = (colors: MapColors) => (image: HTMLImageElement) =>
     }
   });
 
-/** The satellite's scale runs from pale yellow to dark blue: brightness → mm per hour, then our own colours. */
-const BRIGHTNESS: [number, number][] = [
-  [252, 0.15],
-  [222, 1],
-  [190, 3],
-  [158, 7],
-  [120, 14],
-  [88, 24],
-  [40, 50],
-];
-export function satelliteRain(brightness: number): number {
-  for (let i = 0; i < BRIGHTNESS.length - 1; i++) {
-    const [b0, m0] = BRIGHTNESS[i] as [number, number];
-    const [b1, m1] = BRIGHTNESS[i + 1] as [number, number];
-    if (brightness >= b1) return m0 + ((m1 - m0) * (b0 - Math.min(b0, brightness))) / (b0 - b1);
-  }
-  return 50;
-}
-const paintSatellite = (image: HTMLImageElement) =>
-  repaint(image, (d) => {
-    for (let i = 0; i < d.length; i += 4) {
-      if (!d[i + 3]) continue;
-      const c = rampColor(RAIN_RAMP, satelliteRain(0.299 * (d[i] as number) + 0.587 * (d[i + 1] as number) + 0.114 * (d[i + 2] as number)));
-      if (!c) {
-        d[i + 3] = 0;
-        continue;
-      }
-      d[i] = c[0];
-      d[i + 1] = c[1];
-      d[i + 2] = c[2];
-      d[i + 3] = Math.round(c[3] * 255);
-    }
-  });
+/** Measured pictures in the app's own colours, the same as the street map's and the legend's. */
+const paintRain = (kind: RainFrame['kind']) => (image: HTMLImageElement) => {
+  const codes = readTile(image, kind);
+  if (!codes) return image;
+  const field = mosaic('', { z: 0, x0: 0, y0: 0, cols: 1, rows: 1 }, image.width, () => codes);
+  return paintField(field, rainColours()) ?? image;
+};
+let colours: Uint8Array | null = null;
+const rainColours = () => (colours ??= lookup('rain'));
 
 const KEPT = 420;
 /** At most this many tiles are on their way at once, so a slow connection is not flooded. */
@@ -215,48 +149,8 @@ export class TileStore {
 
 /* ---------------- The forecast's rain ---------------- */
 
-const FIELD_PX = 144;
-
 /** One forecast hour as a picture of the grid's own area, drawn once and then scaled. */
-export function forecastField(grid: RainGrid, step: number): HTMLCanvasElement | null {
-  const rain = grid.rain[step];
-  if (!rain) return null;
-  const snow = snowField(grid.codes[step] ?? []);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = FIELD_PX;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const image = ctx.createImageData(FIELD_PX, FIELD_PX);
-  const read = (values: readonly number[], fx: number, fy: number) => {
-    const c = Math.min(GRID_SIZE - 2, Math.floor(fx));
-    const r = Math.min(GRID_SIZE - 2, Math.floor(fy));
-    const tx = fx - c;
-    const ty = fy - r;
-    const v = (row: number, col: number) => values[row * GRID_SIZE + col] ?? 0;
-    return (v(r, c) * (1 - tx) + v(r, c + 1) * tx) * (1 - ty) + (v(r + 1, c) * (1 - tx) + v(r + 1, c + 1) * tx) * ty;
-  };
-  for (let py = 0; py < FIELD_PX; py++) {
-    const fy = (1 - (py + 0.5) / FIELD_PX) * (GRID_SIZE - 1);
-    for (let px = 0; px < FIELD_PX; px++) {
-      const fx = ((px + 0.5) / FIELD_PX) * (GRID_SIZE - 1);
-      const mm = read(rain, fx, fy);
-      const wet = rampColor(RAIN_RAMP, mm);
-      if (!wet) continue;
-      const s = Math.max(0, Math.min(1, read(snow, fx, fy)));
-      const white = s > 0 ? rampColor(SNOW_RAMP, mm) : null;
-      const c = white ? (wet.map((v, k) => v * (1 - s) + (white[k] as number) * s) as Rgba) : wet;
-      // Fades out at the edge of the area that was asked for, so it does not look like the end of the rain.
-      const edge = Math.min(px, py, FIELD_PX - 1 - px, FIELD_PX - 1 - py) / (FIELD_PX * 0.08);
-      const o = (py * FIELD_PX + px) * 4;
-      image.data[o] = c[0];
-      image.data[o + 1] = c[1];
-      image.data[o + 2] = c[2];
-      image.data[o + 3] = Math.round(c[3] * 255 * Math.min(1, edge));
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  return canvas;
-}
+export const forecastField = (grid: RainGrid, step: number): HTMLCanvasElement | null => (grid.rain[step] ? paintField(rainField('', grid, snowField(grid.codes[step] ?? []), step), rainColours()) : null);
 
 /* ---------------- Drawing ---------------- */
 
@@ -288,7 +182,7 @@ export interface Scene {
 export const frameTiles = (scene: Pick<Scene, 'view' | 'width' | 'height'>, frame: RainFrame): (TileSpot & { url: string })[] =>
   tilesFor(scene.view, scene.width, scene.height, frame.maxZoom).map((spot) => ({ ...spot, url: frame.tile(spot.z, spot.x, spot.y) }));
 
-const painter = (frame: RainFrame) => (frame.kind === 'satellite' ? paintSatellite : undefined);
+export const painter = (frame: RainFrame) => paintRain(frame.kind);
 
 function bolt(ctx: CanvasRenderingContext2D, x: number, y: number, colors: MapColors) {
   ctx.save();
@@ -371,10 +265,9 @@ export function drawRainMap(ctx: CanvasRenderingContext2D, scene: Scene, tiles: 
   const own = toScreen(view, width, height, scene.place.latitude, scene.place.longitude);
   const taken: Box[] = [
     [own.x - 9, own.y - 9, own.x + 9, own.y + 9],
-    [0, height - 30, 130, height],
-    // The buttons and the time in the corners.
-    [width - 62, 0, width, 164],
-    [0, 0, 190, 42],
+    [0, height - 90, 130, height],
+    // The buttons in the corner.
+    [width - 62, 0, width, 120],
   ];
   const fits = (box: Box) => taken.every((t) => box[2] < t[0] || box[0] > t[2] || box[3] < t[1] || box[1] > t[3]);
   ctx.textBaseline = 'middle';
@@ -435,12 +328,13 @@ export function drawRainMap(ctx: CanvasRenderingContext2D, scene: Scene, tiles: 
   // How far is far: a bar of a round distance.
   const bar = scene.scale.km / kmPerPixel(view);
   ctx.beginPath();
-  ctx.moveTo(12, height - 14);
-  ctx.lineTo(12, height - 10);
-  ctx.lineTo(12 + bar, height - 10);
-  ctx.lineTo(12 + bar, height - 14);
+  const foot = height - 74;
+  ctx.moveTo(12, foot - 4);
+  ctx.lineTo(12, foot);
+  ctx.lineTo(12 + bar, foot);
+  ctx.lineTo(12 + bar, foot - 4);
   ctx.lineWidth = 1.6;
   ctx.strokeStyle = colors.text2;
   ctx.stroke();
-  label(ctx, scene.scale.label, 12, height - 22, colors, 560, 10.5);
+  label(ctx, scene.scale.label, 12, foot - 12, colors, 560, 10.5);
 }

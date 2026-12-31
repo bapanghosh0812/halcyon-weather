@@ -2,7 +2,7 @@
 
 export const TILE = 256;
 export const MIN_ZOOM = 3.5;
-export const MAX_ZOOM = 9.5;
+export const MAX_ZOOM = 12;
 
 export interface View {
   latitude: number;
