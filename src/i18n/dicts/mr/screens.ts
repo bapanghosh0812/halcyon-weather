@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} स्थानकावरून लाइव्ह, {distance} किमी अंतरावर.',
     measuredFrom: '{station} स्टेशनच्या ({distance} किमी दूर) {time} घेतलेल्या मोजमापाने सुधारलेले.',
     stationQuiet: '{station} स्थानक सध्या अहवाल देत नाही (शेवटचा अहवाल {time}), म्हणून हा अंदाज आहे.',
+    forecastOnly: '{source} चा अंदाज. जवळचे कोणतेही हवामान केंद्र सध्या माहिती देत नाही.',
   },
 
   hourly: {

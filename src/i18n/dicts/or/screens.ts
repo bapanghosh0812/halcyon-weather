@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} ଷ୍ଟେସନରୁ ଲାଇଭ, {distance} କିମି ଦୂର।',
     measuredFrom: '{station} ଷ୍ଟେସନ ({distance} କିମି ଦୂର) ର {time} ନିଆଯାଇଥିବା ମାପରେ ସଂଶୋଧିତ।',
     stationQuiet: '{station} ଷ୍ଟେସନ ଏବେ ରିପୋର୍ଟ କରୁନାହିଁ, ଶେଷ ରିପୋର୍ଟ {time}, ତେଣୁ ଏହା ପୂର୍ବାନୁମାନ।',
+    forecastOnly: '{source}ର ପୂର୍ବାନୁମାନ। ପାଖର କୌଣସି ପାଣିପାଗ କେନ୍ଦ୍ର ଏବେ ସୂଚନା ଦେଉନାହିଁ।',
   },
 
   hourly: {

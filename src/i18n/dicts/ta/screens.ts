@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} நிலையத்திலிருந்து நேரடி, {distance} கிமீ தொலைவில்.',
     measuredFrom: '{station} நிலையத்தில் ({distance} கி.மீ தொலைவு) {time} அளந்ததைக் கொண்டு திருத்தப்பட்டது.',
     stationQuiet: '{station} நிலையம் இப்போது அறிக்கை அனுப்பவில்லை (கடைசி அறிக்கை {time}), எனவே இது முன்னறிவிப்பு.',
+    forecastOnly: '{source} முன்னறிவிப்பு. அருகிலுள்ள எந்த வானிலை நிலையமும் இப்போது தகவல் அனுப்பவில்லை.',
   },
 
   hourly: {

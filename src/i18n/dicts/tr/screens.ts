@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} istasyonundan canlı, {distance} km uzakta.',
     measuredFrom: '{distance} km uzaktaki {station} istasyonunun ölçümüyle düzeltildi ({time}).',
     stationQuiet: '{station} istasyonu şu an veri göndermiyor (son veri: {time}), bu yüzden bu bir tahmin.',
+    forecastOnly: '{source} tahmini. Yakındaki hiçbir istasyon şu anda veri göndermiyor.',
   },
 
   hourly: {

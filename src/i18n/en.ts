@@ -617,6 +617,7 @@ export const en = {
     liveFrom: 'Live from {station} station, {distance} km away.',
     measuredFrom: 'Adjusted with {station} station, {distance} km away, measured {time}.',
     stationQuiet: '{station} station isn’t reporting right now, last reported {time}, so this is the forecast.',
+    forecastOnly: 'Forecast from {source}. No weather station nearby is reporting right now.',
   },
 
   hourly: {

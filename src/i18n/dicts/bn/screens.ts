@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{station} স্টেশন থেকে লাইভ, {distance} কিমি দূরে।',
     measuredFrom: '{station} স্টেশনের ({distance} কিমি দূরে) {time} নেওয়া মাপ দিয়ে সংশোধিত।',
     stationQuiet: '{station} স্টেশন এখন রিপোর্ট করছে না (শেষ রিপোর্ট {time}), তাই এটি পূর্বাভাস।',
+    forecastOnly: '{source}-এর পূর্বাভাস। কাছের কোনো আবহাওয়া কেন্দ্র এখন তথ্য পাঠাচ্ছে না।',
   },
 
   hourly: {

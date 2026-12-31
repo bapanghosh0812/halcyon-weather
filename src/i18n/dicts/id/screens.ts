@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: 'Langsung dari stasiun {station}, {distance} km jauhnya.',
     measuredFrom: 'Disesuaikan dengan stasiun {station}, {distance} km, diukur {time}.',
     stationQuiet: 'Stasiun {station} sedang tidak melapor (data terakhir {time}), jadi ini adalah prakiraan.',
+    forecastOnly: 'Prakiraan dari {source}. Tidak ada stasiun cuaca terdekat yang melapor saat ini.',
   },
 
   hourly: {

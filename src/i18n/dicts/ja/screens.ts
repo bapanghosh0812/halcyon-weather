@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: '{distance} km先の{station}観測所からのライブデータ。',
     measuredFrom: '{distance}km離れた{station}観測所の{time}の実測値で補正しています。',
     stationQuiet: '{station}観測所は現在報告がありません（最終報告 {time}）。そのため予報を表示しています。',
+    forecastOnly: '{source} の予報です。現在、近くの気象観測所からの報告はありません。',
   },
 
   hourly: {

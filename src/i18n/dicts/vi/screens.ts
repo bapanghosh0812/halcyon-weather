@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: 'Trực tiếp từ trạm {station}, cách {distance} km.',
     measuredFrom: 'Đã hiệu chỉnh theo trạm {station}, cách {distance} km, đo {time}.',
     stationQuiet: 'Trạm {station} hiện không báo cáo (lần cuối {time}), nên đây là số liệu dự báo.',
+    forecastOnly: 'Dự báo từ {source}. Hiện không có trạm thời tiết nào gần đây gửi số liệu.',
   },
 
   hourly: {

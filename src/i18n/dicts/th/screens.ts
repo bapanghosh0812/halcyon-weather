@@ -81,6 +81,7 @@ export const screens: Pick<
     liveFrom: 'ข้อมูลสดจากสถานี {station} ห่างออกไป {distance} กม.',
     measuredFrom: 'ปรับตามสถานี {station} ห่าง {distance} กม. ตรวจวัดเมื่อ {time}',
     stationQuiet: 'สถานี {station} ยังไม่รายงานตอนนี้ (รายงานล่าสุด {time}) จึงแสดงค่าพยากรณ์แทน',
+    forecastOnly: 'พยากรณ์จาก {source} ขณะนี้ไม่มีสถานีตรวจอากาศใกล้เคียงรายงานข้อมูล',
   },
 
   hourly: {
