@@ -130,6 +130,9 @@ export function pageContent(city: Pick<City, 'latitude' | 'longitude' | 'country
     day.sum += p.precipitation;
     day.uv = Math.max(day.uv, p.uvIndex);
   }
+  // A forecast that ends in the middle of a day does not know that day's high.
+  const end = points[points.length - 1];
+  if (days.length > 1 && days.length < 14 && end && fmt.dayKey(end.time) === days[days.length - 1]?.key && fmt.hourOfDay(end.time) < 20) days.pop();
   const today = days[0];
   if (!today || today.key !== todayKey) return null;
   // The day's range includes what the station measures now.
