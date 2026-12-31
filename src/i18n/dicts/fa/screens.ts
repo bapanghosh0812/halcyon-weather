@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'هوای این هفته چطور است؟',
     fortnight: 'پیش‌بینی {n} روزه',
     dayLabel: '{day}: بیشینه {high}، کمینه {low}، احتمال باران {percent}%. باز کردن جزئیات',
-    rangeNote: 'نوارها در دو هفته از {low} تا {high} را نشان می‌دهند؛ نقطه دمای کنونی است.',
+    rangeNote: 'نوارها از {low} تا {high} را نشان می‌دهند؛ نقطه دمای کنونی است.',
     next48: '48 ساعت آینده',
     metric: 'داده نمودار',
     metrics: {

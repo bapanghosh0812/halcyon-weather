@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'हा आठवडा कसा असेल?',
     fortnight: '{n} दिवसांचा अंदाज',
     dayLabel: '{day}: कमाल {high}, किमान {low}, पावसाची {percent}% शक्यता. तपशील उघडा',
-    rangeNote: 'पट्ट्या पंधरवड्यात {low} ते {high} पसरलेल्या; बिंदू सध्याचे तापमान दाखवतो.',
+    rangeNote: 'पट्ट्या {low} ते {high} पसरलेल्या; बिंदू सध्याचे तापमान दाखवतो.',
     next48: 'पुढचे 48 तास',
     metric: 'चार्टचे मोजमाप',
     metrics: {

@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'สัปดาห์นี้อากาศเป็นอย่างไร',
     fortnight: 'พยากรณ์ {n} วัน',
     dayLabel: '{day}: สูงสุด {high} ต่ำสุด {low} โอกาสฝน {percent}% เปิดรายละเอียด',
-    rangeNote: 'แถบแสดงช่วง {low} ถึง {high} ตลอด 14 วัน จุดคืออุณหภูมิตอนนี้',
+    rangeNote: 'แถบแสดงช่วง {low} ถึง {high} จุดคืออุณหภูมิตอนนี้',
     next48: '48 ชั่วโมงข้างหน้า',
     metric: 'ค่าที่แสดงในกราฟ',
     metrics: {

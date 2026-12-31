@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'اس ہفتے موسم کیسا رہے گا؟',
     fortnight: '{n} دن کی پیش گوئی',
     dayLabel: '{day}: زیادہ سے زیادہ {high}، کم سے کم {low}، بارش کا امکان {percent}%۔ تفصیل کھولیں',
-    rangeNote: 'بار دو ہفتوں میں {low} سے {high} تک ہیں؛ نقطہ موجودہ درجہ حرارت دکھاتا ہے۔',
+    rangeNote: 'بار {low} سے {high} تک ہیں؛ نقطہ موجودہ درجہ حرارت دکھاتا ہے۔',
     next48: 'اگلے 48 گھنٹے',
     metric: 'چارٹ کا ڈیٹا',
     metrics: {

@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'Bu hafta hava nasıl olacak?',
     fortnight: '{n} günlük tahmin',
     dayLabel: '{day}: en yüksek {high}, en düşük {low}, %{percent} yağmur olasılığı. Ayrıntıları aç',
-    rangeNote: 'Çubuklar iki hafta boyunca {low} ile {high} arasını kapsar; nokta şu anki sıcaklığı gösterir.',
+    rangeNote: 'Çubuklar {low} ile {high} arasını kapsar; nokta şu anki sıcaklığı gösterir.',
     next48: 'Önümüzdeki 48 saat',
     metric: 'Grafik verisi',
     metrics: {

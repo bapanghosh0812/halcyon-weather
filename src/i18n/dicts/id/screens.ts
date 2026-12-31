@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'Bagaimana cuaca minggu ini?',
     fortnight: 'Prakiraan {n} hari',
     dayLabel: '{day}: maks {high}, min {low}, peluang hujan {percent}%. Buka detail',
-    rangeNote: 'Batang membentang dari {low} sampai {high} selama dua minggu; titik menunjukkan suhu saat ini.',
+    rangeNote: 'Batang membentang dari {low} sampai {high}; titik menunjukkan suhu saat ini.',
     next48: '48 jam ke depan',
     metric: 'Data grafik',
     metrics: {

@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'Thời tiết tuần này thế nào?',
     fortnight: 'Dự báo {n} ngày',
     dayLabel: '{day}: cao {high}, thấp {low}, khả năng mưa {percent}%. Mở chi tiết',
-    rangeNote: 'Các thanh trải từ {low} đến {high} trong hai tuần; dấu chấm là nhiệt độ hiện tại.',
+    rangeNote: 'Các thanh trải từ {low} đến {high}; dấu chấm là nhiệt độ hiện tại.',
     next48: '48 giờ tới',
     metric: 'Dữ liệu biểu đồ',
     metrics: {

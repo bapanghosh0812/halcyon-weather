@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'Hoe wordt het weer deze week?',
     fortnight: '{n}-daagse verwachting',
     dayLabel: '{day}: max {high}, min {low}, {percent}% kans op regen. Details openen',
-    rangeNote: 'De balken lopen over de twee weken van {low} tot {high}; de stip toont de huidige temperatuur.',
+    rangeNote: 'De balken lopen van {low} tot {high}; de stip toont de huidige temperatuur.',
     next48: 'Komende 48 uur',
     metric: 'Grafiekwaarde',
     metrics: {

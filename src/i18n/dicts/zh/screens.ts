@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: '这一周天气怎么样？',
     fortnight: '{n}天预报',
     dayLabel: '{day}：最高{high}，最低{low}，降雨概率{percent}%。打开详情',
-    rangeNote: '色条表示14天内{low}至{high}的范围；圆点表示当前温度。',
+    rangeNote: '色条表示气温{low}至{high}的范围；圆点表示当前温度。',
     next48: '未来48小时',
     metric: '图表指标',
     metrics: {

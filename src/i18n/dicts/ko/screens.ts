@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: '이번 주 날씨는 어때요?',
     fortnight: '{n}일 예보',
     dayLabel: '{day}: 최고 {high}, 최저 {low}, 비 올 확률 {percent}%. 자세히 보기',
-    rangeNote: '막대는 14일 동안의 {low}~{high} 범위이고, 점은 현재 기온이에요.',
+    rangeNote: '막대는 기온 {low}~{high} 범위이고, 점은 현재 기온이에요.',
     next48: '앞으로 48시간',
     metric: '그래프 항목',
     metrics: {

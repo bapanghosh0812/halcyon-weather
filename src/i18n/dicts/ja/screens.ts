@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: '今週の天気はどう？',
     fortnight: '{n}日間予報',
     dayLabel: '{day}：最高{high}、最低{low}、降水確率{percent}%。詳細を開く',
-    rangeNote: 'バーは14日間の{low}〜{high}の範囲を示し、点は現在の気温です。',
+    rangeNote: 'バーは気温{low}〜{high}の範囲を示し、点は現在の気温です。',
     next48: 'この先48時間',
     metric: 'グラフの項目',
     metrics: {

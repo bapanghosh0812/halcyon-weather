@@ -797,7 +797,7 @@ export const en = {
     weekAsk: 'How does the week look?',
     fortnight: '{n}-day forecast',
     dayLabel: '{day}: high {high}, low {low}, {percent}% chance of rain. Open details',
-    rangeNote: 'Bars span {low} to {high} across the fortnight; the dot marks the temperature now.',
+    rangeNote: 'Bars span {low} to {high}; the dot marks the temperature now.',
     next48: 'Next 48 hours',
     metric: 'Chart metric',
     metrics: {

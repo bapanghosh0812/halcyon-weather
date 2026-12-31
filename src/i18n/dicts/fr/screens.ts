@@ -260,7 +260,7 @@ export const screens: Pick<
     weekAsk: 'Quel temps fera-t-il cette semaine ?',
     fortnight: 'Prévisions à {n} jours',
     dayLabel: '{day} : max. {high}, min. {low}, {percent} % de risque de pluie. Ouvrir le détail',
-    rangeNote: 'Les barres vont de {low} à {high} sur la quinzaine ; le point indique la température actuelle.',
+    rangeNote: 'Les barres vont de {low} à {high} ; le point indique la température actuelle.',
     next48: 'Prochaines 48 heures',
     metric: 'Donnée du graphique',
     metrics: {
