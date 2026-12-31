@@ -1,16 +1,12 @@
-import type { RainKind, RainLabel, RainReport, RainResponse } from '../shared/rain-contract.ts';
+import type { RainKind, RainReport, RainResponse } from '../shared/rain-contract.ts';
 import { GatewayError, errorResponse, json } from './errors.ts';
 import { distanceKm, getJson, num } from './station.ts';
 import { recordServerError } from './usage.ts';
-import { isPageLang, type Lang } from '../shared/langs.ts';
 
 const METAR_URL = 'https://aviationweather.gov/api/data/metar';
 /** Reports older than this are not "now" any more (most airports report hourly, some every half hour). */
 const MAX_AGE_S = 100 * 60;
 const MAX_REPORTS = 40;
-const MAX_LABELS = 30;
-/** Half the side of the square the map shows, plus a margin for labels at its edges. */
-const LABEL_REACH_KM = 135;
 
 export interface Weather {
   kind: RainKind;
@@ -106,35 +102,6 @@ export function readReports(data: unknown, lat: number, lon: number, now: number
     .map((entry) => entry.report);
 }
 
-export interface LabelPlace {
-  name: string;
-  latitude: number;
-  longitude: number;
-  population: number;
-}
-
-/** The biggest towns inside the map's square, for labels. */
-export function nearbyLabels(lat: number, lon: number, places: readonly LabelPlace[], nameOf: (place: LabelPlace) => string = (p) => p.name): RainLabel[] {
-  const kmPerLon = 111.32 * Math.cos((lat * Math.PI) / 180);
-  return places
-    .filter((p) => Math.abs(p.latitude - lat) * 110.57 <= LABEL_REACH_KM && Math.abs(p.longitude - lon) * kmPerLon <= LABEL_REACH_KM)
-    .sort((a, b) => b.population - a.population)
-    .slice(0, MAX_LABELS)
-    .map((p) => ({ name: nameOf(p).slice(0, 80), latitude: p.latitude, longitude: p.longitude, population: Math.max(0, Math.round(p.population)) }));
-}
-
-export interface LabelSource {
-  places: readonly LabelPlace[];
-  nameOf(place: LabelPlace, lang: Lang): string;
-}
-
-let labelSource: LabelSource | null = null;
-
-/** The places that label the rain map: the full city catalogue where the host has it (the Free-plan Worker does not). */
-export function setRainLabels(source: LabelSource | null): void {
-  labelSource = source;
-}
-
 /** Airport reports in a box around the place: about 165 km north and south, and as far east and west. */
 export async function rainReports(lat: number, lon: number, now = Date.now() / 1000): Promise<{ ok: boolean; reports: RainReport[] }> {
   const dLat = 1.5;
@@ -161,10 +128,9 @@ export async function handleRainRequest(request: Request): Promise<Response> {
     }
     const cLat = snap(lat);
     const cLon = snap(lon);
-    const asked = url.searchParams.get('lang') ?? 'en';
-    const lang: Lang = isPageLang(asked) ? asked : 'en';
     const { ok, reports } = await rainReports(cLat, cLon);
-    const body: RainResponse = { live: ok, reports, labels: labelSource ? nearbyLabels(cLat, cLon, labelSource.places, (p) => labelSource?.nameOf(p, lang) ?? p.name) : [] };
+    // Apps from before 2.1 still expect a list of town names; the map now brings its own.
+    const body: RainResponse & { labels: [] } = { live: ok, reports, labels: [] };
     return json(200, body, {
       'cache-control': ok ? 'public, max-age=300' : 'public, max-age=60',
       'cdn-cache-control': ok ? 'public, s-maxage=600, stale-while-revalidate=300' : 'public, s-maxage=60',

@@ -1,5 +1,6 @@
 import { CITY_NAMES } from '../../shared/city-names-data.js';
 import { LANGS, type Lang } from '../../shared/langs.ts';
+import { cellOf, type MapTown } from '../../shared/map-cells.ts';
 import { REGIONS } from '../../shared/cities.ts';
 import {
   CITIES,
@@ -129,4 +130,23 @@ export function townLists(): Map<string, TownRow[]> {
     lists.set(shardOf(c.slug), list);
   }
   return lists;
+}
+
+/** Names on one piece of the rain map: enough for the closest zoom, small enough for a slow phone. */
+const TOWNS_PER_PIECE = 400;
+
+/** The files behind /map/<column>_<row>.json: each piece's biggest towns. */
+export function mapPieces(): Map<string, MapTown[]> {
+  const pieces = new Map<string, MapTown[]>();
+  for (const c of CITIES) {
+    const cell = cellOf(c.latitude, c.longitude);
+    const list = pieces.get(cell) ?? [];
+    if (list.length >= TOWNS_PER_PIECE) continue;
+    const names = CITY_NAMES[String(c.id)];
+    const row: MapTown = [c.name, c.latitude, c.longitude, c.population];
+    if (names && Object.keys(names).length) row.push(names as Record<string, string>);
+    list.push(row);
+    pieces.set(cell, list);
+  }
+  return pieces;
 }

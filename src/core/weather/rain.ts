@@ -106,11 +106,10 @@ export async function fetchRainGrid(latitude: number, longitude: number, now = D
   return { ...frame, times, rain, codes };
 }
 
-/** Airport reports and town names around a place, via Halcyon's own backend; null when unavailable. */
-export async function fetchRainReports(latitude: number, longitude: number, lang = 'en', signal?: AbortSignal): Promise<RainResponse | null> {
+/** Airport reports around a place, via Halcyon's own backend; null when unavailable. */
+export async function fetchRainReports(latitude: number, longitude: number, signal?: AbortSignal): Promise<RainResponse | null> {
   const snap = (value: number) => (Math.round(value * 4) / 4).toFixed(2);
-  // Town names come back in the app's language where the catalogue has them.
-  const params = new URLSearchParams({ lat: snap(latitude), lon: snap(longitude), ...(lang !== 'en' ? { lang } : {}) });
+  const params = new URLSearchParams({ lat: snap(latitude), lon: snap(longitude) });
   try {
     const response = await fetch(`${RAIN_ENDPOINT}?${params}`, {
       credentials: 'same-origin',
@@ -188,10 +187,16 @@ export interface RainOutlook {
 
 const bearingOf = (x: number, y: number) => ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360;
 
-/** What the grid says about the place and its surroundings, hour by hour. */
-export function readOutlook(grid: RainGrid, place: Point, viewKm = RAIN_VIEW_KM): RainOutlook {
+/**
+ * What the grid says about the place and its surroundings, hour by hour.
+ * `measured` is what radar shows over the place right now, which counts for
+ * more than the models' current hour.
+ */
+export function readOutlook(grid: RainGrid, place: Point, viewKm = RAIN_VIEW_KM, measured: boolean | null = null): RainOutlook {
   const sample = samplerFor(grid, place);
   const here = grid.rain.map((field) => Math.max(0, sample(field, 0, 0) ?? 0));
+  if (measured === false) here[0] = 0;
+  if (measured === true) here[0] = Math.max(RAIN_MIN_MM, here[0] ?? 0);
   const wetNow = (here[0] ?? 0) >= RAIN_MIN_MM;
   const firstWet = here.findIndex((mm) => mm >= RAIN_MIN_MM);
   const stopsAt = wetNow ? here.findIndex((mm) => mm < RAIN_MIN_MM) : -1;

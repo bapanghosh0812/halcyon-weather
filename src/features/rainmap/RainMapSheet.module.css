@@ -39,61 +39,76 @@
   transform: translateY(-1px);
 }
 
-/* The map: a quiet well tinted toward rain, square, with no borders drawn on it. */
+/* The map: land, sea and rain, with no borders drawn on it. */
 .map {
   position: relative;
+  height: clamp(240px, 40vh, 520px);
   margin-top: var(--s4);
   overflow: hidden;
   border-radius: var(--r-tile);
-  background:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--rain) 7%, transparent), transparent 70%),
-    var(--sunken);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  aspect-ratio: 1;
+  background: var(--sunken);
+  isolation: isolate;
 }
 
 .canvas {
   display: block;
   width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
 }
 
-.north {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  pointer-events: none;
+.canvas:active {
+  cursor: grabbing;
 }
 
-.north::before {
-  width: 0;
-  height: 0;
-  border-right: 4px solid transparent;
-  border-bottom: 7px solid currentColor;
-  border-left: 4px solid transparent;
-  content: '';
+.canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
 }
 
 .when {
   position: absolute;
   top: 10px;
-  right: 10px;
-  padding: 4px 11px;
+  left: 10px;
+  padding: 5px 12px;
   border-radius: var(--r-pill);
-  background: var(--glass-strong);
-  color: var(--text);
+  background: #0b1430;
+  color: #f4f3ef;
   font-family: var(--font-numeric);
   font-size: var(--fs-sm);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-  backdrop-filter: var(--blur);
+}
+
+.when[data-kind='forecast'] {
+  background: #f2c98b;
+  color: #0b1430;
+}
+
+.controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--sheet, var(--glass-strong));
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--hairline), 0 4px 14px var(--shadow);
+}
+
+.controls svg {
+  width: 20px;
+  height: 20px;
 }
 
 .loading {
@@ -218,13 +233,28 @@
   opacity: 0.45;
 }
 
+/* Times under the slider: the first picture, now, and the last hour. */
 .ticks {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  height: 1.5em;
   color: var(--text-3);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
+}
+
+.ticks span {
+  position: absolute;
   white-space: nowrap;
+}
+
+.ticks .nowTick {
+  color: var(--text);
+  font-weight: 650;
+  transform: translateX(-50%);
+}
+
+.ticks .nowTick[data-start] {
+  transform: none;
 }
 
 .error {
@@ -351,4 +381,8 @@
   color: var(--text-3);
   font-size: var(--fs-xs);
   line-height: 1.5;
+}
+
+.note a {
+  color: inherit;
 }

@@ -1,9 +1,9 @@
 /**
  * Contract for /api/rain: what airport weather stations around a place are
- * reporting right now (rain, showers, thunderstorms, snow or dry), plus the
- * names of nearby towns for the rain map's labels. Shared by the function and the app.
+ * reporting right now (rain, showers, thunderstorms, snow or dry). Shared by
+ * the function and the app.
  */
-import { array, boolean, integer, literal, nullable, number, object, optional, string, type Infer } from './schema.ts';
+import { array, boolean, literal, nullable, number, object, optional, string, type Infer } from './schema.ts';
 
 export const RAIN_ENDPOINT = '/api/rain';
 
@@ -27,20 +27,11 @@ export const rainReportSchema = object({
   code: optional(string({ max: 40 })),
 });
 
-export const rainLabelSchema = object({
-  name: string({ min: 1, max: 80 }),
-  latitude: number({ min: -90, max: 90 }),
-  longitude: number({ min: -180, max: 180 }),
-  population: integer({ min: 0 }),
-});
-
 export const rainResponseSchema = object({
   /** False when the airport weather service could not be reached. */
   live: boolean,
   reports: array(rainReportSchema, { max: 40 }),
-  labels: array(rainLabelSchema, { max: 30 }),
 });
 
 export type RainReport = Infer<typeof rainReportSchema>;
-export type RainLabel = Infer<typeof rainLabelSchema>;
 export type RainResponse = Infer<typeof rainResponseSchema>;

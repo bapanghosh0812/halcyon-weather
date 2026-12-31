@@ -126,6 +126,13 @@ describe('reading the grid', () => {
     expect(text.detail).toMatch(/^It should ease off around 4h\. Thunderstorms are possible \d+ km to the northeast around 1h\.$/);
   });
 
+  it('trusts the radar over the models for right now', () => {
+    const wet = makeGrid((step) => (step <= 1 ? 2 : 0));
+    expect(readOutlook(wet, KOLKATA).startsStep).toBe(0);
+    expect(readOutlook(wet, KOLKATA, undefined, false).startsStep).toBe(1);
+    expect(readOutlook(makeGrid(() => 0), KOLKATA, undefined, true).startsStep).toBe(0);
+  });
+
   it('notices rain that stays away, and a dry map', () => {
     const passing = readOutlook(makeGrid((s, r) => (s === 5 && r === 8 ? 4 : 0)), KOLKATA);
     expect(passing.startsStep).toBeNull();

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rainResponseSchema } from '../shared/rain-contract.ts';
 import { safeParse } from '../shared/schema.ts';
-import { CITIES } from '../shared/cities.ts';
-import { nearbyLabels, readReports, readWeather } from './rain.ts';
+import { readReports, readWeather } from './rain.ts';
 
 const NOW = 1_796_000_000;
 
@@ -71,19 +70,8 @@ describe('rain reports', () => {
     expect(readReports({ error: 'bad' }, 0, 0, NOW)).toEqual([]);
   });
 
-  it('labels the biggest towns inside the map, and nothing outside it', () => {
-    const places = [
-      { name: 'Kolkata', latitude: 22.57, longitude: 88.36, population: 4_500_000 },
-      { name: 'Howrah', latitude: 22.59, longitude: 88.31, population: 1_000_000 },
-      { name: 'Durgapur', latitude: 23.52, longitude: 87.31, population: 520_000 },
-      { name: 'Patna', latitude: 25.59, longitude: 85.14, population: 1_700_000 },
-    ];
-    expect(nearbyLabels(22.57, 88.36, places).map((l) => l.name)).toEqual(['Kolkata', 'Howrah', 'Durgapur']);
-  });
-
   it('answers in the shape the app checks', () => {
-    const body = { live: true, reports: readReports([metar({ wxString: '+TSRA' })], 22.57, 88.36, NOW), labels: nearbyLabels(22.57, 88.36, CITIES) };
+    const body = { live: true, reports: readReports([metar({ wxString: '+TSRA' })], 22.57, 88.36, NOW) };
     expect(safeParse(rainResponseSchema, body).ok).toBe(true);
-    expect(body.labels.length).toBeGreaterThan(0);
   });
 });
