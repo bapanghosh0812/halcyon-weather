@@ -11,7 +11,7 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     version: '2.2.1',
-    date: '2026-12-31',
+    date: '2027-01-01',
     // The same notes, in every language, are in src/i18n (whatsNew).
     items: [...en.whatsNew],
   },

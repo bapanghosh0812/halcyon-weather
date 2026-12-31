@@ -20,7 +20,7 @@ const INDIA_FIRST: Lang[] = ['en', 'hi', 'bn', 'mr', 'ta', 'te', 'gu', 'kn', 'ml
 const LANG_ORDER: Lang[] = [...INDIA_FIRST, ...LANGS.filter((l) => !INDIA_FIRST.includes(l))];
 
 /** When the pages' own text last changed; raise it when it does, so search engines trust the date. */
-export const CONTENT_DATE = '2026-12-31';
+export const CONTENT_DATE = '2027-01-01';
 
 export interface SitemapFile {
   fileName: string;

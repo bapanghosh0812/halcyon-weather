@@ -90,7 +90,7 @@ function score(cost: number, exact: boolean, size: number, km: number | null, ho
   const right = exact ? 0.6 + (km === null ? 4.5 : 4.5 * Math.exp(-((km / 260) ** 2))) : 0;
   const big = size >= 6 ? 3 * (size - 4) : size >= 4 ? 1.2 * (size - 3) : size * 0.25;
   // A city's size speaks for it only as far as the spelling does.
-  return -6 * cost + right + near + big * Math.max(size >= 7 && length >= 5 ? 0.8 : 0.35, 1 - 1.2 * cost) + (home ? 1.5 : 0);
+  return -6 * cost + right + near + big * Math.max(size >= 7 && length >= 5 ? 0.96 : 0.35, 1 - 1.2 * cost) + (home ? 1.5 : 0);
 }
 
 const unvoiced = (text: string) => text.replace(/[gdbj]/g, (c) => ({ g: 'k', d: 't', b: 'p', j: 's' })[c]!);
