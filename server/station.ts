@@ -264,9 +264,10 @@ export async function handleStationRequest(request: Request, { env, waitUntil }:
     const relay = { relayUrl: env.CPCB_RELAY_URL, relayKey: cpcbKey };
     const spot = `${rLat},${rLon}`;
     const soon = <T>(work: Promise<T | null> | null, ms = BUDGET_MS): Promise<Ready<T>> => (work ? within(work, ms, waitUntil) : Promise.resolve({ done: true, value: null }));
-    // Without the job's copy the airport service is asked, which is slow: its answer is kept for the follow-up request.
+    // Without the job's copy, or while that is young, the airport service may be asked, which is slow: its answer is kept for the follow-up request.
     const airports = async () => {
-      if (await readMetarSnapshot()) return metarReports(rLat, rLon);
+      const table = await readMetarSnapshot();
+      if (table && !isYoung(table, Date.now())) return metarReports(rLat, rLon);
       const fetched = await cached(`metar/${spot}`, 300, async () => {
         const reports = await metarReports(rLat, rLon);
         return reports.ok ? reports : null;
