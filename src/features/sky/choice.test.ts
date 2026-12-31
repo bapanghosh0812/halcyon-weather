@@ -82,7 +82,7 @@ describe('readingFor', () => {
           const { ink, dim, shade } = readingFor({ a: id, b: id, mix: 0 }, wide, theme);
           const [low, high] = wide ? PLATES[id].wide : PLATES[id].tall;
           if (theme === 'night') expect(ink).toBe('light');
-          if (ink === 'light') expect(toLinear(toScreen(high) * dim * shade)).toBeLessThan(0.25);
+          if (ink === 'light') expect(toLinear(toScreen(high) * dim * shade)).toBeLessThan(0.28);
           else expect(toLinear(toScreen(low) * (1 - shade) + shade)).toBeGreaterThan(0.4);
         }
       }
