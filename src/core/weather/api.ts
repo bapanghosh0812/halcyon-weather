@@ -13,7 +13,6 @@ import {
 import { getJson, RequestFailure } from '../lib/http.ts';
 import { alignHourly, localMidnights } from './align.ts';
 import { withBackup } from './fallback.ts';
-import { forecastPath, fromMetno, zoneFor } from './metno.ts';
 import { openMeteoJson } from './openMeteo.ts';
 import { searchTowns } from './towns.ts';
 import type { AirQuality, DailySeries, Forecast, HourlySeries, Place, PlaceSnapshot } from './model.ts';
@@ -277,6 +276,8 @@ function parseOrFail<T>(parse: () => T): T {
 
 /** The second source, through our own server, converted here. */
 async function metnoRaw(latitude: number, longitude: number, zone: string | undefined, signal?: AbortSignal) {
+  // Loaded only when it is needed, so the usual visit carries none of it.
+  const { forecastPath, fromMetno, zoneFor } = await import('./metno.ts');
   const json = await getJson(forecastPath(latitude, longitude), signal ? { signal } : {});
   const raw = fromMetno(json, roundCoord(latitude), roundCoord(longitude), zoneFor(longitude, zone));
   if (!raw) throw new RequestFailure('invalid', t().errors.incomplete);
