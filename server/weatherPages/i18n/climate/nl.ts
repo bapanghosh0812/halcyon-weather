@@ -34,7 +34,7 @@ export const nl: ClimateDict = {
   coordinates: 'Coördinaten',
 
   qBest: 'Wat is de beste reistijd voor {city}?',
-  aBest: 'De beste reistijd is {months}: zacht en meestal droog weer, met overdag rond de {high} en ongeveer {rain} regen per maand.',
+  aBest: 'De beste reistijd: {months}. Zacht en meestal droog weer, met overdag rond de {high} en ongeveer {rain} regen per maand.',
   aBestNone: 'Geen enkele maand is zowel zacht als droog. Het dichtst in de buurt komt {month}, met overdag rond de {high} en ongeveer {rain} regen.',
   qHot: 'Wat is de warmste maand in {city}?',
   aHot: 'De warmste maand is {hot}. Overdag wordt het meestal {high} en ’s nachts blijft het rond de {low}.',

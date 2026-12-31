@@ -34,7 +34,7 @@ export const pt: ClimateDict = {
   coordinates: 'Coordenadas',
 
   qBest: 'Qual é a melhor época para visitar {city}?',
-  aBest: 'A melhor época é {months}: tempo ameno e quase sempre seco, com dias em torno de {high} e cerca de {rain} de chuva por mês.',
+  aBest: 'A melhor época: {months}. Tempo ameno e quase sempre seco, com dias em torno de {high} e cerca de {rain} de chuva por mês.',
   aBestNone: 'Nenhum mês é ameno e seco ao mesmo tempo. O que chega mais perto é {month}, com dias em torno de {high} e cerca de {rain} de chuva.',
   qHot: 'Qual é o mês mais quente em {city}?',
   aHot: 'O mês mais quente é {hot}. Os dias costumam chegar a {high} e as noites ficam perto de {low}.',

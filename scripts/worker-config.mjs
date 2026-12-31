@@ -7,10 +7,10 @@ export const KV_ID = process.env.HALCYON_KV_ID || '7899c165566f4b28b0d66794f2120
 
 /**
  * Cloudflare D1 database "halcyon" for counts, alert subscriptions and report
- * limits (not a secret either). Empty until the database exists; the Worker
- * then keeps them in KV, which allows only 1,000 writes a day.
+ * limits (not a secret either). Without an id the Worker keeps them in KV, which
+ * allows only 1,000 writes a day.
  */
-export const D1_ID = process.env.HALCYON_D1_ID || '';
+export const D1_ID = process.env.HALCYON_D1_ID || '62e91937-3e82-4e9a-81e6-8cc9680820c7';
 
 /**
  * Requests per connection and minute on each /api/ address, counted at every

@@ -60,6 +60,14 @@
   white-space: nowrap;
 }
 
+/* Small phones: long names ("Einstellungen") need every pixel. */
+@media (max-width: 380px) {
+  .label {
+    font-size: 0.625rem;
+    letter-spacing: -0.01em;
+  }
+}
+
 .active {
   color: var(--text);
 }

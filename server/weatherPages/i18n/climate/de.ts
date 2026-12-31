@@ -36,7 +36,7 @@ export const de: ClimateDict = {
 
   qBest: 'Wann ist die beste Reisezeit für {city}?',
   aBest: 'Die beste Reisezeit: {months}. Dann ist es mild und meist trocken, mit Tagen um {high} und rund {rain} Regen im Monat.',
-  aBestNone: 'Kein Monat ist zugleich mild und trocken. Am nächsten kommt dem der {month} mit Tagen um {high} und rund {rain} Regen.',
+  aBestNone: 'Kein Monat ist zugleich mild und trocken. Am ehesten passt noch der {month} mit Tagen um {high} und rund {rain} Regen.',
   qHot: 'Was ist der wärmste Monat in {city}?',
   aHot: 'Der wärmste Monat ist der {hot}. Tagsüber werden meist {high} erreicht, nachts bleibt es bei etwa {low}.',
   qCold: 'Was ist der kälteste Monat in {city}?',

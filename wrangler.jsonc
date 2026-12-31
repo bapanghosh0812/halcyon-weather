@@ -28,6 +28,13 @@
       "id": "7899c165566f4b28b0d66794f21200e3"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "halcyon",
+      "database_id": "62e91937-3e82-4e9a-81e6-8cc9680820c7"
+    }
+  ],
   "ratelimits": [
     {
       "name": "RL_READ",

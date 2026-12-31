@@ -6,10 +6,10 @@ export const screens: Pick<
 > = {
   tabs: {
     today: 'இன்று',
-    forecast: 'முன்னறிவிப்பு',
-    assistant: 'கேளுங்கள்',
+    forecast: '14 நாள்',
+    assistant: 'கேள்வி',
     places: 'இடங்கள்',
-    settings: 'அமைப்புகள்',
+    settings: 'அமைப்பு',
     main: 'முதன்மை',
     askAi: 'Halcyon AI-யிடம் கேளுங்கள்',
   },

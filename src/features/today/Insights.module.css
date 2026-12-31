@@ -566,7 +566,8 @@
   display: grid;
   justify-items: start;
   gap: 1px;
-  padding: 8px 10px;
+  align-content: start;
+  padding: 8px;
   border-radius: var(--r-control);
   background: var(--fill);
 }
@@ -584,12 +585,11 @@
 }
 
 .aqiDayLabel {
-  overflow: hidden;
   max-width: 100%;
   color: var(--text-2);
   font-size: var(--fs-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 /* The size of the finished card's first lines, so nothing jumps when they arrive. */
