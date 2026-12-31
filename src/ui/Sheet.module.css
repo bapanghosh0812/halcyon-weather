@@ -126,3 +126,37 @@
     opacity: 0;
   }
 }
+
+/* On tablets and computers a sheet is a window in the middle of the screen. */
+@media (min-width: 720px) and (min-height: 560px) {
+  .layer {
+    align-items: center;
+  }
+
+  .panel {
+    width: 560px;
+    max-height: min(86dvh, 860px);
+    border-radius: var(--r-sheet);
+  }
+
+  .grip {
+    height: 18px;
+    cursor: default;
+  }
+
+  .grip span {
+    visibility: hidden;
+  }
+
+  .header {
+    padding: var(--s1) var(--s6) var(--s4);
+  }
+
+  .body {
+    padding: 0 var(--s6) var(--s6);
+  }
+
+  .footer {
+    padding: var(--s4) var(--s6) var(--s5);
+  }
+}

@@ -1,0 +1,139 @@
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+}
+
+.groupTitle {
+  padding-inline: var(--s1);
+  color: var(--text-2);
+  font-size: var(--card-label);
+  font-weight: 600;
+}
+
+.rows {
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--card-bg);
+  box-shadow: var(--card-edge);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 58px;
+  padding: 9px var(--card-pad);
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  transition: background-color var(--dur-base);
+}
+
+/* The line between two rows starts under the words, not under the icon. */
+.row + .row::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: calc(var(--card-pad) + 34px + var(--s3)) 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.row:not(:has(.icon)) + .row::before {
+  inset-inline-start: var(--card-pad);
+}
+
+.row:active {
+  background: var(--fill-2);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--fill);
+  }
+}
+
+.row:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--r-card);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+}
+
+/* Title and value share the line while both fit; a long value moves below. */
+.text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s3);
+  min-width: 0;
+}
+
+.title {
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 580;
+  line-height: 1.35;
+}
+
+.value {
+  max-width: 100%;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.value[data-lit] {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.value[data-lit]::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+
+.note {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.end {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--text-3);
+}
+
+[dir='rtl'] .end[data-chevron] {
+  transform: scaleX(-1);
+}

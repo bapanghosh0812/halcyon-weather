@@ -10,10 +10,24 @@ export interface Release {
 /** Newest first. Shown once after an update installs. */
 export const CHANGELOG: Release[] = [
   {
-    version: '2.1.0',
+    version: '2.2.0',
     date: '2026-12-31',
     // The same notes, in every language, are in src/i18n (whatsNew).
     items: [...en.whatsNew],
+  },
+  {
+    version: '2.1.0',
+    date: '2026-12-31',
+    items: [
+      'The rain map now shows real rain: what weather radar and satellites measured in the last two hours, then the forecast for the next twelve. Drag and zoom anywhere in the world.',
+      'Rain in the next two hours, in 15-minute steps: when it starts, how hard it falls and when it should be over.',
+      'Ask Halcyon AI about any city (“Will it rain in Delhi on Monday?”), any day or any hour. It also knows about fog and storms, and replies in the language you write in.',
+      'Is today warmer than it should be? Your brief now compares it with what is usual at your place at this time of year.',
+      'More accurate: temperatures and rain times now fit India’s half-hour time zone, hill towns no longer get the weather of a valley airport, and advice for the day no longer includes hours that have passed.',
+      'In poor air, Halcyon no longer calls a run or a walk a good idea, however nice the weather is.',
+      'Kinder to your battery, smoother on small phones, and a proper two-column layout on computers.',
+      'Official warnings: when several are in force at the same time, you now see every one of them.',
+    ],
   },
   {
     version: '2.0.0',

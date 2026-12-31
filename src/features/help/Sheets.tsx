@@ -1,4 +1,4 @@
-import { Download, Share, Sparkles, SquarePlus } from 'lucide-react';
+import { BookOpen, Download, Flag, LayoutGrid, Map as MapIcon, RadioTower, Share, ShieldAlert, Sparkles, SquarePlus, SunMedium } from 'lucide-react';
 import { CHANGELOG } from '@/content/changelog.ts';
 import { faqEntries } from '@/content/help.ts';
 import { GLOSSARY_KEYS, glossaryEntry } from '@/content/glossary.ts';
@@ -7,6 +7,7 @@ import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
 import { Accordion } from '@/ui/Accordion.tsx';
 import { Button } from '@/ui/Button.tsx';
+import { Row, RowGroup } from '@/ui/Rows.tsx';
 import { Sheet } from '@/ui/Sheet.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import styles from './Sheets.module.css';
@@ -32,18 +33,14 @@ export function HelpSheet({ onClose }: SheetProps) {
   const w = useT().sheets;
   return (
     <Sheet onClose={onClose} title={w.helpTitle} subtitle={w.helpSubtitle}>
-      <Accordion items={faqEntries()} />
       <div className={styles.helpActions}>
-        <Button block icon={<Sparkles />} onClick={() => ask(w.helpAsk)}>
-          {w.helpAskButton}
-        </Button>
-        <Button variant="quiet" block onClick={() => openSheet({ kind: 'glossary' })}>
-          {w.openGlossary}
-        </Button>
-        <Button variant="quiet" block onClick={() => openSheet({ kind: 'report' })}>
-          {w.report}
-        </Button>
+        <RowGroup>
+          <Row icon={<Sparkles />} title={w.helpAskButton} onOpen={() => ask(w.helpAsk)} />
+          <Row icon={<BookOpen />} title={w.openGlossary} onOpen={() => openSheet({ kind: 'glossary' })} />
+          <Row icon={<Flag />} title={w.report} onOpen={() => openSheet({ kind: 'report' })} />
+        </RowGroup>
       </div>
+      <Accordion items={faqEntries()} />
     </Sheet>
   );
 }
@@ -166,6 +163,9 @@ export function InstallSheet({ onClose }: SheetProps) {
   );
 }
 
+/** One picture for each note of the current release, in the order of `whatsNew` in src/i18n. */
+const NEWS_ICONS = [MapIcon, RadioTower, ShieldAlert, SunMedium, LayoutGrid, Sparkles];
+
 export function WhatsNewSheet({ onClose }: SheetProps) {
   const w = useT().sheets;
   const lang = useLang();
@@ -177,11 +177,27 @@ export function WhatsNewSheet({ onClose }: SheetProps) {
       {releases.map((release) => (
         <section key={release.version} className={styles.release}>
           <h3 className={styles.h3}>{fill(w.release, { version: release.version, date: releaseDate(release.date) })}</h3>
-          <ul className={styles.bullets}>
-            {release.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          {release === releases[0] ? (
+            <ul className={styles.news}>
+              {release.items.map((item, i) => {
+                const Icon = NEWS_ICONS[i] ?? Sparkles;
+                return (
+                  <li key={item}>
+                    <span aria-hidden="true">
+                      <Icon />
+                    </span>
+                    <p>{item}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <ul className={styles.bullets}>
+              {release.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
         </section>
       ))}
     </Sheet>

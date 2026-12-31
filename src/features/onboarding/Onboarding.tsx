@@ -10,6 +10,7 @@ import { usePrefs } from '@/state/prefs.ts';
 import { Button } from '@/ui/Button.tsx';
 import { Segmented } from '@/ui/Controls.tsx';
 import { motionState } from '@/ui/motionState.ts';
+import robot from '@/assets/halcyon-ai-192.png';
 import styles from './Onboarding.module.css';
 import { LANG_INFO, LANGS, type Lang } from '@shared/langs.ts';
 import { fill } from '@/i18n/active.ts';
@@ -138,7 +139,9 @@ export function Onboarding() {
             </>
           ) : step === 1 ? (
             <>
-              <span className={styles.orb} aria-hidden="true" />
+              <span className={styles.orb} aria-hidden="true">
+                <img src={robot} alt="" width={82} height={82} />
+              </span>
               <h1 className={styles.title}>{w.title2}</h1>
               <p className={styles.text}>{w.text2}</p>
               <div className={styles.examples} aria-label={w.examples}>

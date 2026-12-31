@@ -22,6 +22,7 @@ const ActivitySheet = lazyRetry(() => activity().then((m) => ({ default: m.Activ
 const ActivitiesPickerSheet = lazyRetry(() => activity().then((m) => ({ default: m.ActivitiesPickerSheet })));
 const RainMapSheet = lazyRetry(() => import('../rainmap/RainMapSheet.tsx').then((m) => ({ default: m.RainMapSheet })));
 const LanguageSheet = lazyRetry(() => import('../settings/LanguageSheet.tsx').then((m) => ({ default: m.LanguageSheet })));
+const SettingsSheet = lazyRetry(() => import('../settings/SettingsSheet.tsx').then((m) => ({ default: m.SettingsSheet })));
 
 function sheetBody(sheet: Sheet, onClose: () => void): ReactNode {
   switch (sheet.kind) {
@@ -49,6 +50,8 @@ function sheetBody(sheet: Sheet, onClose: () => void): ReactNode {
       return <RainMapSheet onClose={onClose} />;
     case 'language':
       return <LanguageSheet onClose={onClose} />;
+    case 'settings':
+      return <SettingsSheet part={sheet.part} onClose={onClose} />;
   }
 }
 

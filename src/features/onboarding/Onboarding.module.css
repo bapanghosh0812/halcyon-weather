@@ -4,9 +4,10 @@
   z-index: 90;
   display: flex;
   flex-direction: column;
-  width: min(100%, var(--frame));
-  margin: 0 auto;
-  padding: calc(var(--safe-top) + var(--s4)) var(--s6) calc(var(--safe-bottom) + var(--s6));
+  /* The whole window is the welcome; its words keep a phone's width in the middle. */
+  --side: max(var(--s6), calc((100% - 480px) / 2));
+  overflow-y: auto;
+  padding: calc(var(--safe-top) + var(--s4)) var(--side) calc(var(--safe-bottom) + var(--s6));
   background: var(--onboarding);
   backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
@@ -46,7 +47,8 @@
 
 .step {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
+  padding-block: var(--s4);
   flex-direction: column;
   justify-content: center;
   gap: var(--s4);
@@ -95,13 +97,21 @@
 }
 
 .orb {
-  width: 76px;
-  height: 76px;
+  display: grid;
+  place-items: end center;
+  width: 92px;
+  height: 92px;
+  overflow: hidden;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 40%),
-    radial-gradient(circle at 60% 70%, color-mix(in oklab, var(--accent) 80%, #8f6bff), var(--accent) 55%, color-mix(in oklab, var(--accent) 40%, #1a2350));
-  box-shadow: 0 0 50px color-mix(in oklab, var(--accent) 45%, transparent);
+  background: radial-gradient(circle at 50% 28%, #2a4b8c, #0b1430 74%);
+  box-shadow:
+    0 0 0 4px var(--accent-soft),
+    0 0 0 5px var(--accent-text);
+}
+
+.orb img {
+  object-fit: contain;
+  transform: translateY(8px);
 }
 
 .examples {
@@ -127,7 +137,7 @@
 }
 
 .fine {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-sm);
   line-height: 1.5;
 }

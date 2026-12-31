@@ -19,6 +19,9 @@ export type MetricKey =
   | 'activities'
   | 'alerts';
 
+/** The rows of Settings that open their choices in a sheet. */
+export type SettingsPart = 'location' | 'alerts' | 'units' | 'appearance' | 'ai' | 'updates' | 'data' | 'sources';
+
 export type Sheet =
   /** `at` (Unix seconds) is the hour its chart starts on, when it was opened from that hour. */
   | { kind: 'metric'; metric: MetricKey; at?: number }
@@ -32,7 +35,8 @@ export type Sheet =
   | { kind: 'activity'; id: ActivityId }
   | { kind: 'activities' }
   | { kind: 'rainmap' }
-  | { kind: 'language' };
+  | { kind: 'language' }
+  | { kind: 'settings'; part: SettingsPart };
 
 interface NavState {
   tab: Tab;

@@ -1,7 +1,7 @@
 {
   "name": "halcyon-weather",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Halcyon — an AI-powered, installable weather app with hyper-local forecasts, air quality, activity planning and weather pages, served by a Cloudflare Worker.",
   "author": "Bapan Ghosh",
   "license": "MIT",

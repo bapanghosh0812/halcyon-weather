@@ -112,7 +112,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 - **Streaming replies** with a typing indicator, stop button, copy, read-aloud and suggested follow-up questions.
 - **Voice input** through the Web Speech API where the browser supports it.
 - **Replies in every app language**, plus Hinglish, and three tones (concise, warm, poetic). In English, the cloud model answers in the language the question was written in.
-- **"Ask Halcyon" everywhere.** Every card has a sparkle button that sends a relevant question straight to the assistant.
+- **"Ask Halcyon" everywhere.** Every detail sheet ends with a relevant question that goes straight to the assistant.
 
 ### Planning tools
 
@@ -137,7 +137,7 @@ The whole experience is a **Progressive Web App**: it installs to the home scree
 - **An icon that fits every phone.** Maskable icons keep the sun and cloud inside the safe zone, so circle, squircle, rounded-square and teardrop launchers all show the whole mark, plus a monochrome icon for Android themed icons and a status-bar badge for notifications.
 - **Server features recover by themselves.** Cloud AI, alerts and reports check the server again within a minute, whenever the app returns to the foreground and as soon as the connection is back, so a moment without network never leaves them switched off; Settings says plainly when the server can't be reached.
 - **Pull down on any tab to refresh**, with one loader everywhere: the skeleton shimmer used while loading also sweeps over cards while they refresh.
-- Bottom tab bar with a central assistant orb, bottom sheets with drag-to-dismiss, haptic feedback, swipe between saved places, safe-area support for notched phones, and the **Android back button closes sheets and returns to Today** instead of leaving the app.
+- Tab bar with a central assistant orb (at the side on computers), bottom sheets with drag-to-dismiss, haptic feedback, swipe between saved places, safe-area support for notched phones, and the **Android back button closes sheets and returns to Today** instead of leaving the app.
 - Fully responsive: one column on phones and tablets, two columns on computers.
 
 ### Personalisation
