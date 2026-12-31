@@ -50,11 +50,24 @@ interface Puff {
   alpha: number;
 }
 
+const TOUCHES = ['pointerdown', 'pointermove', 'keydown'] as const;
+
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
+
+/** Falling rain and snow need this many frames a second to look smooth; drifting clouds and twinkling stars far fewer. */
+const FALLING_FPS = 30;
+const DRIFTING_FPS = 12;
+/** Nobody watches the sky for ever: without a touch, a scroll or a key for this long it holds still. */
+const IDLE_MS = 40_000;
+/** While a finger scrolls, the phone's time belongs to the scrolling. */
+const SCROLL_PAUSE_MS = 140;
 
 /**
  * A small, allocation-free canvas renderer for atmospheric particles.
- * It owns its animation loop and pauses itself when the tab is hidden.
+ * It owns its animation loop and is careful with the battery: every frame
+ * makes the phone blend the whole screen again, so it draws no more of them
+ * than the scene needs, none for a scene where nothing moves, and pauses when
+ * the app is hidden, left alone or being scrolled.
  */
 export class SkyRenderer {
   private readonly canvas: HTMLCanvasElement;
@@ -72,9 +85,19 @@ export class SkyRenderer {
   private puffs: Puff[] = [];
   private flash = 0;
   private nextFlash = 0;
+  private lastTouched = performance.now();
+  private scrolledAt = 0;
   private readonly onVisibility = () => {
-    if (document.visibilityState === 'visible') this.start();
+    if (document.visibilityState === 'visible') this.onTouched();
     else this.stop();
+  };
+  private readonly onTouched = () => {
+    this.lastTouched = performance.now();
+    this.start();
+  };
+  private readonly onScroll = () => {
+    this.scrolledAt = performance.now();
+    this.onTouched();
   };
 
   constructor(canvas: HTMLCanvasElement, scene: SkyScene, animate: boolean) {
@@ -85,6 +108,9 @@ export class SkyRenderer {
     this.scene = scene;
     this.animate = animate;
     document.addEventListener('visibilitychange', this.onVisibility);
+    // `capture`: the screens scroll inside their own boxes, and scroll events do not bubble.
+    document.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
+    for (const type of TOUCHES) document.addEventListener(type, this.onTouched, { passive: true });
     this.resize();
   }
 
@@ -109,7 +135,10 @@ export class SkyRenderer {
       Math.abs(scene.precipitation - this.scene.precipitation) > 0.5;
     this.scene = scene;
     this.animate = animate;
-    if (changed) this.populate();
+    if (changed) {
+      this.populate();
+      this.draw(performance.now());
+    }
     if (animate) this.start();
     else {
       this.stop();
@@ -169,15 +198,31 @@ export class SkyRenderer {
     this.nextFlash = performance.now() + rand(2500, 7000);
   }
 
+  /** Frames a second this scene is worth; 0 when nothing in it moves. */
+  private get fps(): number {
+    if (this.drops.length || this.flakes.length || this.scene.kind === 'storm') return FALLING_FPS;
+    return this.stars.length || this.puffs.length ? DRIFTING_FPS : 0;
+  }
+
   start(): void {
     if (!this.animate || this.frame || document.visibilityState !== 'visible') return;
+    if (!this.fps) {
+      this.draw(0);
+      return;
+    }
     this.last = performance.now();
     const loop = (time: number) => {
-      const dt = Math.min(0.05, (time - this.last) / 1000);
+      if (time - this.lastTouched > IDLE_MS && this.flash === 0) {
+        this.frame = 0;
+        return;
+      }
+      this.frame = window.requestAnimationFrame(loop);
+      // A little early counts as due, so 30 a second stays 30 on a 60 Hz screen.
+      if (time - this.last < 1000 / this.fps - 4 || time - this.scrolledAt < SCROLL_PAUSE_MS) return;
+      const dt = Math.min(0.12, (time - this.last) / 1000);
       this.last = time;
       this.step(dt, time);
       this.draw(time);
-      this.frame = window.requestAnimationFrame(loop);
     };
     this.frame = window.requestAnimationFrame(loop);
   }
@@ -190,6 +235,8 @@ export class SkyRenderer {
   destroy(): void {
     this.stop();
     document.removeEventListener('visibilitychange', this.onVisibility);
+    document.removeEventListener('scroll', this.onScroll, { capture: true });
+    for (const type of TOUCHES) document.removeEventListener(type, this.onTouched);
   }
 
   private step(dt: number, time: number): void {

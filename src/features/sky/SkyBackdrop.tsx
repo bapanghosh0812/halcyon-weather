@@ -18,6 +18,7 @@ export function SkyBackdrop() {
   const skyMode = usePrefs((s) => s.sky);
   const reduced = useReducedMotion();
   const theme = useResolvedTheme();
+  const skyRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<SkyRenderer | null>(null);
   const animate = skyMode === 'live' && !reduced;
@@ -62,6 +63,11 @@ export function SkyBackdrop() {
     root.setProperty('--sky-glow-y', `${(palette.glowY * 100).toFixed(1)}%`);
     root.setProperty('--sky-haze', palette.haze.toFixed(3));
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette.top);
+    // The first colours appear at once; only later changes glide. Otherwise Day opens with dark words on the night sky.
+    if (skyRef.current?.dataset.settled === undefined) {
+      const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(() => skyRef.current?.setAttribute('data-settled', '')));
+      return () => window.cancelAnimationFrame(frame);
+    }
   }, [palette]);
 
   useEffect(() => {
@@ -89,7 +95,7 @@ export function SkyBackdrop() {
   }, [scene, animate]);
 
   return (
-    <div className={styles.sky} aria-hidden="true">
+    <div ref={skyRef} className={styles.sky} aria-hidden="true">
       <div className={styles.gradient} />
       <div className={styles.glow} />
       <canvas ref={canvasRef} className={styles.canvas} />

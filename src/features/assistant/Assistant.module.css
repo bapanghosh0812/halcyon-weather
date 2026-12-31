@@ -7,6 +7,13 @@
   animation: enter 240ms var(--ease-out);
 }
 
+/* On computers the conversation keeps a comfortable line length. */
+@media (min-width: 1000px) {
+  .screen {
+    inset-inline: max(0px, calc((100% - 760px) / 2));
+  }
+}
+
 /* Orb on the left; the title shares its row with the actions (top right), and the status line runs underneath both. */
 .header {
   display: grid;
@@ -68,7 +75,7 @@
   flex: none;
   object-fit: contain;
   filter: drop-shadow(0 5px 12px rgb(46 150 235 / 0.3));
-  animation: breathe 5s ease-in-out infinite;
+  animation: breathe 5s ease-in-out 8;
 }
 
 .orbActive {
@@ -182,8 +189,6 @@
   border-radius: var(--r-pill);
   background: var(--fill-2);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   font-size: var(--fs-sm);
   font-weight: 560;
   white-space: nowrap;
@@ -242,10 +247,8 @@
   border-radius: var(--r-tile);
   background: var(--glass);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   font-weight: 540;
-  text-align: left;
+  text-align: start;
 }
 
 .messages {
@@ -264,8 +267,6 @@
   border-radius: 20px 20px 6px 20px;
   background: var(--fill-3);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -280,8 +281,6 @@
   box-shadow:
     var(--glass-highlight),
     inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
 }
 
 .assistant {
@@ -295,7 +294,7 @@
 .assistant ul {
   display: grid;
   gap: 6px;
-  padding-left: 1.1em;
+  padding-inline-start: 1.1em;
   list-style: disc;
 }
 
@@ -390,7 +389,7 @@
   color: var(--accent-text);
   font-size: var(--fs-sm);
   font-weight: 580;
-  text-align: left;
+  text-align: start;
 }
 
 .composer {

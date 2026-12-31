@@ -139,10 +139,10 @@ function PlanChart({ plan, a }: { plan: ActivityResult; a: Analysis }) {
       </svg>
       <div className={styles.axis} aria-hidden="true">
         {ticks.map((h, i) => (
-          <span key={h.time}>{i === 0 ? words.common.now : a.fmt.hour(h.time)}</span>
+          <span key={h.time} dir="auto">{i === 0 ? words.common.now : a.fmt.hour(h.time)}</span>
         ))}
       </div>
-      <figcaption className={styles.legend}>
+      <figcaption className={styles.legend} dir="auto">
         {(['Great', 'Good', 'Fair', 'Poor'] as const).map((v) => (
           <span key={v} style={tone(v)}>
             {verdictLabel(v)}

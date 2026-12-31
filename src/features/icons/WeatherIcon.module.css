@@ -68,29 +68,29 @@
   fill: var(--icon-bolt);
 }
 
-/* Motion: slow, almost imperceptible — it should feel alive, not busy. */
+/* Motion: slow, almost imperceptible: it should feel alive, not busy. It comes to rest after about 40 seconds, to spare the battery. */
 .animated .rays {
-  animation: spin 40s linear infinite;
+  animation: spin 40s linear 1;
 }
 
 .animated .drift {
-  animation: drift 7s ease-in-out infinite alternate;
+  animation: drift 7s ease-in-out 6 alternate;
 }
 
 .animated .drop {
-  animation: fall 1.4s cubic-bezier(0.45, 0, 0.7, 1) infinite;
+  animation: fall 1.4s cubic-bezier(0.45, 0, 0.7, 1) 28;
 }
 
 .animated .flake {
-  animation: flutter 3.2s ease-in-out infinite;
+  animation: flutter 3.2s ease-in-out 12;
 }
 
 .animated .bolt {
-  animation: flash 4.5s ease-in-out infinite;
+  animation: flash 4.5s ease-in-out 9;
 }
 
 .animated .fog line:nth-child(2) {
-  animation: drift 6s ease-in-out infinite alternate;
+  animation: drift 6s ease-in-out 6 alternate;
 }
 
 @keyframes spin {

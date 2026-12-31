@@ -4,3 +4,27 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: var(--s3);
 }
+
+.later,
+.last {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+}
+
+/* One column: brief, hours, tiles, then what to wear and plans, then the small print. */
+@media (max-width: 999px) {
+  .later {
+    order: 1;
+  }
+
+  .last {
+    order: 2;
+  }
+}
+
+@media (min-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

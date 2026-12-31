@@ -11,15 +11,17 @@
   --ink: #0b1430;
   --ink-2: #111c40;
   --text: #f4f3ef;
-  --text-2: rgb(244 243 239 / 0.7);
-  --text-3: rgb(244 243 239 / 0.46);
+  --text-2: rgb(244 243 239 / 0.86);
+  /* The quietest words still reach 4.5 to 1 on every sky (see NIGHT_CEILING in core/astro/sky.ts). */
+  --text-3: rgb(244 243 239 / 0.74);
   --text-4: rgb(244 243 239 / 0.16);
   --text-strong: #ffffff;
   --hairline: rgb(255 255 255 / 0.13);
   --hairline-strong: rgb(255 255 255 / 0.22);
 
   /* Surfaces */
-  --glass: rgb(9 15 36 / 0.34);
+  /* Cards lie on the smooth sky, so they need no blur (which phones redraw on every scroll); only bars and sheets with content behind them do. */
+  --glass: rgb(9 15 36 / 0.42);
   --glass-strong: rgb(9 15 36 / 0.58);
   --glass-solid: rgb(12 19 44 / 0.94);
   --shimmer: rgb(255 255 255 / 0.14);
@@ -105,6 +107,7 @@
   --r-pill: 999px;
 
   /* Layout */
+  /* Width of the app's column, and of sheets and messages over it. */
   --frame: 460px;
   --gutter: 18px;
   --tabbar-h: 68px;
@@ -141,14 +144,14 @@
   --ink: #eef3fa;
   --ink-2: #ffffff;
   --text: #13203f;
-  --text-2: rgb(19 32 63 / 0.72);
-  --text-3: rgb(19 32 63 / 0.54);
+  --text-2: rgb(19 32 63 / 0.84);
+  --text-3: rgb(19 32 63 / 0.74);
   --text-4: rgb(19 32 63 / 0.16);
   --text-strong: #0b1430;
   --hairline: rgb(19 32 63 / 0.1);
   --hairline-strong: rgb(19 32 63 / 0.18);
 
-  --glass: rgb(255 255 255 / 0.56);
+  --glass: rgb(255 255 255 / 0.62);
   --glass-strong: rgb(255 255 255 / 0.74);
   --glass-solid: rgb(252 252 250 / 0.97);
   --shimmer: rgb(255 255 255 / 0.7);
@@ -172,9 +175,9 @@
   --accent: #e9b46a;
   --accent-soft: rgb(196 132 48 / 0.13);
   --accent-ink: #2a1a06;
-  --accent-text: #9a5b12;
+  --accent-text: #8a4f0c;
 
-  --rain: #2f7fd6;
+  --rain: #1d62b0;
   --good: #2c9a66;
   --fair: #b38a10;
   --warn: #c76a1c;

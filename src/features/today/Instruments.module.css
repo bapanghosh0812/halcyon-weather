@@ -15,7 +15,7 @@
 }
 
 .unit {
-  margin-left: 2px;
+  margin-inline-start: 2px;
   font-family: var(--font-ui);
   font-size: var(--fs-md);
   font-weight: 560;
@@ -209,6 +209,7 @@
 .sunArc {
   width: 100%;
   height: auto;
+  max-height: 132px;
   overflow: visible;
 }
 
@@ -242,6 +243,8 @@
   grid-template-columns: 1fr auto 1fr;
   gap: var(--s3);
   margin-top: var(--s2);
+  /* The box runs left to right in every language; a right-to-left label inside it still belongs under its end of the arc. */
+  text-align: left;
 }
 
 .sunFacts div {
@@ -288,7 +291,7 @@
   color: var(--text);
   font-size: var(--fs-sm);
   font-weight: 620;
-  text-align: left;
+  text-align: start;
   transition: background 0.15s ease;
 }
 

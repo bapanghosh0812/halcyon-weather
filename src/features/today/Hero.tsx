@@ -15,7 +15,7 @@ import { toast } from '@/ui/toast-store.ts';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import styles from './Hero.module.css';
 import { shareCardFile } from './shareCard.ts';
-import { fill, inSentence, num, t } from '@/i18n/active.ts';
+import { fill, inSentence, num, shortList, t } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
 export function Hero({ a }: { a: Analysis }) {
@@ -30,13 +30,14 @@ export function Hero({ a }: { a: Analysis }) {
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const w = useT();
 
-  const index = Math.max(0, places.findIndex((p) => p.id === (activeId ?? a.place.id)));
+  // -1 for a place opened from a link that is shown without being saved.
+  const index = places.findIndex((p) => p.id === (activeId ?? a.place.id));
   const temp = round(convert.temperature(c.temperature, unit));
   const label = conditionLabel(c.weatherCode, c.isDay);
 
   const go = (delta: number) => {
-    if (places.length < 2) return;
-    const next = places[(index + delta + places.length) % places.length];
+    if (places.length < (index < 0 ? 1 : 2)) return;
+    const next = index < 0 ? places[delta > 0 ? 0 : places.length - 1] : places[(index + delta + places.length) % places.length];
     if (next) {
       haptic('select');
       setActive(next.id);
@@ -100,12 +101,12 @@ export function Hero({ a }: { a: Analysis }) {
         </button>
       </div>
       <p className={styles.when}>
-        {a.clock.weekday(a.now)}, {a.fmt.time(a.now)}
-        {a.place.region || a.place.country ? <span className={styles.region}>{[a.place.region, a.place.country].filter(Boolean).join(', ')}</span> : null}
+        {shortList([a.clock.weekday(a.now), a.fmt.time(a.now)])}
+        {a.place.region || a.place.country ? <span className={styles.region}>{shortList([a.place.region, a.place.country])}</span> : null}
       </p>
 
       <div className={styles.reading} data-shimmer="">
-        <p className={styles.temp} aria-label={fill(w.hero.tempLabel, { temp, unit: unit === 'f' ? w.hero.fahrenheit : w.hero.celsius, cond: label })}>
+        <p className={styles.temp} dir="ltr" aria-label={fill(w.hero.tempLabel, { temp, unit: unit === 'f' ? w.hero.fahrenheit : w.hero.celsius, cond: label })}>
           <span className={styles.value}>{temp}</span>
           <span className={styles.degree}>°</span>
           <span className={styles.unit}>{unit === 'f' ? 'F' : 'C'}</span>

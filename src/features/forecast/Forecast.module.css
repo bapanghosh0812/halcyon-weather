@@ -104,7 +104,7 @@
 }
 
 .legendSecondary {
-  margin-left: var(--s3);
+  margin-inline-start: var(--s3);
   border-top: 2px dashed var(--chart-line);
 }
 
@@ -127,7 +127,7 @@
   min-height: 56px;
   padding: 0 var(--s2);
   border-radius: 14px;
-  text-align: left;
+  text-align: start;
   transition: background-color var(--dur-base);
 }
 
@@ -148,7 +148,7 @@
 .dayRain {
   margin-top: -2px;
   color: var(--rain);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   min-height: 0.8rem;
@@ -157,7 +157,7 @@
 .dayLow {
   color: var(--text-3);
   font-weight: 560;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
@@ -189,6 +189,10 @@
   background: var(--marker);
   box-shadow: 0 0 0 2.5px var(--ring);
   transform: translate(-50%, -50%);
+}
+
+[dir='rtl'] .rangeNow {
+  transform: translate(50%, -50%);
 }
 
 .dayChevron {

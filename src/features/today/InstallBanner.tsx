@@ -1,8 +1,10 @@
 import { Download, X } from 'lucide-react';
+import { useAlertsReminder } from '@/hooks/useAlerts.ts';
 import { useHaptics, useInstall } from '@/hooks/useDevice.ts';
 import { useNow } from '@/hooks/useNow.ts';
 import { useNav } from '@/state/nav.ts';
 import { usePrefs } from '@/state/prefs.ts';
+import { isReturning } from '@/state/visit.ts';
 import { toast } from '@/ui/toast-store.ts';
 import styles from './InstallBanner.module.css';
 import { useT } from '@/i18n/react.ts';
@@ -12,6 +14,7 @@ const HIDE_FOR = 3 * 24 * 60 * 60_000;
 /**
  * A quiet, persistent invitation on Today for visitors using Halcyon in a
  * browser tab: installed, it opens from the home screen with no searching.
+ * First visits stay calm, and it waits while the alerts card is asking.
  */
 export function InstallBanner() {
   const install = useInstall();
@@ -21,8 +24,9 @@ export function InstallBanner() {
   const haptic = useHaptics();
   const now = useNow() * 1000;
   const w = useT();
+  const alertsCard = useAlertsReminder((s) => s.visible);
 
-  if (install.installed || (hiddenAt && now - hiddenAt < HIDE_FOR)) return null;
+  if (alertsCard || !isReturning() || install.installed || (hiddenAt && now - hiddenAt < HIDE_FOR)) return null;
 
   const onInstall = async () => {
     haptic('tap');

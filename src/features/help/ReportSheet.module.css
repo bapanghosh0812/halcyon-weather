@@ -91,7 +91,7 @@
   margin: -2px 0 var(--s2);
   color: var(--text-3);
   font-size: var(--fs-xs);
-  text-align: right;
+  text-align: end;
 }
 
 .row {

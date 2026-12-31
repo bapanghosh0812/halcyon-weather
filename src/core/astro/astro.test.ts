@@ -58,6 +58,20 @@ describe('sky palette', () => {
     expect(mix('#123456', '#abcdef', 0.5)).toMatch(/^#[0-9a-f]{6}$/);
   });
 
+  it('keeps the Night theme readable at any time of day', () => {
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const kinds = ['clear', 'cloudy', 'fog', 'rain', 'snow', 'storm'] as const;
+    for (const kind of kinds)
+      for (let sunAltitude = -30; sunAltitude <= 90; sunAltitude += 3) {
+        const sky = computeSky({ sunAltitude, sunAzimuth: 180, cloudCover: kind === 'clear' ? 0 : 100, kind, moonIllumination: 1, theme: 'night' });
+        // White words need 4.5 to 1 against the brightest part of the sky, with some room for the softer greys.
+        for (const colour of [sky.top, sky.mid, sky.horizon]) expect(1.05 / (luminance(colour) + 0.05), `${kind} at ${sunAltitude}`).toBeGreaterThan(6);
+      }
+  });
+
   it('shows stars only on clear nights', () => {
     const night = computeSky({ sunAltitude: -40, sunAzimuth: 0, cloudCover: 0, kind: 'clear', moonIllumination: 0.1 });
     const cloudyNight = computeSky({ sunAltitude: -40, sunAzimuth: 0, cloudCover: 100, kind: 'cloudy', moonIllumination: 0.1 });

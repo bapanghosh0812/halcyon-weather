@@ -8,9 +8,7 @@
   border-radius: var(--r-tile);
   background: rgb(245 166 93 / 0.14);
   box-shadow: inset 0 0 0 1px rgb(245 166 93 / 0.38);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  text-align: left;
+  text-align: start;
 }
 
 .warning {
@@ -57,7 +55,7 @@
 
 .alertMore {
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 2px 8px;
   border-radius: var(--r-pill);
   background: var(--fill-2);
@@ -116,8 +114,14 @@
   gap: var(--s4);
 }
 
-.aqiValue {
+.aqiValue,
+.aqiDayValue {
+  /* The scale's own colours, lifted or sunk just enough to read as words. */
   color: var(--aqi);
+  color: color-mix(in oklab, var(--aqi) 72%, #ffffff);
+}
+
+.aqiValue {
   font-family: var(--font-numeric);
   font-size: 3rem;
   font-weight: 300;
@@ -229,7 +233,7 @@
 }
 
 .pValue {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -253,7 +257,11 @@
 }
 
 :root[data-theme='day'] .aqiValue {
-  color: color-mix(in oklab, var(--aqi) 62%, #13203f);
+  color: color-mix(in oklab, var(--aqi) 66%, #13203f);
+}
+
+:root[data-theme='day'] .aqiDayValue {
+  color: color-mix(in oklab, var(--aqi) 54%, #13203f);
 }
 
 .source {
@@ -272,7 +280,7 @@
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   border-radius: 50%;
   background: var(--good);
   vertical-align: 1px;
@@ -371,7 +379,7 @@
   width: 100%;
   padding: var(--s3) var(--s2);
   border-radius: var(--r-control);
-  text-align: left;
+  text-align: start;
   transition: background-color var(--dur-base);
 }
 
@@ -582,4 +590,32 @@
   font-size: var(--fs-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The size of the finished card's first lines, so nothing jumps when they arrive. */
+.airWaiting {
+  display: grid;
+  gap: var(--s4);
+  min-height: 260px;
+  align-content: start;
+}
+
+.usual {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.usual svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.usualBasis {
+  color: var(--text-3);
 }

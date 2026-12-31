@@ -47,8 +47,6 @@
   box-shadow:
     var(--glass-highlight),
     inset 0 0 0 1px var(--hairline);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
 }
 
 .card > * + * {
@@ -115,7 +113,7 @@
   gap: var(--s3);
   width: 100%;
   min-height: 58px;
-  text-align: left;
+  text-align: start;
 }
 
 .linkIcon {
@@ -165,7 +163,7 @@
   background: var(--fill);
   color: var(--text);
   font-weight: 560;
-  text-align: left;
+  text-align: start;
   transition: background-color var(--dur-base);
 }
 

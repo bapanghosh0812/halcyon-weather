@@ -13,6 +13,7 @@ html {
 
 body {
   margin: 0;
+  min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
@@ -30,6 +31,7 @@ body {
 }
 
 #root {
+  min-height: 100vh;
   min-height: 100dvh;
 }
 
@@ -77,6 +79,11 @@ button:disabled {
 img,
 svg {
   display: block;
+}
+
+/* "Open" arrows point the way the language reads. */
+[dir='rtl'] .lucide-chevron-right {
+  transform: scaleX(-1);
 }
 
 a {

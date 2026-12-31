@@ -7,7 +7,10 @@ import { createClock } from '@/core/weather/time.ts';
 import { fmtTemp } from '@/core/weather/units.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
 import { useGeolocation } from '@/hooks/useGeolocation.ts';
+import { stopAlerts } from '@/hooks/useAlerts.ts';
+import { locationIsStale, useLocationPermission } from '@/hooks/useLocationSync.ts';
 import { useNow } from '@/hooks/useNow.ts';
+import { useWeather } from '@/app/WeatherProvider.tsx';
 import { usePlaceSearch, useSnapshots } from '@/hooks/useWeather.ts';
 import { useNav } from '@/state/nav.ts';
 import { MAX_SAVED_PLACES, useAllPlaces, usePlaces } from '@/state/places.ts';
@@ -18,7 +21,7 @@ import { toast } from '@/ui/toast-store.ts';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import { Screen } from '../shell/Screen.tsx';
 import styles from './Places.module.css';
-import { fill } from '@/i18n/active.ts';
+import { fill, shortList } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
 function localeRegion(): string | undefined {
@@ -45,7 +48,7 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
             {place.name}
           </span>
           <span className={styles.rowSub}>
-            {[isGps ? w.current : null, place.region, place.country].filter(Boolean).join(', ')}
+            {shortList([isGps ? w.current : null, place.region, place.country])}
           </span>
           {localTime ? <span className={styles.rowTime}>{fill(w.localTime, { time: localTime })}</span> : null}
         </span>
@@ -78,6 +81,9 @@ function PlaceRow({ place, snapshot, active, index, count, onOpen }: { place: Pl
             onClick={() => {
               haptic('warning');
               remove(place.id);
+              // Alerts were for this place, and there is no other one left to follow.
+              const { gps, saved } = usePlaces.getState();
+              if (!gps && saved.length === 0) void stopAlerts();
               toast(fill(w.removed, { place: place.name }));
             }}
             aria-label={fill(w.remove, { place: place.name })}
@@ -102,7 +108,15 @@ export function PlacesScreen() {
   const setActive = usePlaces((s) => s.setActive);
   const setTab = useNav((s) => s.setTab);
   const snapshots = useSnapshots(all);
+  const { analysis } = useWeather();
+  /** The place on Today keeps the numbers shown there, measured at its station; the others come from the forecast. */
+  const snapshotOf = (place: Place): PlaceSnapshot | undefined => {
+    if (analysis?.place.id !== place.id) return snapshots.data?.[place.id];
+    const { current, timezone } = analysis.forecast;
+    return { temperature: current.temperature, weatherCode: current.weatherCode, isDay: current.isDay, high: analysis.today.tempMax, low: analysis.today.tempMin, timezone };
+  };
   const geo = useGeolocation();
+  const permission = useLocationPermission();
   const haptic = useHaptics();
   const showResults = query.trim().length >= 2;
   const w = useT().places;
@@ -110,6 +124,8 @@ export function PlacesScreen() {
   const open = (id: string) => {
     haptic('select');
     setActive(id);
+    // Where the phone asks every time, choosing "Current location" is the tap that may ask.
+    if (id === 'gps' && permission === 'prompt' && locationIsStale(usePlaces.getState().gpsUpdatedAt)) void geo.locate({ silent: true });
     setTab('today');
   };
 
@@ -119,7 +135,8 @@ export function PlacesScreen() {
       return;
     }
     add(place);
-    if (!gps) usePrefs.getState().applyRegionalUnits(place.countryCode);
+    // The first place decides the units; later ones, wherever they are, leave them alone.
+    if (!gps && saved.length === 0) usePrefs.getState().applyRegionalUnits(place.countryCode);
     setQuery('');
     haptic('success');
     toast(fill(w.added, { place: place.name }), 'success');
@@ -171,7 +188,7 @@ export function PlacesScreen() {
                     <MapPin aria-hidden="true" className={styles.resultIcon} />
                     <span className={styles.resultText}>
                       <span className={styles.resultName}>{place.name}</span>
-                      <span className={styles.resultSub}>{[place.region, place.country].filter(Boolean).join(', ')}</span>
+                      <span className={styles.resultSub}>{shortList([place.region, place.country])}</span>
                     </span>
                     <Plus aria-hidden="true" className={styles.resultAdd} />
                   </button>
@@ -209,9 +226,9 @@ export function PlacesScreen() {
         <section aria-label={w.yours}>
           <h2 className={styles.sectionTitle}>{w.yours}</h2>
           <ul className={styles.list}>
-            {gps ? <PlaceRow place={gps} snapshot={snapshots.data?.[gps.id]} active={activeId === 'gps'} index={0} count={1} onOpen={() => open('gps')} /> : null}
+            {gps ? <PlaceRow place={gps} snapshot={snapshotOf(gps)} active={activeId === 'gps'} index={0} count={1} onOpen={() => open('gps')} /> : null}
             {saved.map((place, i) => (
-              <PlaceRow key={place.id} place={place} snapshot={snapshots.data?.[place.id]} active={activeId === place.id} index={i} count={saved.length} onOpen={() => open(place.id)} />
+              <PlaceRow key={place.id} place={place} snapshot={snapshotOf(place)} active={activeId === place.id} index={i} count={saved.length} onOpen={() => open(place.id)} />
             ))}
           </ul>
           {gps ? (

@@ -56,6 +56,11 @@
     --sky-glow 2.4s var(--ease-in-out);
 }
 
+/* Until the first palette is in place nothing glides (see SkyBackdrop.tsx). */
+.sky:not([data-settled]) > * {
+  transition: none;
+}
+
 .canvas {
   position: absolute;
   inset: 0;

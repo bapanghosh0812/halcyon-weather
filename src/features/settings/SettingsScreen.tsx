@@ -1,10 +1,11 @@
 import { BookOpen, ChevronRight, Download, FileText, Gift, HelpCircle, Languages, LocateFixed, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { AI_LANGUAGE_LABELS, AI_LANGUAGES, type AiLanguage } from '@shared/ai-contract.ts';
 import { LANG_INFO } from '@shared/langs.ts';
+import { resetApp } from '@/app/resetApp.ts';
 import { checkForUpdates, installUpdate, useUpdates } from '@/app/updates.ts';
-import { alertsSupport, disableAlerts, notificationPermission } from '@/core/notify/push.ts';
-import { turnOnAlerts, useAlertPlace, useNotifyStatus } from '@/hooks/useAlerts.ts';
+import { alertsSupport, notificationPermission } from '@/core/notify/push.ts';
+import { stopAlerts, turnOnAlerts, useAlertPlace, useNotifyStatus } from '@/hooks/useAlerts.ts';
 import { useAiStatus } from '@/hooks/useAssistant.ts';
 import { isIos, useHaptics, useInstall } from '@/hooks/useDevice.ts';
 import { useGeolocation } from '@/hooks/useGeolocation.ts';
@@ -16,7 +17,6 @@ import { useChat } from '@/state/chat.ts';
 import { useNav } from '@/state/nav.ts';
 import { usePlaces } from '@/state/places.ts';
 import { usePrefs, type Accent } from '@/state/prefs.ts';
-import { clearAllAppData } from '@/state/storage.ts';
 import { Field, Segmented, Switch } from '@/ui/Controls.tsx';
 import { toast } from '@/ui/toast-store.ts';
 import { Screen } from '../shell/Screen.tsx';
@@ -61,8 +61,9 @@ function LinkRow({ icon, label, detail, onClick }: { icon: ReactNode; label: str
 }
 
 /** Destructive action that asks for a second tap instead of a modal. */
-function ConfirmRow({ label, confirmLabel, done, onConfirm }: { label: string; confirmLabel: string; done: string; onConfirm: () => void }) {
+function ConfirmRow({ label, confirmLabel, done, onConfirm }: { label: string; confirmLabel: string; done: string; onConfirm: () => void | Promise<void> }) {
   const [armed, setArmed] = useState(false);
+  const [working, setWorking] = useState(false);
   const haptic = useHaptics();
   useEffect(() => {
     if (!armed) return;
@@ -72,16 +73,22 @@ function ConfirmRow({ label, confirmLabel, done, onConfirm }: { label: string; c
   return (
     <button
       type="button"
-      className={armed ? `${styles.danger} ${styles.dangerArmed}` : styles.danger}
-      onClick={() => {
+      className={armed || working ? `${styles.danger} ${styles.dangerArmed}` : styles.danger}
+      disabled={working}
+      onClick={async () => {
         if (!armed) {
           haptic('warning');
           setArmed(true);
           return;
         }
         setArmed(false);
-        onConfirm();
-        toast(done, 'success');
+        setWorking(true);
+        try {
+          await onConfirm();
+          toast(done, 'success');
+        } finally {
+          setWorking(false);
+        }
       }}
     >
       {armed ? confirmLabel : label}
@@ -151,7 +158,6 @@ function LocationGroup() {
 function AlertsGroup() {
   const alerts = usePrefs((s) => s.alerts);
   const setAlerts = usePrefs((s) => s.setAlerts);
-  const setAlertsSynced = usePrefs((s) => s.setAlertsSynced);
   const place = useAlertPlace();
   const status = useNotifyStatus();
   const openSheet = useNav((s) => s.openSheet);
@@ -184,9 +190,7 @@ function AlertsGroup() {
     if (working) return;
     if (!on) {
       setWorking(true);
-      await disableAlerts();
-      setAlerts({ enabled: false });
-      setAlertsSynced(null);
+      await stopAlerts();
       usePrefs.getState().setAlertsOptedOut(true);
       setWorking(false);
       toast(w.alertsOff);
@@ -305,9 +309,21 @@ function UpdatesGroup() {
   );
 }
 
+/** Who else the numbers, maps and warnings come from. */
+const MORE_SOURCES: [name: string, href: string][] = [
+  ['NOAA Aviation Weather Center', 'https://aviationweather.gov/'],
+  ['RainViewer', 'https://www.rainviewer.com/'],
+  ['© EUMETSAT', 'https://www.eumetsat.int/'],
+  ['NASA GIBS', 'https://www.earthdata.nasa.gov/gibs'],
+  ['CRU, University of East Anglia', 'https://crudata.uea.ac.uk/cru/data/hrg/tmc/'],
+  ['NDMA SACHET', 'https://sachet.ndma.gov.in/'],
+  ['US National Weather Service', 'https://www.weather.gov/'],
+];
+
 export function SettingsScreen() {
   const prefs = usePrefs();
   const openSheet = useNav((s) => s.openSheet);
+  const startTour = useNav((s) => s.startTour);
   const clearChat = useChat((s) => s.clear);
   const clearPlaces = usePlaces((s) => s.clear);
   const queryClient = useQueryClient();
@@ -317,6 +333,12 @@ export function SettingsScreen() {
   const u = prefs.units;
   const lang = useLang();
   const w = useT().settings;
+
+  // Alerts follow a place; without one they stop too.
+  const removePlaces = () => {
+    clearPlaces();
+    return stopAlerts();
+  };
 
   const cloudDescription = status.data?.enabled ? w.cloudOn : status.data ? w.cloudMissing : status.isError ? w.cloudDown : w.checking;
 
@@ -446,7 +468,7 @@ export function SettingsScreen() {
         {!install.installed ? <LinkRow icon={<Download />} label={w.install} detail={w.installHint} onClick={() => openSheet({ kind: 'install' })} /> : null}
         <LinkRow icon={<HelpCircle />} label={w.helpCentre} detail={w.helpCentreHint} onClick={() => openSheet({ kind: 'help' })} />
         <LinkRow icon={<BookOpen />} label={w.glossary} detail={w.glossaryHint} onClick={() => openSheet({ kind: 'glossary' })} />
-        <LinkRow icon={<PlayCircle />} label={w.replay} onClick={prefs.restartOnboarding} />
+        <LinkRow icon={<PlayCircle />} label={w.replay} onClick={startTour} />
       </Group>
 
       <Group title={w.privacyTitle}>
@@ -455,15 +477,14 @@ export function SettingsScreen() {
         <Switch label={w.usage} description={w.usageHint} checked={prefs.usageStats !== false} onChange={prefs.setUsageStats} />
         <div className={styles.dangerZone}>
           <ConfirmRow label={w.clearChat} confirmLabel={w.clearChatConfirm} done={w.chatCleared} onConfirm={clearChat} />
-          <ConfirmRow label={w.removePlaces} confirmLabel={w.removePlacesConfirm} done={w.placesRemoved} onConfirm={clearPlaces} />
+          <ConfirmRow label={w.removePlaces} confirmLabel={w.removePlacesConfirm} done={w.placesRemoved} onConfirm={removePlaces} />
           <ConfirmRow
             label={w.reset}
             confirmLabel={w.resetConfirm}
             done={w.resetDone}
-            onConfirm={() => {
+            onConfirm={async () => {
               queryClient.clear();
-              clearAllAppData();
-              window.location.replace('/');
+              await resetApp();
             }}
           />
         </div>
@@ -481,9 +502,20 @@ export function SettingsScreen() {
               dataGov: ['https://data.gov.in/', 'data.gov.in'],
               waqi: ['https://waqi.info/', 'World Air Quality Index'],
               bigDataCloud: ['https://www.bigdatacloud.com/', 'BigDataCloud'],
-              osm: ['https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors'],
+              osm: ['https://www.openstreetmap.org/copyright', '© OpenStreetMap'],
             }}
           />
+        </p>
+        {/* Names only, so they read the same in every language. */}
+        <p className={styles.aboutSources}>
+          {MORE_SOURCES.map(([name, href], i) => (
+            <Fragment key={name}>
+              {i ? ' · ' : ''}
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                {name}
+              </a>
+            </Fragment>
+          ))}
         </p>
       </footer>
     </Screen>

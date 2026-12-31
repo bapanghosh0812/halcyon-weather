@@ -1,22 +1,27 @@
 import { AnimatePresence } from 'motion/react';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { lazyRetry } from '@/app/lazyRetry.ts';
+import { PartBoundary } from '@/app/PartBoundary.tsx';
+import { t } from '@/i18n/active.ts';
 import { useNav, type Sheet } from '@/state/nav.ts';
+import { SheetSkeleton } from '@/ui/Sheet.tsx';
+import { toast } from '@/ui/toast-store.ts';
 
 // Every sheet is its own file, fetched the first time it opens (and kept for offline use by the service worker).
 const sheets = () => import('./Sheets.tsx');
-const MetricSheet = lazy(() => sheets().then((m) => ({ default: m.MetricSheet })));
-const HelpSheet = lazy(() => sheets().then((m) => ({ default: m.HelpSheet })));
-const GlossarySheet = lazy(() => sheets().then((m) => ({ default: m.GlossarySheet })));
-const PrivacySheet = lazy(() => sheets().then((m) => ({ default: m.PrivacySheet })));
-const InstallSheet = lazy(() => sheets().then((m) => ({ default: m.InstallSheet })));
-const WhatsNewSheet = lazy(() => sheets().then((m) => ({ default: m.WhatsNewSheet })));
-const DaySheet = lazy(() => import('../forecast/DaySheet.tsx').then((m) => ({ default: m.DaySheet })));
-const ReportSheet = lazy(() => import('./ReportSheet.tsx').then((m) => ({ default: m.ReportSheet })));
+const MetricSheet = lazyRetry(() => sheets().then((m) => ({ default: m.MetricSheet })));
+const HelpSheet = lazyRetry(() => sheets().then((m) => ({ default: m.HelpSheet })));
+const GlossarySheet = lazyRetry(() => sheets().then((m) => ({ default: m.GlossarySheet })));
+const PrivacySheet = lazyRetry(() => sheets().then((m) => ({ default: m.PrivacySheet })));
+const InstallSheet = lazyRetry(() => sheets().then((m) => ({ default: m.InstallSheet })));
+const WhatsNewSheet = lazyRetry(() => sheets().then((m) => ({ default: m.WhatsNewSheet })));
+const DaySheet = lazyRetry(() => import('../forecast/DaySheet.tsx').then((m) => ({ default: m.DaySheet })));
+const ReportSheet = lazyRetry(() => import('./ReportSheet.tsx').then((m) => ({ default: m.ReportSheet })));
 const activity = () => import('../today/ActivitySheet.tsx');
-const ActivitySheet = lazy(() => activity().then((m) => ({ default: m.ActivitySheet })));
-const ActivitiesPickerSheet = lazy(() => activity().then((m) => ({ default: m.ActivitiesPickerSheet })));
-const RainMapSheet = lazy(() => import('../rainmap/RainMapSheet.tsx').then((m) => ({ default: m.RainMapSheet })));
-const LanguageSheet = lazy(() => import('../settings/LanguageSheet.tsx').then((m) => ({ default: m.LanguageSheet })));
+const ActivitySheet = lazyRetry(() => activity().then((m) => ({ default: m.ActivitySheet })));
+const ActivitiesPickerSheet = lazyRetry(() => activity().then((m) => ({ default: m.ActivitiesPickerSheet })));
+const RainMapSheet = lazyRetry(() => import('../rainmap/RainMapSheet.tsx').then((m) => ({ default: m.RainMapSheet })));
+const LanguageSheet = lazyRetry(() => import('../settings/LanguageSheet.tsx').then((m) => ({ default: m.LanguageSheet })));
 
 function sheetBody(sheet: Sheet, onClose: () => void): ReactNode {
   switch (sheet.kind) {
@@ -51,12 +56,16 @@ function sheetBody(sheet: Sheet, onClose: () => void): ReactNode {
 export function SheetHost() {
   const stack = useNav((s) => s.sheets);
   const closeSheet = useNav((s) => s.closeSheet);
+  const onFail = () => {
+    toast(t().shell.partFailed, 'warning');
+    closeSheet();
+  };
   return (
     <AnimatePresence>
       {stack.map((sheet, index) => (
-        <Suspense key={`${index}-${sheet.kind}`} fallback={null}>
-          {sheetBody(sheet, closeSheet)}
-        </Suspense>
+        <PartBoundary key={`${index}-${sheet.kind}`} onFail={onFail}>
+          <Suspense fallback={<SheetSkeleton onClose={closeSheet} />}>{sheetBody(sheet, closeSheet)}</Suspense>
+        </PartBoundary>
       ))}
     </AnimatePresence>
   );

@@ -56,6 +56,25 @@ export function mix(hexA: string, hexB: string, t: number): string {
   return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
 }
 
+/**
+ * The brightest the sky may get behind the Night theme's light words (OKLab
+ * lightness): outdoors, in the sun, small text needs the contrast. Colours keep
+ * their hue and only sink; those below the knee stay as they are.
+ */
+const NIGHT_CEILING = { top: 0.36, mid: 0.39, horizon: 0.43 };
+
+export function deepen(hex: string, ceiling: number): string {
+  const [L, a, b] = rgbToOklab(hexToRgb(hex));
+  const knee = ceiling * 0.75;
+  if (L <= knee) return hex;
+  const room = ceiling - knee;
+  const lightness = knee + room * Math.tanh((L - knee) / room);
+  // A darker colour holds less of its tint before it leaves the screen's range.
+  const tint = Math.min(1, 0.45 + 0.55 * (lightness / L));
+  const [r, g, bl] = oklabToRgb([lightness, a * tint, b * tint]);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
+
 interface Stop {
   altitude: number;
   top: string;
@@ -157,10 +176,17 @@ export function computeSky({ sunAltitude, sunAzimuth, cloudCover, kind, moonIllu
     mid = mix(mid, day ? '#e3e8ef' : night ? '#26304a' : '#b7c3d4', 0.35);
     horizon = mix(horizon, day ? '#f2f4f7' : night ? '#36415e' : '#dfe6ee', 0.45);
   }
-  const haze = kind === 'fog' ? 0.75 : Math.max(0, wetness - 0.3) * 0.5;
+  // A veil brightens what is behind the words too, so the Night theme gets a thin one.
+  const haze = (kind === 'fog' ? 0.75 : Math.max(0, wetness - 0.3) * 0.5) * (day ? 1 : 0.15);
   if (kind === 'fog') {
     mid = mix(mid, day ? '#dfe3e8' : night ? '#2a3046' : '#a9b2bf', 0.55);
     horizon = mix(horizon, day ? '#eef0f2' : night ? '#3a4057' : '#cfd5dc', 0.65);
+  }
+
+  if (!day) {
+    top = deepen(top, NIGHT_CEILING.top);
+    mid = deepen(mid, NIGHT_CEILING.mid);
+    horizon = deepen(horizon, NIGHT_CEILING.horizon);
   }
 
   const stars = day ? 0 : Math.min(1, Math.max(0, (-alt - 5) / 10)) * (1 - cloud) ** 1.4 * (kind === 'fog' ? 0.2 : 1);
@@ -168,7 +194,7 @@ export function computeSky({ sunAltitude, sunAzimuth, cloudCover, kind, moonIllu
     ? (night ? 0.25 : 0.55) * (1 - overcast * 0.7)
     : night
       ? 0.18 + 0.42 * moonIllumination * (1 - cloud * 0.8)
-      : 0.35 + 0.65 * (1 - overcast) * Math.min(1, (alt + 4) / 10);
+      : 0.12 + 0.3 * (1 - overcast) * Math.min(1, Math.max(0, (alt + 4) / 10));
 
   // Azimuth east→west sweeps the glow across the screen; altitude sets its height.
   const normalisedAz = ((sunAzimuth - 90 + 360) % 360) / 180;

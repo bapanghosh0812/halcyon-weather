@@ -8,8 +8,6 @@
   box-shadow:
     var(--glass-highlight),
     inset 0 0 0 1px var(--hairline-strong);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
 }
 
 .icon {

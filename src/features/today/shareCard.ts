@@ -1,6 +1,6 @@
 import type { Analysis } from '@/core/insights/analyze.ts';
 import { conditionLabel } from '@/core/weather/codes.ts';
-import { fill, t } from '@/i18n/active.ts';
+import { fill, shortList, t } from '@/i18n/active.ts';
 
 /** Portrait 4:5, the size WhatsApp, Instagram and most chats show in full. */
 const WIDTH = 1080;
@@ -68,7 +68,7 @@ export async function drawShareCard(a: Analysis): Promise<Blob | null> {
   const c = a.forecast.current;
   const rtl = document.documentElement.dir === 'rtl';
   const { ui, display } = fonts();
-  const when = `${a.clock.weekday(a.now)}, ${a.fmt.time(a.now)}`;
+  const when = shortList([a.clock.weekday(a.now), a.fmt.time(a.now)]);
   const temperature = a.fmt.temp(c.temperature);
   const condition = conditionLabel(c.weatherCode, c.isDay);
   const facts = [

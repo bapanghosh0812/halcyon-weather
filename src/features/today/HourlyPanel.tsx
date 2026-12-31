@@ -6,7 +6,7 @@ import type { HourPoint } from '@/core/weather/derive.ts';
 import { Panel } from '@/ui/Panel.tsx';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import styles from './HourlyPanel.module.css';
-import { fill } from '@/i18n/active.ts';
+import { fill, percent } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
 const COL = 58;
@@ -93,9 +93,9 @@ export function HourlyStrip({ a, hours, title: titleProp, showSun = true }: { a:
                 <span className={styles.spacer} />
                 <WeatherIcon icon={iconFor(item.hour.weatherCode, item.hour.isDay)} size={30} />
                 <span className={item.hour.precipProbability >= 20 ? styles.rain : styles.rainQuiet}>
-                  {item.hour.precipProbability >= 10 ? `${Math.round(item.hour.precipProbability / 5) * 5}%` : ''}
+                  {item.hour.precipProbability >= 10 ? percent(Math.round(item.hour.precipProbability / 5) * 5) : ''}
                 </span>
-                <span className={isNow(item.hour.time) ? `${styles.time} ${styles.now}` : styles.time}>{isNow(item.hour.time) ? w.common.now : a.fmt.hour(item.hour.time)}</span>
+                <span dir="auto" className={isNow(item.hour.time) ? `${styles.time} ${styles.now}` : styles.time}>{isNow(item.hour.time) ? w.common.now : a.fmt.hour(item.hour.time)}</span>
               </div>
             ) : (
               <div key={`sun-${item.time}`} className={`${styles.col} ${styles.sunCol}`} role="listitem" aria-label={fill(item.rise ? w.hourly.sunrise : w.hourly.sunset, { time: a.fmt.time(item.time) })}>
@@ -103,7 +103,7 @@ export function HourlyStrip({ a, hours, title: titleProp, showSun = true }: { a:
                 <span className={styles.spacer} />
                 {item.rise ? <Sunrise className={styles.sunIcon} aria-hidden="true" /> : <Sunset className={styles.sunIcon} aria-hidden="true" />}
                 <span className={styles.rainQuiet} />
-                <span className={styles.time}>{a.fmt.time(item.time)}</span>
+                <span dir="auto" className={styles.time}>{a.fmt.time(item.time)}</span>
               </div>
             ),
           )}

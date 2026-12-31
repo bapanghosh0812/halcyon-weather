@@ -38,7 +38,7 @@
 .bullets {
   display: grid;
   gap: var(--s2);
-  padding-left: 1.1em;
+  padding-inline-start: 1.1em;
   list-style: disc;
   line-height: 1.5;
 }
@@ -63,7 +63,7 @@
   width: 100%;
   min-height: 56px;
   font-weight: 600;
-  text-align: left;
+  text-align: start;
 }
 
 .chev {

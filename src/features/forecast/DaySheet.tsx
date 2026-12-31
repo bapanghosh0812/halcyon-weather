@@ -10,7 +10,7 @@ import { Sheet } from '@/ui/Sheet.tsx';
 import { WeatherIcon } from '../icons/WeatherIcon.tsx';
 import { HourlyStrip } from '../today/HourlyPanel.tsx';
 import styles from './Forecast.module.css';
-import { fill, inSentence } from '@/i18n/active.ts';
+import { fill, inSentence, percent } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
 export function DaySheet({ dayIndex, onClose }: { dayIndex: number; onClose: () => void }) {
@@ -43,7 +43,7 @@ export function DaySheet({ dayIndex, onClose }: { dayIndex: number; onClose: () 
       <dl className={styles.dayFacts}>
         <div>
           <dt>{w.rainChance}</dt>
-          <dd>{Math.round(d.precipProbMax)}%</dd>
+          <dd>{percent(d.precipProbMax)}</dd>
         </div>
         <div>
           <dt>{w.rainTotal}</dt>

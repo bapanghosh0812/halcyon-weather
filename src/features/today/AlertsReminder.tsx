@@ -10,8 +10,9 @@ import { fill } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
 /**
- * Appears (at most once an hour) when the browser will not show its own
- * notification prompt: blocked, or quieted after repeated dismissals.
+ * Offers weather alerts on Today: from the second visit, now and then, and
+ * never again after a second "no" (see useAlerts.ts). When the browser blocks
+ * notifications it shows how to allow them instead.
  */
 export function AlertsReminder() {
   const visible = useAlertsReminder((s) => s.visible);

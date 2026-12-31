@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronRight, CloudLightning, Pause, SlidersHorizontal, Sparkles, Volume2, X } from 'lucide-react';
+import { AlertTriangle, ChevronRight, CloudLightning, Pause, SlidersHorizontal, Sparkles, Thermometer, Volume2, X } from 'lucide-react';
 import { factLine, type ActivityResult } from '@/core/insights/activities.ts';
 import type { WeatherAlert } from '@/core/insights/alerts.ts';
 import type { Analysis } from '@/core/insights/analyze.ts';
@@ -8,10 +8,13 @@ import { pollutantReadings } from '@/core/insights/comfort.ts';
 import { relativeFromNow } from '@/core/weather/time.ts';
 import { TIPS } from '@/content/help.ts';
 import { useHaptics } from '@/hooks/useDevice.ts';
+import { useWeather } from '@/app/WeatherProvider.tsx';
+import { usualFor } from '@/core/weather/usual.ts';
+import { useUsual } from '@/hooks/useWeather.ts';
 import { useSpeaker } from '@/hooks/useSpeech.ts';
 import { useNav } from '@/state/nav.ts';
 import { knownActivities, usePrefs } from '@/state/prefs.ts';
-import { Panel } from '@/ui/Panel.tsx';
+import { Panel, Skeleton } from '@/ui/Panel.tsx';
 import { ACTIVITY_ICON, VERDICT_COLOR, verdictLabel } from './activityUi.ts';
 import styles from './Insights.module.css';
 import { fill, inSentence, joinSentences, num, shortList } from '@/i18n/active.ts';
@@ -65,6 +68,7 @@ export function BriefPanel({ a }: { a: Analysis }) {
       }
     >
       <p className={styles.brief}>{text}</p>
+      <UsualLine a={a} />
       <button type="button" className={styles.followUp} onClick={() => ask(w.planAsk)}>
         <Sparkles aria-hidden="true" />
         {w.planButton}
@@ -73,11 +77,46 @@ export function BriefPanel({ a }: { a: Analysis }) {
   );
 }
 
+/** From here on a day counts as warmer or cooler than usual (°C). */
+const UNUSUAL = 1.5;
+
+/** How today compares with what is usual at this place on this day of the year. */
+function UsualLine({ a }: { a: Analysis }) {
+  const { latitude, longitude, elevation } = a.forecast;
+  const rows = useUsual(latitude, longitude).data;
+  const w = useT().insights;
+  const usual = rows ? usualFor(rows, { latitude, longitude, elevation }, a.clock.dayKey(a.now)) : null;
+  if (!usual) return null;
+  const delta = a.today.tempMax - usual.high;
+  const line = Math.abs(delta) < UNUSUAL ? w.usualSame : fill(delta > 0 ? w.usualWarmer : w.usualCooler, { delta: a.fmt.tempDelta(Math.abs(delta)) });
+  return (
+    <p className={styles.usual}>
+      <Thermometer aria-hidden="true" />
+      <span>
+        {line} <span className={styles.usualBasis}>{fill(w.usualBasis, { high: a.fmt.temp(usual.high) })}</span>
+      </span>
+    </p>
+  );
+}
+
 /* ---------------- Air quality ---------------- */
 
 export function AirPanel({ a }: { a: Analysis }) {
   const aqi = a.aqi;
   const w = useT().insights;
+  const { airPending } = useWeather();
+  if (!aqi && airPending) {
+    return (
+      <Panel title={w.airTitle} help="air">
+        <div className={styles.airWaiting} aria-busy="true">
+          <Skeleton width={150} height={54} radius={14} />
+          <Skeleton height={6} />
+          <Skeleton width="85%" />
+          <Skeleton height={64} radius={14} />
+        </div>
+      </Panel>
+    );
+  }
   if (!aqi) {
     return (
       <Panel title={w.airTitle} help="air">
@@ -154,14 +193,17 @@ function AqiForecastView({ forecast, a }: { forecast: AqiForecast; a: Analysis }
   const width = 100 / bars.length;
   const peak = forecast.peak;
   const cleanest = forecast.cleanest;
+  const midnight = a.tomorrow?.time ?? Infinity;
+  /** "10 AM", or "tomorrow 10 AM": the 24 hours ahead hold the same hour of the day twice. */
+  const at = (time: number) => (time >= midnight ? `${w.activities.daysInSentence.tomorrow} ${a.fmt.hour(time)}` : a.fmt.hour(time));
   const w = useT();
   const summary = [
-    cleanest ? fill(w.insights.cleanest, { from: a.fmt.hour(cleanest.start), to: a.fmt.hour(cleanest.end), value: cleanest.value }) : null,
-    peak ? fill(w.insights.worst, { time: a.fmt.hour(peak.time), value: peak.value, label: inSentence(peak.label) }) : null,
+    cleanest ? fill(w.insights.cleanest, { from: at(cleanest.start), to: a.fmt.hour(cleanest.end), value: cleanest.value }) : null,
+    peak ? fill(w.insights.worst, { time: at(peak.time), value: peak.value, label: inSentence(peak.label) }) : null,
   ].filter(Boolean);
   return (
     <div className={styles.aqiFc} dir="ltr">
-      <p className={styles.aqiFcTitle}>{w.insights.next24}</p>
+      <p className={styles.aqiFcTitle} dir="auto">{w.insights.next24}</p>
       <svg
         className={styles.aqiBars}
         viewBox="0 0 100 40"
@@ -178,24 +220,24 @@ function AqiForecastView({ forecast, a }: { forecast: AqiForecast; a: Analysis }
         {bars
           .filter((_, i) => i % 6 === 0)
           .map((p, i) => (
-            <span key={p.time}>{i === 0 ? w.common.now : a.fmt.hour(p.time)}</span>
+            <span key={p.time} dir="auto">{i === 0 ? w.common.now : a.fmt.hour(p.time)}</span>
           ))}
       </div>
-      {summary.length ? <p className={styles.aqiFcSummary}>{joinSentences(summary)}</p> : null}
+      {summary.length ? <p className={styles.aqiFcSummary} dir="auto">{joinSentences(summary)}</p> : null}
       {forecast.days.length > 1 ? (
         <ul className={styles.aqiDays} aria-label={w.insights.worstEachDay}>
           {forecast.days.map((d, i) => (
             <li key={d.key} className={styles.aqiDay}>
-              <span className={styles.aqiDayName}>{i === 0 ? w.common.today : a.clock.weekdayShort(d.time)}</span>
-              <span className={styles.aqiDayValue} style={{ color: d.peak.color }}>
+              <span className={styles.aqiDayName} dir="auto">{i === 0 ? w.common.today : a.clock.weekdayShort(d.time)}</span>
+              <span className={styles.aqiDayValue} style={{ ['--aqi' as string]: d.peak.color }}>
                 {d.peak.value}
               </span>
-              <span className={styles.aqiDayLabel}>{d.peak.label}</span>
+              <span className={styles.aqiDayLabel} dir="auto">{d.peak.label}</span>
             </li>
           ))}
         </ul>
       ) : null}
-      <p className={styles.footnote}>
+      <p className={styles.footnote} dir="auto">
         {forecast.adjusted ? w.insights.forecastMatched : w.insights.forecastModel}
       </p>
     </div>

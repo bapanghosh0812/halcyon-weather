@@ -8,7 +8,7 @@ import { convert, round, unitLabel } from '@/core/weather/units.ts';
 import { useNav } from '@/state/nav.ts';
 import { Panel } from '@/ui/Panel.tsx';
 import styles from './Instruments.module.css';
-import { fill, inDays, inSentence, num } from '@/i18n/active.ts';
+import { activeLang, fill, inDays, inSentence, num, percent, percentParts } from '@/i18n/active.ts';
 import { useT } from '@/i18n/react.ts';
 
 const polar = (cx: number, cy: number, r: number, deg: number): [number, number] => {
@@ -38,6 +38,9 @@ export function UvTile({ a }: { a: Analysis }) {
 }
 
 /* ---------------- Wind ---------------- */
+
+/** Persian, Urdu and Thai have no short compass letters of their own ("NNE"), so they get the full name. */
+const windFrom = (degrees: number) => (['fa', 'ur', 'th'].includes(activeLang()) ? compassName(degrees) : compassPoint(degrees));
 
 export function WindTile({ a }: { a: Analysis }) {
   const c = a.forecast.current;
@@ -84,7 +87,7 @@ export function WindTile({ a }: { a: Analysis }) {
         </svg>
       </div>
       <p className={styles.note}>
-        {fill(w.windGusts, { direction: compassPoint(c.windDirection), gusts: a.fmt.wind(c.windGusts) })}
+        {fill(w.windGusts, { direction: windFrom(c.windDirection), gusts: a.fmt.wind(c.windGusts) })}
       </p>
       <p className={styles.subtle}>{beaufort(c.windSpeed).label}</p>
     </Panel>
@@ -114,8 +117,7 @@ export function HumidityTile({ a }: { a: Analysis }) {
     <Panel title={w.humidityTitle} help="humidity" ask={w.humidityAsk} span={1}>
       <div className={styles.split}>
         <p className={styles.big}>
-          {Math.round(c.humidity)}
-          <span className={styles.unit}>%</span>
+          {percentParts(c.humidity).map((part) => (part.sign ? <span key={part.text} className={styles.unit}>{part.text}</span> : part.text))}
         </p>
         <div className={styles.meter} aria-hidden="true">
           <span style={{ height: `${Math.min(100, c.humidity)}%` }} />
@@ -239,7 +241,7 @@ export function MoonTile({ a }: { a: Analysis }) {
           <circle cx="32" cy="32" r="26" className={styles.moonDark} />
           <path d={moonPath(a.moon.phase, 26, 32, 32)} className={styles.moonLit} transform={southern ? 'translate(64 0) scale(-1 1)' : undefined} />
         </svg>
-        <p className={styles.mid}>{Math.round(a.moon.illumination * 100)}%</p>
+        <p className={styles.mid}>{percent(a.moon.illumination * 100)}</p>
       </div>
       <p className={styles.label}>{a.moon.name}</p>
       <p className={styles.note}>{days <= 0 ? w.fullTonight : fill(w.fullIn, { when: inDays(days) })}</p>
@@ -254,8 +256,11 @@ export function SunPanel({ a }: { a: Analysis }) {
   const W = 300;
   const H = 96;
   const horizon = 76;
-  const progress = sunset > sunrise ? (a.now - sunrise) / (sunset - sunrise) : 0;
-  const up = progress >= 0 && progress <= 1;
+  // Far north and south the sun may stay up or down for weeks: there is no sunrise to count down to.
+  const allDay = daylight >= 86_100;
+  const allNight = daylight <= 60;
+  const progress = allDay ? 0.5 : sunset > sunrise ? (a.now - sunrise) / (sunset - sunrise) : 0;
+  const up = allDay || (!allNight && progress >= 0 && progress <= 1);
   const clamped = Math.min(1, Math.max(0, progress));
   // Parametric half-ellipse from sunrise (left) to sunset (right).
   const x = 20 + clamped * (W - 40);
@@ -264,13 +269,16 @@ export function SunPanel({ a }: { a: Analysis }) {
   const tomorrowSun = a.tomorrow ? sunEvents(a.tomorrow.time + 12 * 3600, a.forecast.latitude, a.forecast.longitude) : null;
   const w = useT().tiles;
   let golden: string | null = null;
-  if (a.sun.goldenEveningStart && a.now < sunset) {
+  if (allDay || allNight) golden = null;
+  else if (a.sun.goldenEveningStart && a.now < sunset) {
     const vars = { from: a.fmt.time(a.sun.goldenEveningStart), to: a.fmt.time(sunset) };
     golden = a.sun.dusk ? fill(w.goldenEveningBlue, { ...vars, blue: a.fmt.time(a.sun.dusk) }) : fill(w.goldenEvening, vars);
   } else if (tomorrowSun?.sunrise && tomorrowSun.goldenMorningEnd) {
     golden = fill(w.goldenMorning, { from: a.fmt.time(tomorrowSun.sunrise), to: a.fmt.time(tomorrowSun.goldenMorningEnd) });
   }
-  const status = up
+  const status = allDay || allNight
+    ? allDay ? w.sunUpAllDay : w.sunDownAllDay
+    : up
     ? fill(w.sunsetIn, { duration: formatDuration(Math.max(0, sunset - a.now)) })
     : a.now < sunrise
       ? fill(w.sunriseIn, { duration: formatDuration(sunrise - a.now) })
@@ -302,16 +310,16 @@ export function SunPanel({ a }: { a: Analysis }) {
       {/* The arc runs east to west on screen in every language, so its labels keep that order. */}
       <div className={styles.sunFacts} dir="ltr">
         <div>
-          <span className={styles.factLabel}>{w.sunrise}</span>
-          <span className={styles.factValue}>{a.fmt.time(sunrise)}</span>
+          <span className={styles.factLabel} dir="auto">{w.sunrise}</span>
+          <span className={styles.factValue} dir="auto">{allDay || allNight ? '–' : a.fmt.time(sunrise)}</span>
         </div>
         <div className={styles.factCentre}>
-          <span className={styles.factLabel}>{status}</span>
-          <span className={styles.factValue}>{fill(w.ofLight, { duration: formatDuration(daylight) })}</span>
+          <span className={styles.factLabel} dir="auto">{status}</span>
+          <span className={styles.factValue} dir="auto">{fill(w.ofLight, { duration: formatDuration(daylight) })}</span>
         </div>
         <div className={styles.factEnd}>
-          <span className={styles.factLabel}>{w.sunset}</span>
-          <span className={styles.factValue}>{a.fmt.time(sunset)}</span>
+          <span className={styles.factLabel} dir="auto">{w.sunset}</span>
+          <span className={styles.factValue} dir="auto">{allDay || allNight ? '–' : a.fmt.time(sunset)}</span>
         </div>
       </div>
       {golden ? <p className={styles.golden}>{golden}</p> : null}
