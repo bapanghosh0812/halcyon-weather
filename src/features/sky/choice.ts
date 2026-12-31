@@ -142,7 +142,7 @@ const toScreen = (light: number) => (light <= 0.0031308 ? light * 12.92 : 1.055 
 const filterFor = (now: number, wanted: number) => Math.min(1, wanted / now);
 
 /** Light letters need a ground no brighter than this, dark ones no darker, for 4.5 to 1 (their own soft shadow does the rest). */
-const LIGHT_INK_LIMIT = toScreen(0.2);
+const LIGHT_INK_LIMIT = toScreen(0.17);
 const DARK_INK_LIMIT = toScreen(0.42);
 /** The brightest light behind the words in the Night theme: the same photograph, exposed for the evening. */
 const EVENING = toScreen(0.18);
@@ -153,8 +153,8 @@ export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' 
   const [low, number, sentence] = from.map((light, i) => toScreen(light + (to[i]! - light) * mix)) as [number, number, number];
   if (theme === 'day' && low > 0.55) return { ink: 'dark', dim: 1, shade: Math.max(0, (DARK_INK_LIMIT - low) / (1 - low)), band: 1 };
   const dim = theme === 'night' ? filterFor(Math.max(number, sentence), EVENING) : 1;
-  const shade = Math.max(0.56, filterFor(number * dim, LIGHT_INK_LIMIT));
-  return { ink: 'light', dim, shade, band: Math.max(0.56 / shade, filterFor(sentence * dim * shade, LIGHT_INK_LIMIT)) };
+  const shade = Math.max(0.54, filterFor(number * dim, LIGHT_INK_LIMIT));
+  return { ink: 'light', dim, shade, band: Math.max(0.46 / shade, filterFor(sentence * dim * shade, LIGHT_INK_LIMIT)) };
 }
 
 /** The filter's own colour: a little bluer than grey, so shadows on clouds stay the colour of the sky. */

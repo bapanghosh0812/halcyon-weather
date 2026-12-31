@@ -199,7 +199,7 @@ export function SkyBackdrop() {
 
   const body = state?.body ?? null;
   const sun = body?.kind === 'sun' && state ? sunLook(state.sunAltitude, body.strength, state.murk) : null;
-  const band = Math.max(0.5, (state?.reading.band ?? 1) * (body?.kind === 'sun' ? 1 - 0.28 * body.strength : 1));
+  const band = Math.max(0.46, (state?.reading.band ?? 1) * (body?.kind === 'sun' ? 1 - 0.28 * body.strength : 1));
   const place = {
     '--body-x': (body?.x ?? 0.5).toFixed(3),
     '--body-h': (body?.height ?? 0).toFixed(3),
