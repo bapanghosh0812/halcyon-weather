@@ -6,3 +6,5 @@ export declare const WORKER_ROUTES: string[];
 export declare function workerConfig(options?: { d1?: string }): Record<string, unknown>;
 export declare function statusFile(env: Record<string, string | undefined>): { ai: boolean; report: boolean; notify: boolean; vapidPublicKey?: string } | null;
 export declare function writeConfig(): void;
+export declare const PAGES_WORKER: { on: boolean; name: string; zone: string; langs: string[] };
+export declare function pagesWorkerConfig(): { name: string; routes: { pattern: string; zone_name: string }[]; assets: Record<string, string> };

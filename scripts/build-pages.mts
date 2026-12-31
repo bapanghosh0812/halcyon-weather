@@ -3,18 +3,21 @@
 //   node --experimental-strip-types scripts/build-pages.mts [folder]
 //
 // Every page is a plain file, so Cloudflare serves it free of charge, however many visitors or
-// crawlers come. With BAKE_TOWNS=1500 in the build settings, the day's forecast of the 1,500
-// most-visited towns is put into their pages too (for search engines and slow phones); a daily
-// rebuild keeps it fresh, see README. Without it the pages carry no forecast of their own.
-import { mkdirSync, readdirSync } from 'node:fs';
+// crawlers come. In Cloudflare's builder the day's forecast of the 1,500 most-visited towns is put
+// into their pages too (for search engines and slow phones); a daily rebuild keeps it fresh, see
+// README. BAKE_TOWNS changes the number (0: none); elsewhere it is off unless set.
+//
+// The pages of some languages end up in <folder>-pages, for the second Worker (worker-config.mjs).
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { City } from '../shared/cities.ts';
 import { SITE_URL } from '../shared/site.ts';
-import { bakePages, type BakedTown } from './bake.mts';
+import { bakeCandidates, bakePages, type BakedTown } from './bake.mts';
+import { PAGES_WORKER } from './worker-config.mjs';
 import { sitemapFiles } from '../dev/sitemaps.ts';
 import { usualPieces } from '../server/weatherPages/climate.ts';
-import { mapPieces, publishedPages, townLists } from '../server/weatherPages/pages.ts';
+import { mapPieces, publishedPages, townLists, type PublishedPage } from '../server/weatherPages/pages.ts';
 import { MAX_FILES } from '../server/weatherPages/published.ts';
 import { renderFallback } from '../server/weatherPages/render.ts';
 
@@ -41,24 +44,48 @@ async function write(path: string, text: string): Promise<void> {
 }
 
 const pages = publishedPages();
-const towns = Number(process.env.BAKE_TOWNS) || 0;
-const baked: Map<City, BakedTown> = towns ? await bakePages(pages, towns) : new Map();
+const set = process.env.BAKE_TOWNS?.trim();
+const towns = set ? Number(set) || 0 : process.env.WORKERS_CI ? 1500 : 0;
+const wanted = towns ? bakeCandidates(pages, towns) : [];
+// The forecasts are fetched while the pages that need none are written.
+const baking: Promise<Map<City, BakedTown>> = bakePages(pages, wanted);
+const waiting = new Set(wanted);
+const render = (page: PublishedPage, town?: BakedTown) => write(`${page.path.slice(1)}.html`, page.render(site, town?.(page) ?? null));
 
-for (const page of pages) {
-  const town = page.city ? baked.get(page.city) : undefined;
-  await write(`${page.path.slice(1)}.html`, page.render(site, town?.(page) ?? null));
-}
+for (const page of pages) if (!page.city || !waiting.has(page.city)) await render(page);
+const baked = await baking;
+for (const page of pages) if (page.city && waiting.has(page.city)) await render(page, baked.get(page.city));
 await write('404.html', renderFallback(site));
 for (const [name, rows] of townLists()) await write(`towns/${name}.json`, JSON.stringify(rows));
 for (const [name, rows] of mapPieces()) await write(`map/${name}.json`, JSON.stringify(rows));
 for (const [name, rows] of usualPieces()) await write(`usual/${name}.json`, JSON.stringify(rows));
-for (const file of sitemapFiles(site, pages, (page) => (page.city && baked.has(page.city) ? new Date(started).toISOString().slice(0, 10) : null))) await write(file.fileName, file.source);
+const today = new Date(started).toISOString().slice(0, 10);
+for (const file of sitemapFiles(site, pages, (page) => ((page.kind === 'city' || page.kind === 'aqi') && page.city && baked.has(page.city) ? today : null))) await write(file.fileName, file.source);
 await Promise.all(writing);
 
+/** Moves the second Worker's languages out, with the files it needs of its own. */
+const second = `${dist.replace(/[\\/]+$/, '')}-pages`;
+rmSync(second, { recursive: true, force: true });
+if (PAGES_WORKER.on) {
+  mkdirSync(second, { recursive: true });
+  for (const lang of PAGES_WORKER.langs) {
+    const folder = join(dist, lang);
+    if (!existsSync(folder)) continue;
+    cpSync(folder, join(second, lang), { recursive: true });
+    rmSync(folder, { recursive: true, force: true });
+    // /hi/ belongs to its route: the front page is needed there too, to lead on to /hi.
+    if (existsSync(`${folder}.html`)) copyFileSync(`${folder}.html`, join(second, `${lang}.html`));
+  }
+  copyFileSync(join(dist, '404.html'), join(second, '404.html'));
+  // The same security headers as the main Worker's files.
+  copyFileSync('public/_headers', join(second, '_headers'));
+}
+
 const count = (folder: string): number => readdirSync(folder, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(join(folder, e.name)) : 1), 0);
-const files = count(dist);
-console.log(`[pages] ${pages.length} pages, ${baked.size} towns with today's forecast, ${files} files in all, ${Math.round(bytes / 1e6)} MB, ${Math.round((Date.now() - started) / 1000)} s`);
-if (files > MAX_FILES) {
-  console.error(`[pages] ${files} files are more than Cloudflare's Free plan takes (${MAX_FILES}); lower CITY_PAGES in server/weatherPages/published.ts.`);
+const parts = PAGES_WORKER.on ? [dist, second] : [dist];
+const files = parts.map(count);
+console.log(`[pages] ${pages.length} pages, ${baked.size} towns with today's forecast, ${files.join(' + ')} files (${parts.join(', ')}), ${Math.round(bytes / 1e6)} MB, ${Math.round((Date.now() - started) / 1000)} s`);
+if (files.some((n) => n > MAX_FILES)) {
+  console.error(`[pages] More than ${MAX_FILES} files in one Worker is more than Cloudflare's Free plan takes; lower CITY_PAGES in server/weatherPages/published.ts or move a language in scripts/worker-config.mjs.`);
   process.exit(1);
 }

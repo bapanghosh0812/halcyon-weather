@@ -1,3 +1,4 @@
+import { PAGES_WORKER } from '../../scripts/worker-config.mjs';
 import { FOUND_PATHS, readPath } from './found.ts';
 import { climateDict } from './i18n/climate/index.ts';
 import { townSentences } from './compare.ts';
@@ -414,7 +415,10 @@ describe('the published pages', { timeout: 60_000 }, () => {
     expect(of('city').length).toBe(CITY_PAGES);
     expect(of('aqi').length).toBe(AIR_PAGES);
     // 128 town lists, about 100 sitemaps and 300 files of the app's own.
-    expect(pages.length + 550).toBeLessThan(MAX_FILES);
+    // 128 town lists, the map and usual-weather pieces, sitemaps and the app's own files.
+    const second = pages.filter((p) => p.kind !== 'landing' && PAGES_WORKER.langs.includes(p.lang)).length;
+    expect(second + 100).toBeLessThan(MAX_FILES);
+    expect(pages.length - second + 1200).toBeLessThan(MAX_FILES);
     expect(pages.every((p) => /^\/[a-z0-9/-]+$/.test(p.path))).toBe(true);
   });
 
