@@ -199,6 +199,7 @@ export function SkyBackdrop() {
 
   const body = state?.body ?? null;
   const sun = body?.kind === 'sun' && state ? sunLook(state.sunAltitude, body.strength, state.murk) : null;
+  const band = Math.max(0.5, (state?.reading.band ?? 1) * (body?.kind === 'sun' ? 1 - 0.28 * body.strength : 1));
   const place = {
     '--body-x': (body?.x ?? 0.5).toFixed(3),
     '--body-h': (body?.height ?? 0).toFixed(3),
@@ -207,7 +208,7 @@ export function SkyBackdrop() {
     '--dim': filterColour(state?.reading.dim ?? 1),
     '--veil': (ink === 'dark' ? (state?.reading.shade ?? 0) : 0).toFixed(3),
     '--shade': filterColour(ink === 'light' ? (state?.reading.shade ?? 1) : 1),
-    '--band': filterColour(body?.kind === 'sun' ? 1 - 0.3 * body.strength : 1),
+    '--band': filterColour(band),
     ...(colours ? { '--scene-top': colours[0], '--scene-mid': colours[1], '--scene-low': colours[2] } : {}),
     ...(sun ? { '--sun-colour': sun.colour, '--sun-burst': sun.burst.toFixed(2), '--sun-glow': sun.glow.toFixed(2), '--sun-size': sun.size.toFixed(2) } : {}),
   } as CSSProperties;
@@ -221,7 +222,7 @@ export function SkyBackdrop() {
         <div className={styles.shade} hidden={!state || (ink === 'light' && state.reading.shade > 0.99)} />
         <div className={styles.sun} data-sun="" />
         <div className={styles.moonlight} />
-        <div className={styles.band} hidden={ink !== 'light' || body?.kind !== 'sun'} />
+        <div className={styles.band} hidden={ink !== 'light' || band > 0.99} />
       </div>
       <canvas ref={frontRef} className={styles.front} data-shown={onSky} />
       <div className={styles.scrim} />

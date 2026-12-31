@@ -60,10 +60,11 @@ export function sunLook(altitude: number, strength: number, murk: number): SunLo
   const low = 1 - Math.min(1, Math.max(0, altitude / 16));
   // Thick air takes the hardness out of the light: a low sun has no rays.
   const hard = Math.min(1, Math.max(0, (altitude - 8) / 20));
-  const colour = low < 0.5 ? mix('#fffdf9', '#ffe2ae', low * 2) : mix('#ffe2ae', '#ffae66', low * 2 - 1);
+  const veiled = Math.max(low, murk * 0.7);
+  const colour = veiled < 0.5 ? mix('#fffdf9', '#ffe2ae', veiled * 2) : mix('#ffe2ae', '#ffae66', veiled * 2 - 1);
   return {
     colour,
-    burst: Math.max(0, strength ** 2 * (0.05 + 0.8 * hard) * (1 - murk * 0.95)),
+    burst: Math.max(0, strength ** 2 * (0.05 + 0.8 * hard) * Math.max(0, 1 - murk * 2)),
     glow: (0.72 + 0.28 * low) * strength * (1 - murk * 0.45),
     size: 1 + low * 0.3 + murk * 0.15,
   };

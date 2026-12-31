@@ -186,39 +186,39 @@ TALL_WIDTHS, WIDE_WIDTHS = (720, 1080, 1320), (1600, 2560, 3840)
 #   mid: how bright its middle tone becomes, 0 to 1; sat: colour; con: contrast; wb: red, green, blue
 #   night: moonlit by day-for-night grading; calm: only the light of the photo, without stars or noise
 PLATES = {
-    'clear-dawn': ('qwantani_dawn', (184, 7, 46), (165, 16, 84), dict(mid=0.47, sat=1.45, con=1.25, wb=(1.0, 0.97, 1.08))),
-    'clear-rise': ('qwantani_sunrise', (184, 7, 46), (160, 16, 84), dict(mid=0.52, sat=1.4, con=1.2, wb=(1.02, 0.98, 1.02))),
+    'clear-dawn': ('qwantani_dawn', (184, 0, 46), (165, 16, 84), dict(mid=0.47, sat=1.45, con=1.25, wb=(1.0, 0.97, 1.08))),
+    'clear-rise': ('qwantani_sunrise', (184, 0, 46), (160, 16, 84), dict(mid=0.52, sat=1.4, con=1.2, wb=(1.02, 0.98, 1.02))),
     'clear-morning': ('syferfontein_18d_clear', (176, 20, 46), (160, 24, 84), dict(mid=0.58, sat=1.08, con=1.1, wb=(1.0, 1.01, 1.0))),
     'clear-noon': ('rustig_koppie', (160, 20, 46), (145, 24, 84), dict(mid=0.55, sat=1.0, con=1.1, wb=(1.0, 1.06, 0.97))),
     'clear-afternoon': ('autumn_field', (176, 20, 46), (150, 24, 84), dict(mid=0.58, sat=1.1, con=1.1)),
-    'clear-gold': ('lonely_road_afternoon', (184, 9, 46), (160, 17, 84), dict(mid=0.55, sat=1.1, con=1.15, wb=(1.07, 0.97, 0.98))),
-    'clear-set': ('syferfontein_0d_clear', (184, 7, 46), (160, 16, 84), dict(mid=0.50, sat=1.1, con=1.15, wb=(1.05, 0.98, 0.97))),
-    'clear-dusk': ('qwantani_dusk_2', (190, 6, 46), (180, 15, 84), dict(mid=0.42, sat=1.35, con=1.25)),
+    'clear-gold': ('lonely_road_afternoon', (184, 4, 46), (160, 17, 84), dict(mid=0.55, sat=1.1, con=1.15, wb=(1.07, 0.97, 0.98))),
+    'clear-set': ('syferfontein_0d_clear', (184, 0, 46), (160, 16, 84), dict(mid=0.50, sat=1.1, con=1.15, wb=(1.05, 0.98, 0.97))),
+    'clear-dusk': ('qwantani_dusk_2', (190, 0, 46), (180, 15, 84), dict(mid=0.42, sat=1.35, con=1.25)),
     'clear-night': ('qwantani_moonrise', (120, 18, 46), (120, 20, 84), dict(mid=0.17, sat=0.9, con=1.0, calm=True, night=True)),
-    'few-dawn': ('rocky_ridge', (180, 10, 46), (150, 18, 84), dict(mid=0.50, sat=1.2, con=1.25)),
+    'few-dawn': ('rocky_ridge', (180, 5, 46), (150, 18, 84), dict(mid=0.50, sat=1.2, con=1.25)),
     'few-morning': ('kloofendal_38d_partly_cloudy', (165, 20, 46), (110, 24, 84), dict(mid=0.57, sat=1.15, con=1.2)),
     'few-noon': ('kloofendal_48d_partly_cloudy', (132, 14, 46), (130, 24, 84), dict(mid=0.52, sat=0.95, con=1.05, wb=(0.96, 1.06, 0.97))),
     'few-afternoon': ('sunflowers', (125, 20, 46), (130, 24, 84), dict(mid=0.52, sat=1.2, con=1.15, wb=(1.0, 0.97, 1.08))),
     'few-gold': ('kloppenheim_06', (184, 15, 46), (175, 21, 84), dict(mid=0.50, sat=1.1, con=1.1)),
-    'few-dusk': ('qwantani_dusk_1', (190, 9, 46), (180, 16, 84), dict(mid=0.42, sat=1.5, con=1.25, wb=(1.02, 0.98, 1.06))),
+    'few-dusk': ('qwantani_dusk_1', (190, -1, 46), (180, 16, 84), dict(mid=0.42, sat=1.5, con=1.25, wb=(1.02, 0.98, 1.06))),
     'few-night': ('kloofendal_48d_partly_cloudy', (132, 14, 46), (130, 24, 84), dict(mid=0.18, sat=0.35, con=1.0, night=True)),
     'broken-dawn': ('citrus_orchard_road', (290, 18, 46), (290, 23, 84), dict(mid=0.48, sat=1.15, con=1.3, wb=(1.05, 0.98, 1.0))),
     'broken-day': ('table_mountain_1', (120, 20, 46), (110, 24, 84), dict(mid=0.60, sat=1.0, con=1.25, wb=(0.97, 1.0, 1.05))),
     'broken-late': ('farm_field', (330, 18, 46), (330, 24, 84), dict(mid=0.55, sat=1.05, con=1.2)),
     'broken-gold': ('citrus_orchard', (100, 17, 46), (100, 23, 84), dict(mid=0.50, sat=1.15, con=1.3, wb=(1.12, 0.98, 0.95))),
-    'broken-dusk': ('belfast_sunset', (190, 9, 46), (170, 17, 84), dict(mid=0.40, sat=1.25, con=1.3, wb=(1.03, 0.98, 1.02))),
+    'broken-dusk': ('belfast_sunset', (190, 3, 46), (170, 17, 84), dict(mid=0.40, sat=1.25, con=1.3, wb=(1.03, 0.98, 1.02))),
     'broken-night': ('kloppenheim_07', (170, 26, 46), (180, 27, 84), dict(mid=0.17, sat=0.5, con=1.5, night=True)),
     'overcast-day': ('mud_road', (200, 20, 46), (200, 24, 84), dict(mid=0.70, sat=1.0, con=1.4)),
-    'overcast-low': ('kloppenheim_01', (188, 8, 46), (150, 17, 84), dict(mid=0.46, sat=1.25, con=1.35)),
+    'overcast-low': ('kloppenheim_01', (188, 2, 46), (150, 17, 84), dict(mid=0.46, sat=1.25, con=1.35)),
     'overcast-night': ('mud_road', (200, 20, 46), (200, 24, 84), dict(mid=0.16, sat=0.5, con=1.8, night=True)),
     'rain-day': ('mud_road', (62, 14, 46), (80, 24, 84), dict(mid=0.44, sat=1.1, con=1.8, wb=(0.95, 1.0, 1.06))),
     'storm-day': ('overcast_soil', (275, 9, 46), (270, 22, 84), dict(mid=0.32, sat=0.9, con=1.6, wb=(0.93, 0.99, 1.09))),
     'storm-night': ('overcast_soil', (275, 9, 46), (270, 22, 84), dict(mid=0.14, sat=0.5, con=1.7, night=True)),
     'fog-day': ('kloofendal_misty_morning', (200, 14, 46), (200, 16, 84), dict(mid=0.76, sat=0.9, con=1.4)),
-    'fog-low': ('kloofendal_28d_misty', (120, 16, 46), (110, 18, 84), dict(mid=0.56, sat=1.0, con=1.15)),
+    'fog-low': ('kloofendal_28d_misty', (120, 15, 46), (110, 18, 84), dict(mid=0.72, sat=1.0, con=1.15)),
     'fog-night': ('kloofendal_misty_morning', (200, 14, 46), (200, 16, 84), dict(mid=0.19, sat=0.5, con=1.8, night=True)),
-    'haze-day': ('qwantani_late_afternoon', (170, 14, 46), (160, 19, 84), dict(mid=0.62, sat=0.75, con=1.0, wb=(1.07, 1.0, 0.88))),
-    'haze-low': ('kloofendal_28d_misty', (125, 14, 46), (115, 16, 84), dict(mid=0.50, sat=1.0, con=1.1, wb=(1.16, 0.98, 0.76))),
+    'haze-day': ('qwantani_late_afternoon', (170, 13, 46), (160, 19, 84), dict(mid=0.74, sat=0.75, con=1.0, wb=(1.07, 1.0, 0.88))),
+    'haze-low': ('kloofendal_28d_misty', (125, 13, 46), (115, 16, 84), dict(mid=0.58, sat=1.0, con=1.1, wb=(1.16, 0.98, 0.76))),
     'snow-day': ('snow_field_2', (300, 20, 46), (325, 24, 84), dict(mid=0.73, sat=0.7, con=1.5, wb=(0.98, 1.0, 1.03))),
     'snow-low': ('snow_field', (150, 18, 46), (150, 24, 84), dict(mid=0.52, sat=1.05, con=1.3, wb=(1.0, 0.98, 1.06))),
     'snow-night': ('snow_field_2', (300, 20, 46), (325, 24, 84), dict(mid=0.20, sat=0.5, con=1.8, night=True)),
@@ -401,8 +401,8 @@ def preview():
 
 
 CAPS = {720: 70, 1080: 120, 1320: 165, 1600: 130, 2560: 240, 3840: 390}  # KB
-# Where the big words of Today stand, as shares of the plate (left, top, right, bottom).
-WORDS = {'t': (0.03, 0.02, 0.80, 0.42), 'w': (0.06, 0.03, 0.52, 0.55)}
+# Where the big words of Today stand, as shares of the plate (left, top, right, bottom): place and number, then the sentence.
+WORDS = {'t': ((0.03, 0.02, 0.62, 0.27), (0.03, 0.26, 0.82, 0.41)), 'w': ((0.06, 0.02, 0.46, 0.27), (0.06, 0.22, 0.48, 0.42))}
 
 
 def encode(picture, path, cap):
@@ -510,10 +510,9 @@ def write_manifest():
             picture = np.asarray(Image.open(f"{OUT}/{name}.{plate['hash']}.{letter}{width}.webp").convert('RGB')).astype(np.float32) / 255
             small = cv2.resize(picture, (180, round(180 * picture.shape[0] / picture.shape[1])), interpolation=cv2.INTER_AREA)
             light = luminance(to_linear(small.astype(np.float64)))
-            x0, y0, x1, y1 = WORDS[letter]
             h, w = light.shape
-            part = light[int(y0 * h) : int(y1 * h), int(x0 * w) : int(x1 * w)]
-            facts[letter] = [round(float(np.percentile(part, q)), 3) for q in (2, 98)]
+            zones = [light[int(y0 * h) : int(y1 * h), int(x0 * w) : int(x1 * w)] for x0, y0, x1, y1 in WORDS[letter]]
+            facts[letter] = [round(float(min(np.percentile(z, 2) for z in zones)), 3)] + [round(float(np.percentile(z, 98)), 3) for z in zones]
             if letter == 't':
                 for at in (0.04, 0.42, 0.7):
                     r, g, b = (small[int((at - 0.03) * h) : int((at + 0.03) * h)].mean((0, 1)) * 255).round().astype(int)
@@ -521,7 +520,7 @@ def write_manifest():
         lines.append(f"  '{name}': {{ hash: '{plate['hash']}', tall: {facts['t']}, wide: {facts['w']}, widest: {plate['w']}, tone: [{', '.join(tone)}] }},")
     with open(MANIFEST, 'w', encoding='utf8', newline='\n') as out:
         out.write('// Written by scripts/build-sky.py. Do not edit by hand.\n\n')
-        out.write('/**\n * Each photograph of the sky: the darkest and brightest light behind the words of Today (0 to 1) on phones and on\n * computers, its largest wide size, and its colours at the top, in the middle and at the horizon.\n */\n')
+        out.write('/**\n * Each photograph of the sky: the darkest light behind the words of Today (0 to 1), the brightest behind the number and\n * behind the sentence below it, on phones and on computers; its largest wide size, and its colours at the top, in the middle and at the horizon.\n */\n')
         out.write('export const PLATES = {\n' + '\n'.join(lines) + '\n} as const;\n\nexport type PlateId = keyof typeof PLATES;\n')
     print('manifest', len(lines), 'plates')
 

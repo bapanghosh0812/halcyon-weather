@@ -134,6 +134,8 @@ export interface Reading {
   ink: 'light' | 'dark';
   dim: number;
   shade: number;
+  /** One more for the sentence under the big number, which runs on below the sun. */
+  band: number;
 }
 
 const toScreen = (light: number) => (light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055);
@@ -146,13 +148,13 @@ const DARK_INK_LIMIT = toScreen(0.42);
 const EVENING = toScreen(0.18);
 
 export function readingFor({ a, b, mix }: PlateMix, wide: boolean, theme: 'day' | 'night'): Reading {
-  const [lowA, highA] = wide ? PLATES[a].wide : PLATES[a].tall;
-  const [lowB, highB] = wide ? PLATES[b].wide : PLATES[b].tall;
-  const low = toScreen(lowA + (lowB - lowA) * mix);
-  const high = toScreen(highA + (highB - highA) * mix);
-  if (theme === 'day' && low > 0.55) return { ink: 'dark', dim: 1, shade: Math.max(0, (DARK_INK_LIMIT - low) / (1 - low)) };
-  const dim = theme === 'night' ? filterFor(high, EVENING) : 1;
-  return { ink: 'light', dim, shade: Math.max(0.56, filterFor(high * dim, LIGHT_INK_LIMIT)) };
+  const from = wide ? PLATES[a].wide : PLATES[a].tall;
+  const to = wide ? PLATES[b].wide : PLATES[b].tall;
+  const [low, number, sentence] = from.map((light, i) => toScreen(light + (to[i]! - light) * mix)) as [number, number, number];
+  if (theme === 'day' && low > 0.55) return { ink: 'dark', dim: 1, shade: Math.max(0, (DARK_INK_LIMIT - low) / (1 - low)), band: 1 };
+  const dim = theme === 'night' ? filterFor(Math.max(number, sentence), EVENING) : 1;
+  const shade = Math.max(0.56, filterFor(number * dim, LIGHT_INK_LIMIT));
+  return { ink: 'light', dim, shade, band: Math.max(0.56 / shade, filterFor(sentence * dim * shade, LIGHT_INK_LIMIT)) };
 }
 
 /** The filter's own colour: a little bluer than grey, so shadows on clouds stay the colour of the sky. */
