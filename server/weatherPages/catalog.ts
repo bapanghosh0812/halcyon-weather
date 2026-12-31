@@ -1,6 +1,7 @@
 import { CITIES, COUNTRIES, REGIONS, type City } from '../../shared/cities.ts';
 import { CITY_NAMES, REGION_NAMES } from '../../shared/city-names-data.js';
 import { LANGS, LANG_INFO, type Lang, type PageLang } from '../../shared/langs.ts';
+import { isFound } from './found.ts';
 import { demand, isPublished } from './published.ts';
 
 /**
@@ -30,8 +31,9 @@ export const mostVisited = (lang: Lang, count: number): City[] =>
 /** The smallest state page worth having: fewer towns are listed on the country's page. */
 const REGION_MIN = 4;
 /** Whether a country's or a state's page exists in a language. */
-export const countryPublished = (country: CountryEntry, lang: Lang): boolean => country.cities.some((c) => hasLang(c, lang));
+export const countryPublished = (country: CountryEntry, lang: Lang): boolean => isFound('country', country.code, lang) || country.cities.some((c) => hasLang(c, lang));
 export function regionPublished(index: number, lang: Lang): boolean {
+  if (isFound('region', index, lang)) return true;
   let count = 0;
   for (const c of citiesInRegion(index)) if (hasLang(c, lang) && ++count >= REGION_MIN) return true;
   return false;
@@ -139,6 +141,25 @@ export const indexPath = (lang: Lang) => `${prefix(lang)}/weather`;
 export const cityPath = (city: City, lang: Lang) => `${prefix(lang)}/weather/${city.slug}`;
 export const countryPath = (country: { slug: string }, lang: Lang) => `${prefix(lang)}/weather/country/${country.slug}`;
 export const regionPath = (country: { slug: string }, index: number, lang: Lang) => `${countryPath(country, lang)}/${regionSlug(index)}`;
+
+/**
+ * Where to send a reader for a town: its page in their language, else in
+ * English, else whichever it has. For hub pages in a language few of their
+ * towns are published in; null when the town has no page at all.
+ */
+export function cityHref(city: City, lang: Lang): string | null {
+  if (hasLang(city, lang)) return cityPath(city, lang);
+  const other = hasLang(city, 'en') ? 'en' : langsOf(city)[0];
+  return other ? cityPath(city, other) : null;
+}
+
+/** A hub page's towns: those with a page in its language; where there are hardly any, the biggest with a page at all. */
+export function hubCities(cities: City[], lang: Lang, least: number): City[] {
+  const own = cities.filter((c) => hasLang(c, lang));
+  if (own.length >= least) return own;
+  const others = cities.filter((c) => !hasLang(c, lang) && cityHref(c, lang)).slice(0, least - own.length);
+  return [...own, ...others].sort((a, b) => b.population - a.population);
+}
 
 /* ---------------- Nearby places ---------------- */
 

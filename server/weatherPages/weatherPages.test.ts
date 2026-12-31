@@ -1,3 +1,4 @@
+import { FOUND_PATHS, readPath } from './found.ts';
 import { climateDict } from './i18n/climate/index.ts';
 import { townSentences } from './compare.ts';
 import { describe, expect, it } from 'vitest';
@@ -355,7 +356,7 @@ describe('heat, cold and rain pages', () => {
   const india = countryBySlug('india')!;
 
   it('exist in the country’s languages, with each place’s usual peak in the page', () => {
-    const langs = watchLangs(india);
+    const langs = watchLangs(india, 'heat');
     expect(langs).toEqual(expect.arrayContaining(['en', 'hi']));
     for (const lang of langs)
       for (const kind of ['heat', 'cold', 'rain'] as const) {
@@ -529,5 +530,17 @@ describe('sentences about one town', () => {
   it('say something in every language, without a leftover placeholder', () => {
     const city = citiesBySlug('delhi')!;
     for (const lang of LANGS) expect(townSentences({ city, name: cityName(city, lang), lang, d: climateDict(lang), fmt: pageFormat(lang, 'IN', 'UTC'), climate: climateOf(city)! }).join(' '), lang).toMatch(/^(?!.*[{}]).{40,}/);
+  });
+});
+
+describe('the pages people found in Google', { timeout: 60_000 }, () => {
+  it('name only real places, hubs and watches', () => {
+    expect([...FOUND_PATHS.keys()].filter((path) => readPath(path) === 'unknown')).toEqual([]);
+  });
+
+  it('are all published, whatever their rank or language', () => {
+    const paths = new Set(publishedPages().map((p) => p.path));
+    expect([...FOUND_PATHS.keys()].filter((path) => path !== '/' && !paths.has(path))).toEqual([]);
+    expect(paths.has('/fa/aqi/changchun')).toBe(true);
   });
 });

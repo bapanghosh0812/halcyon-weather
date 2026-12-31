@@ -2,13 +2,14 @@ import { LANG_INFO, LANGS, type Lang } from '../../shared/langs.ts';
 import {
   CITIES,
   allCountries,
+  cityHref,
   cityName,
-  cityPath,
   citiesInRegion,
   countryName,
   countryPath,
   countryPublished,
   hasLang,
+  hubCities,
   indexPath,
   mostVisited,
   nearbyRegions,
@@ -36,11 +37,13 @@ import { appHome, frontPath, shell, type Alternate } from './shell.ts';
 /** Cities shown per state on a country's page; the state's own page lists them all. */
 const PER_REGION = 12;
 const POPULAR = 60;
+/** A hub with fewer towns in its own language lists the biggest of the others too. */
+const HUB_TOWNS = 10;
 
 const numbers = (lang: Lang) => new Intl.NumberFormat(`${LANG_INFO[lang].tag}-u-nu-latn`);
 const collator = (lang: Lang) => new Intl.Collator(LANG_INFO[lang].tag);
 
-const cityLinks = (cities: City[], lang: Lang) => `<ul class="links">${cities.map((c) => `<li><a href="${esc(cityPath(c, lang))}">${esc(cityName(c, lang))}</a></li>`).join('')}</ul>`;
+const cityLinks = (cities: City[], lang: Lang) => `<ul class="links">${cities.map((c) => `<li><a href="${esc(cityHref(c, lang) as string)}">${esc(cityName(c, lang))}</a></li>`).join('')}</ul>`;
 
 /** Towns in a hub page's table of usual weather. */
 const CLIMATE_ROWS = 15;
@@ -56,7 +59,7 @@ function climateTable(cities: City[], lang: Lang, region: string): string {
       const fmt = pageFormat(lang, city.countryCode, 'UTC');
       const { hottest, coldest, wettest } = climate!;
       const cell = (month: number, value: string) => `<td>${esc(monthName(lang, month))} <span class="muted">${esc(value)}</span></td>`;
-      return `<tr><th scope="row"><a href="${esc(cityPath(city, lang))}">${esc(cityName(city, lang))}</a></th>${cell(hottest.index, fmt.temp(hottest.high))}${cell(coldest.index, fmt.temp(coldest.low))}${cell(wettest.index, fmt.rain(wettest.rain))}</tr>`;
+      return `<tr><th scope="row"><a href="${esc(cityHref(city, lang) as string)}">${esc(cityName(city, lang))}</a></th>${cell(hottest.index, fmt.temp(hottest.high))}${cell(coldest.index, fmt.temp(coldest.low))}${cell(wettest.index, fmt.rain(wettest.rain))}</tr>`;
     });
   if (rows.length < 3) return '';
   return `<section aria-labelledby="climate"><h2 id="climate">${esc(fill(d.regionHeading, { region }))}</h2><div class="table" tabindex="0" role="region" aria-labelledby="climate"><table><thead><tr><th scope="col">${esc(dictFor(lang).thPlace)}</th><th scope="col">${esc(d.hottest)}</th><th scope="col">${esc(d.coldest)}</th><th scope="col">${esc(d.wettest)}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="source">${esc(d.source)}</p></section>`;
@@ -84,8 +87,8 @@ export function renderIndex(lang: Lang, site: string): string {
   const cities = CITIES.filter((c) => hasLang(c, lang));
   const sort = collator(lang);
   const countries = allCountries()
-    .map((entry) => ({ entry, name: countryName(entry.code, lang), count: entry.cities.reduce((n, c) => n + (hasLang(c, lang) ? 1 : 0), 0) }))
-    .filter((x) => x.count > 0)
+    .filter((entry) => countryPublished(entry, lang))
+    .map((entry) => ({ entry, name: countryName(entry.code, lang), count: hubCities(entry.cities, lang, HUB_TOWNS).length }))
     .sort((a, b) => sort.compare(a.name, b.name));
   const n = numbers(lang).format(cities.length);
   const path = indexPath(lang);
@@ -106,7 +109,8 @@ ${crumbsHtml(crumbs, t.byCity, lang)}
 
 export function renderCountry(lang: Lang, country: CountryEntry, site: string): string | null {
   const t = dictFor(lang);
-  const cities = country.cities.filter((c) => hasLang(c, lang));
+  if (!countryPublished(country, lang)) return null;
+  const cities = hubCities(country.cities, lang, HUB_TOWNS);
   if (!cities.length) return null;
   const label = countryName(country.code, lang);
   const sort = collator(lang);
@@ -149,8 +153,8 @@ export function renderRegion(lang: Lang, country: CountryEntry, index: number, s
   const t = dictFor(lang);
   const all = citiesInRegion(index);
   const sort = collator(lang);
-  const cities = all
-    .filter((c) => hasLang(c, lang))
+  const towns = hubCities(all, lang, HUB_TOWNS);
+  const cities = towns
     .map((c) => ({ c, name: cityName(c, lang) }))
     .sort((a, b) => sort.compare(a.name, b.name));
   if (!regionPublished(index, lang)) return null;
@@ -171,8 +175,8 @@ export function renderRegion(lang: Lang, country: CountryEntry, index: number, s
 ${crumbsHtml(crumbs, label, lang)}
 <h1>${esc(fill(t.regionH1, { region: label }))}</h1>
 <p class="sub">${esc(description)}</p>
-<ul class="links">${cities.map(({ c, name }) => `<li><a href="${esc(cityPath(c, lang))}">${esc(name)}</a></li>`).join('')}</ul>
-${climateTable(all.filter((c) => hasLang(c, lang)), lang, label)}
+<ul class="links">${cities.map(({ c, name }) => `<li><a href="${esc(cityHref(c, lang) as string)}">${esc(name)}</a></li>`).join('')}</ul>
+${climateTable(towns, lang, label)}
 ${airLinks.length ? `<section aria-labelledby="region-air"><h2 id="region-air">${esc(fill(t.airTitle, { city: label }))}</h2><ul class="links">${airLinks.map((c) => `<li><a href="${esc(aqiPath(c, lang))}">${esc(cityName(c, lang))}</a></li>`).join('')}</ul></section>` : ''}
 ${near.length ? `<section aria-labelledby="nearby"><h2 id="nearby">${esc(t.nearbyRegions)}</h2><ul class="links">${near.map((i) => `<li><a href="${esc(regionPath(country, i, lang))}">${esc(regionName(i, lang))}</a></li>`).join('')}</ul></section>` : ''}`;
   const alternates = LANGS.filter((l) => regionPublished(index, l)).map((l) => ({ lang: l, path: regionPath(country, index, l) }));

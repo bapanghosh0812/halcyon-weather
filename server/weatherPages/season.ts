@@ -1,9 +1,10 @@
 import { LANG_INFO, LANGS, type Lang } from '../../shared/langs.ts';
-import { cityName, cityPath, countryName, countryPath, hasLang, indexPath, type City, type CountryEntry } from './catalog.ts';
+import { cityHref, cityName, countryName, countryPath, hubCities, indexPath, type City, type CountryEntry } from './catalog.ts';
 import { climateOf } from './climate.ts';
 import { monthName } from './climateSections.ts';
 import { pageFormat } from './format.ts';
 import { climateDict } from './i18n/climate/index.ts';
+import { isFound } from './found.ts';
 import { dictFor, escapeHtml as esc, fill } from './i18n/index.ts';
 import type { LiveWatch } from './live.ts';
 import { frontPath, shell } from './shell.ts';
@@ -15,6 +16,7 @@ import { frontPath, shell } from './shell.ts';
  * lists each place's usual peak and links to the places.
  */
 
+type FoundWatch = 'heatwave' | 'cold-wave' | 'rain';
 export type WatchKind = 'heat' | 'cold' | 'rain';
 export const WATCH_SLUGS: Record<WatchKind, string> = { heat: 'heatwave', cold: 'cold-wave', rain: 'rain' };
 export const watchKindBySlug = (slug: string): WatchKind | undefined => (Object.keys(WATCH_SLUGS) as WatchKind[]).find((k) => WATCH_SLUGS[k] === slug);
@@ -37,10 +39,14 @@ export const watchPath = (kind: WatchKind, country: { slug: string }, lang: Lang
 export const hasWatch = (country: CountryEntry): boolean => country.cities.filter((c) => c.population >= 100_000).length >= MIN_BIG_TOWNS;
 
 const fetchedCities = (country: CountryEntry): City[] => country.cities.slice(0, FETCHED);
-const shownCities = (country: CountryEntry, lang: Lang): City[] => fetchedCities(country).filter((c) => hasLang(c, lang)).slice(0, SHOWN);
+const shownCities = (country: CountryEntry, lang: Lang): City[] => hubCities(fetchedCities(country), lang, MIN_SHOWN).slice(0, SHOWN);
+const ownCount = (country: CountryEntry, lang: Lang) => fetchedCities(country).filter((c) => cityHref(c, lang)?.startsWith(lang === 'en' ? '/weather/' : `/${lang}/`)).length;
 
-/** The languages a country's watch pages exist in, English first. */
-export const watchLangs = (country: CountryEntry): Lang[] => (hasWatch(country) ? LANGS.filter((lang) => shownCities(country, lang).length >= MIN_SHOWN) : []);
+/** The languages a country's watch page of one kind exists in, English first. */
+export const watchLangs = (country: CountryEntry, kind: WatchKind): Lang[] => {
+  const ranked = hasWatch(country);
+  return LANGS.filter((lang) => isFound(WATCH_SLUGS[kind] as FoundWatch, country.code, lang) || (ranked && ownCount(country, lang) >= MIN_SHOWN));
+};
 
 /** Tropical and subtropical countries get the thresholds India's weather service uses; cooler ones lower and higher bars. */
 function warmCountry(country: CountryEntry): boolean {
@@ -64,7 +70,7 @@ function heading(kind: WatchKind, country: CountryEntry, lang: Lang, at: number)
 
 /** The page, or null when the country has no watch pages in this language. */
 export function renderWatch(kind: WatchKind, country: CountryEntry, lang: Lang, site: string, now = Date.now()): string | null {
-  const langs = watchLangs(country);
+  const langs = watchLangs(country, kind);
   if (!langs.includes(lang)) return null;
   const t = dictFor(lang);
   const d = climateDict(lang);
@@ -81,7 +87,7 @@ export function renderWatch(kind: WatchKind, country: CountryEntry, lang: Lang, 
     [label, countryPath(country, lang)],
   ];
   const others = (Object.keys(WATCH_SLUGS) as WatchKind[])
-    .filter((k) => k !== kind)
+    .filter((k) => k !== kind && watchLangs(country, k).includes(lang))
     .map((k) => `<li><a href="${esc(watchPath(k, country, lang))}">${esc(heading(k, country, lang, now))}</a></li>`)
     .join('');
   const place: LiveWatch = {
@@ -90,7 +96,7 @@ export function renderWatch(kind: WatchKind, country: CountryEntry, lang: Lang, 
     name: label,
     cc: country.code,
     limit: thresholds(country)[kind],
-    towns: cities.map((c) => ({ name: cityName(c, lang), path: cityPath(c, lang), lat: c.latitude, lon: c.longitude })),
+    towns: cities.map((c) => ({ name: cityName(c, lang), path: cityHref(c, lang) as string, lat: c.latitude, lon: c.longitude })),
   };
 
   // Each place's usual extreme: the same every day, so it is part of the page itself.
@@ -106,7 +112,7 @@ export function renderWatch(kind: WatchKind, country: CountryEntry, lang: Lang, 
   const shown = (value: number) => (kind === 'rain' ? fmt.rain(value) : fmt.tempWithUnit(kind === 'cold' ? -value : value));
   const usualTable = usual.length
     ? `<section aria-labelledby="usual"><h2 id="usual">${esc(fill(d.regionHeading, { region: label }))}</h2><div class="table" tabindex="0" role="region" aria-labelledby="usual"><table><thead><tr><th scope="col">${esc(t.thPlace)}</th><th scope="col">${esc(kind === 'heat' ? d.hottest : kind === 'cold' ? d.coldest : d.wettest)}</th></tr></thead><tbody>${usual
-        .map((x) => `<tr><th scope="row"><a href="${esc(cityPath(x.city, lang))}">${esc(cityName(x.city, lang))}</a></th><td>${esc(monthName(lang, x.month.index))} <span class="muted">${esc(shown(x.value))}</span></td></tr>`)
+        .map((x) => `<tr><th scope="row"><a href="${esc(cityHref(x.city, lang) as string)}">${esc(cityName(x.city, lang))}</a></th><td>${esc(monthName(lang, x.month.index))} <span class="muted">${esc(shown(x.value))}</span></td></tr>`)
         .join('')}</tbody></table></div><p class="source">${esc(d.source)}</p></section>`
     : '';
 
@@ -118,7 +124,7 @@ export function renderWatch(kind: WatchKind, country: CountryEntry, lang: Lang, 
 <script type="application/json" id="place">${JSON.stringify(place).replace(/</g, '\\u003c')}</script>
 <p class="source">${esc(t.officialNote)}</p>
 ${usualTable}
-<section class="group" aria-labelledby="watch"><h2 id="watch">${esc(t.watchTitle)}</h2><ul class="links">${others}</ul></section>`;
+${others ? `<section class="group" aria-labelledby="watch"><h2 id="watch">${esc(t.watchTitle)}</h2><ul class="links">${others}</ul></section>` : ''}`;
 
   const ld = [
     { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: `${site}${path}`, inLanguage: LANG_INFO[lang].tag, isPartOf: { '@type': 'WebSite', name: 'Halcyon Weather', url: site } },
@@ -133,8 +139,9 @@ ${usualTable}
 
 /** Links from a country's page to its watch pages. */
 export function watchLinks(country: CountryEntry, lang: Lang, now = Date.now()): string {
-  if (!watchLangs(country).includes(lang)) return '';
+  const kinds = (Object.keys(WATCH_SLUGS) as WatchKind[]).filter((k) => watchLangs(country, k).includes(lang));
+  if (!kinds.length) return '';
   const t = dictFor(lang);
-  const links = (Object.keys(WATCH_SLUGS) as WatchKind[]).map((k) => `<li><a href="${esc(watchPath(k, country, lang))}">${esc(heading(k, country, lang, now))}</a></li>`).join('');
+  const links = kinds.map((k) => `<li><a href="${esc(watchPath(k, country, lang))}">${esc(heading(k, country, lang, now))}</a></li>`).join('');
   return `<section class="group" aria-labelledby="watch"><h2 id="watch">${esc(t.watchTitle)}</h2><ul class="links">${links}</ul></section>`;
 }

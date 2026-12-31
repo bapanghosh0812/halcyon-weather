@@ -73,8 +73,8 @@ export function publishedPages(): PublishedPage[] {
         (l, site) => renderCountry(l, country, site),
       ),
     );
-    const langs = watchLangs(country);
-    for (const kind of Object.keys(WATCH_SLUGS) as WatchKind[])
+    for (const kind of Object.keys(WATCH_SLUGS) as WatchKind[]) {
+      const langs = watchLangs(country, kind);
       out.push(
         ...versions(
           { kind: 'watch', india },
@@ -83,6 +83,7 @@ export function publishedPages(): PublishedPage[] {
           (l, site) => renderWatch(kind, country, l, site),
         ),
       );
+    }
   }
   REGIONS.forEach(([code], index) => {
     const country = countryByCode(code);

@@ -1,13 +1,15 @@
 import { CITIES, type City } from '../../shared/cities.ts';
 import { CITY_NAMES } from '../../shared/city-names-data.js';
-import type { Lang, PageLang } from '../../shared/langs.ts';
+import { LANGS, type Lang, type PageLang } from '../../shared/langs.ts';
+import { foundClicks } from './found.ts';
 
 /**
  * Which pages are published as files. Cloudflare serves files for free and
  * without a daily limit, but one Worker holds at most 20,000 of them, so the
  * places and languages people actually search in come first: a town's own
  * languages, English where it is spoken, and the countries whose readers have
- * found Halcyon. Every other town still opens live (public/404.html renders it
+ * found Halcyon. A page somebody already found in Google (found.ts) is always
+ * kept. Every other town still opens live (public/404.html renders it
  * in the browser), it just isn't offered to search engines.
  */
 
@@ -75,17 +77,25 @@ function isTwin(city: City, lang: Lang): boolean {
 }
 
 type Chosen = Map<number, Set<Lang>>;
+/** Above any town's demand. */
+const FOUND = 1e12;
 
-function pick(limit: number, score: (city: City, lang: Lang) => number): Chosen {
-  const rows: { id: number; lang: Lang; s: number }[] = [];
-  for (const city of CITIES) for (const lang of ['en', ...city.langs] as Lang[]) rows.push({ id: city.id, lang, s: score(city, lang) });
+function pick(kind: 'city' | 'aqi', limit: number, score: (city: City, lang: Lang) => number): Chosen {
+  const rows: { id: number; lang: Lang; s: number; found: boolean }[] = [];
+  for (const city of CITIES)
+    for (const lang of LANGS) {
+      // The pages people found come first and take their places from the limit.
+      const clicks = foundClicks(kind, city.id, lang);
+      if (clicks >= 0) rows.push({ id: city.id, lang, s: FOUND + clicks, found: true });
+      else if (lang === 'en' || city.langs.includes(lang)) rows.push({ id: city.id, lang, s: score(city, lang), found: false });
+    }
   rows.sort((a, b) => b.s - a.s);
   const chosen: Chosen = new Map();
   const byId = new Map(CITIES.map((c) => [c.id, c]));
   let left = limit;
-  for (const { id, lang, s } of rows) {
+  for (const { id, lang, s, found } of rows) {
     if (s <= 0 || left === 0) break;
-    if (isTwin(byId.get(id) as City, lang)) continue;
+    if (!found && isTwin(byId.get(id) as City, lang)) continue;
     left -= 1;
     const langs = chosen.get(id) ?? new Set<Lang>();
     langs.add(lang);
@@ -98,8 +108,8 @@ let cityPages: Chosen | null = null;
 let airPages: Chosen | null = null;
 
 /** Whether a place's weather page in a language is published. */
-export const isPublished = (city: City, lang: Lang): boolean => (cityPages ??= pick(CITY_PAGES, demand)).get(city.id)?.has(lang) ?? false;
+export const isPublished = (city: City, lang: Lang): boolean => (cityPages ??= pick('city', CITY_PAGES, demand)).get(city.id)?.has(lang) ?? false;
 
 /** Whether its air quality page is; it always has a weather page too. */
 export const isAirPublished = (city: City, lang: Lang): boolean =>
-  (airPages ??= pick(AIR_PAGES, (c, l) => (isPublished(c, l) && c.population >= 50_000 ? demand(c, l) * (AIR_COUNTRY[c.countryCode] ?? 0.4) : 0))).get(city.id)?.has(lang) ?? false;
+  (airPages ??= pick('aqi', AIR_PAGES, (c, l) => (isPublished(c, l) && c.population >= 50_000 ? demand(c, l) * (AIR_COUNTRY[c.countryCode] ?? 0.4) : 0))).get(city.id)?.has(lang) ?? false;
